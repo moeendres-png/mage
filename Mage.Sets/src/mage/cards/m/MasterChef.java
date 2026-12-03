@@ -41,6 +41,12 @@ public class MasterChef extends CardImpl {
         );
         this.addAbility(ability);
 
+        // Fix (Lab #1093, upstream magefree/mage#12239): the granted "enters with an additional
+        // counter" ability does not exist yet while the commander itself enters, so the commander
+        // got no counter. The replacement lives on Master Chef itself; the rules text above stays.
+        Ability commanderEntersAbility = new SimpleStaticAbility(new MasterChefCommanderEntersEffect());
+        commanderEntersAbility.setRuleVisible(false);
+        this.addAbility(commanderEntersAbility);
     }
 
     private MasterChef(final MasterChef card) {
@@ -93,4 +99,44 @@ class MasterChefReplacementEffect extends ReplacementEffectImpl {
         return new MasterChefReplacementEffect(this);
     }
 
+}
+
+class MasterChefCommanderEntersEffect extends ReplacementEffectImpl {
+
+    MasterChefCommanderEntersEffect() {
+        super(Duration.WhileOnBattlefield, Outcome.BoostCreature);
+        staticText = "commander creatures you own enter the battlefield with an additional +1/+1 counter on them";
+    }
+
+    private MasterChefCommanderEntersEffect(final MasterChefCommanderEntersEffect effect) {
+        super(effect);
+    }
+
+    @Override
+    public boolean replaceEvent(GameEvent event, Ability source, Game game) {
+        Permanent creature = ((EntersTheBattlefieldEvent) event).getTarget();
+        if (creature != null) {
+            creature.addCounters(CounterType.P1P1.createInstance(), source.getControllerId(), source, game, event.getAppliedEffects());
+        }
+        return false;
+    }
+
+    @Override
+    public boolean checksEventType(GameEvent event, Game game) {
+        return event.getType() == GameEvent.EventType.ENTERS_THE_BATTLEFIELD;
+    }
+
+    @Override
+    public boolean applies(GameEvent event, Ability source, Game game) {
+        Permanent creature = ((EntersTheBattlefieldEvent) event).getTarget();
+        return creature != null
+                && creature.isCreature(game)
+                && creature.isOwnedBy(source.getControllerId())
+                && game.isCommanderObject(game.getPlayer(creature.getOwnerId()), creature);
+    }
+
+    @Override
+    public MasterChefCommanderEntersEffect copy() {
+        return new MasterChefCommanderEntersEffect(this);
+    }
 }
