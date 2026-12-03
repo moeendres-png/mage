@@ -922,11 +922,18 @@ public class Combat implements Serializable, Copyable<Combat> {
     }
 
     /**
-     * Number of other creatures of the same controller that are required to block "if able" (they have a
-     * mustBlockAny requirement), have no block yet and could block this attacker in this combat.
+     * CR 509.1c with an attacker that needs several blockers (menace): can the creature and the other
+     * creatures of the same controller that must block and have no block yet block this attacker
+     * together? Blockers are added to the group one after another, so restrictions that depend on the
+     * blockers already declared (Silent Arbiter, Dueling Grounds) are seen; the group is restored.
      */
-    private int countOtherForcedBlockers(Permanent creature, UUID attackingCreatureId, Game game) {
-        int count = 0;
+    private boolean canMeetBlockMinimumTogether(Permanent creature, UUID attackingCreatureId, int minBlockedBy, Game game) {
+        CombatGroup group = findGroup(attackingCreatureId);
+        if (group == null) {
+            return false;
+        }
+        List<Permanent> participants = new ArrayList<>();
+        participants.add(creature);
         for (Permanent other : game.getBattlefield().getAllActivePermanents(creature.getControllerId())) {
             if (other.getId().equals(creature.getId()) || !other.isCreature(game) || other.getBlocking() > 0
                     || !canBlockInThisCombat(other, attackingCreatureId, game)) {
@@ -934,12 +941,28 @@ public class Combat implements Serializable, Copyable<Combat> {
             }
             for (RequirementEffect effect : game.getContinuousEffects().getApplicableRequirementEffects(other, false, game).keySet()) {
                 if (effect.mustBlockAny(game) || effect.mustBlockAllAttackers(game)) {
-                    count++;
+                    participants.add(other);
                     break;
                 }
             }
         }
-        return count;
+        List<UUID> added = new ArrayList<>();
+        int total = group.getBlockers().size();
+        try {
+            for (Permanent participant : participants) {
+                if (total >= minBlockedBy) {
+                    break;
+                }
+                if (group.canBlock(participant, game)) {
+                    group.blockers.add(participant.getId());
+                    added.add(participant.getId());
+                    total++;
+                }
+            }
+        } finally {
+            group.blockers.removeAll(added);
+        }
+        return total >= minBlockedBy;
     }
 
     /**
@@ -1145,15 +1168,15 @@ public class Combat implements Serializable, Copyable<Combat> {
                                             }
                                             // CR 509.1c: the requirement is met by the creatures together. The attacker (e.g. Menace)
                                             // may be blocked when enough creatures that must block can take part, not only this one.
-                                            int participating = alreadyBlockingCreatures + 1
-                                                    + countOtherForcedBlockers(creature, attackingCreatureId, game);
                                             // a requirement that no block can obey without breaking a restriction imposes nothing
                                             // (CR 509.1b/c): at least min blockers are needed but at most max are allowed
                                             if (attackingCreature.getMaxBlockedBy() != 0
                                                     && attackingCreature.getMaxBlockedBy() < attackingCreature.getMinBlockedBy()) {
                                                 continue;
                                             }
-                                            if (participating < attackingCreature.getMinBlockedBy()) {
+                                            // CR 509.1c: the requirement is met by the creatures together; only require a block
+                                            // when the creatures that must block can really block this attacker one after another
+                                            if (!canMeetBlockMinimumTogether(creature, attackingCreatureId, attackingCreature.getMinBlockedBy(), game)) {
                                                 continue; // Attacker can't be blocked by enough creatures so check next attacker
                                             }
                                             mayBlock = true;
