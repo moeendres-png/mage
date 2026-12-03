@@ -922,6 +922,27 @@ public class Combat implements Serializable, Copyable<Combat> {
     }
 
     /**
+     * Number of other creatures of the same controller that are required to block "if able" (they have a
+     * mustBlockAny requirement), have no block yet and could block this attacker in this combat.
+     */
+    private int countOtherForcedBlockers(Permanent creature, UUID attackingCreatureId, Game game) {
+        int count = 0;
+        for (Permanent other : game.getBattlefield().getAllActivePermanents(creature.getControllerId())) {
+            if (other.getId().equals(creature.getId()) || !other.isCreature(game) || other.getBlocking() > 0
+                    || !canBlockInThisCombat(other, attackingCreatureId, game)) {
+                continue;
+            }
+            for (RequirementEffect effect : game.getContinuousEffects().getApplicableRequirementEffects(other, false, game).keySet()) {
+                if (effect.mustBlockAny(game) || effect.mustBlockAllAttackers(game)) {
+                    count++;
+                    break;
+                }
+            }
+        }
+        return count;
+    }
+
+    /**
      * 509.1c The defending player checks each creature they control to see
      * whether it's affected by any requirements (effects that say a creature
      * must block, or that it must block if some condition is met). If the
@@ -1122,9 +1143,15 @@ public class Combat implements Serializable, Copyable<Combat> {
                                                     break;
                                                 }
                                             }
-                                            if (attackingCreature.getMinBlockedBy() >= alreadyBlockingCreatures) {
-                                                continue; // Attacker can't be blocked by the current blocker amount so check next attacker
+                                            // CR 509.1c: the requirement is met by the creatures together. The attacker (e.g. Menace)
+                                            // may be blocked when enough creatures that must block can take part, not only this one.
+                                            int participating = alreadyBlockingCreatures + 1
+                                                    + countOtherForcedBlockers(creature, attackingCreatureId, game);
+                                            if (participating < attackingCreature.getMinBlockedBy()) {
+                                                continue; // Attacker can't be blocked by enough creatures so check next attacker
                                             }
+                                            mayBlock = true;
+                                            break;
                                         } else {
                                             mayBlock = true;
                                             break;
