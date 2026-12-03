@@ -1147,6 +1147,12 @@ public class Combat implements Serializable, Copyable<Combat> {
                                             // may be blocked when enough creatures that must block can take part, not only this one.
                                             int participating = alreadyBlockingCreatures + 1
                                                     + countOtherForcedBlockers(creature, attackingCreatureId, game);
+                                            // a requirement that no block can obey without breaking a restriction imposes nothing
+                                            // (CR 509.1b/c): at least min blockers are needed but at most max are allowed
+                                            if (attackingCreature.getMaxBlockedBy() != 0
+                                                    && attackingCreature.getMaxBlockedBy() < attackingCreature.getMinBlockedBy()) {
+                                                continue;
+                                            }
                                             if (participating < attackingCreature.getMinBlockedBy()) {
                                                 continue; // Attacker can't be blocked by enough creatures so check next attacker
                                             }
