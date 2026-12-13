@@ -472,7 +472,9 @@ public class DownloadPicturesService extends DefaultBoundedRangeModel implements
         return className.substring(className.lastIndexOf('.') + 1);
     }
 
-    private static List<CardDownloadData> prepareMissingCards(List<CardInfo> allCards, boolean redownloadMode) {
+    // Expects the full nightCard(null) selection: each meld result is already
+    // present under its own set and collector number. Filter sets afterwards.
+    static List<CardDownloadData> prepareMissingCards(List<CardInfo> allCards, boolean redownloadMode) {
         // prepare checking list
         List<CardDownloadData> allCardsUrls = Collections.synchronizedList(new ArrayList<>());
         try {
@@ -538,26 +540,6 @@ public class DownloadPicturesService extends DefaultBoundedRangeModel implements
                         // meld cards urls are on their own
                         cardDownloadData.setSecondSide(card.isNightCard() && !card.isMeldCard());
                         allCardsUrls.add(cardDownloadData);
-                    }
-                    if (card.getMeldsToCardName() != null) {
-                        if (card.getMeldsToCardName().trim().isEmpty()) {
-                            throw new IllegalStateException("MeldsToCardName can't be empty in " + card.getName());
-                        }
-
-                        CardInfo meldsToCard = CardRepository.instance.findCardWithPreferredSetAndNumber(card.getMeldsToCardName(), card.getSetCode(), card.getCardNumber());
-                        if (meldsToCard == null) {
-                            throw new IllegalStateException("Can't find meldsToCard in database: " + card.getMeldsToCardName());
-                        }
-
-                        // meld cards are normal cards from the set, so no needs to set two faces/sides here
-                        CardDownloadData url = new CardDownloadData(
-                                card.getMeldsToCardName(),
-                                card.getSetCode(),
-                                meldsToCard.getCardNumber(),
-                                card.usesVariousArt(),
-                                0
-                        );
-                        allCardsUrls.add(url);
                     }
                     if (card.isDoubleFacedCard()) {
                         if (card.getDoubleFacedSecondSideName() == null || card.getDoubleFacedSecondSideName().trim().isEmpty()) {
