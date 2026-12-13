@@ -5,12 +5,14 @@ import mage.MageInt;
 import mage.abilities.common.LandfallAbility;
 import mage.abilities.common.SimpleStaticAbility;
 import mage.abilities.effects.common.CreateTokenEffect;
+import mage.abilities.effects.common.MillThenPutInHandEffect;
 import mage.abilities.effects.common.continuous.BoostControlledEffect;
 import mage.constants.SubType;
 import mage.constants.SuperType;
+import mage.filter.StaticFilters;
 import mage.filter.common.FilterCreaturePermanent;
 import mage.game.permanent.token.GreenElfToken;
-import mage.cards.CardImpl;
+import mage.cards.AdventureCard;
 import mage.cards.CardSetInfo;
 import mage.constants.CardType;
 import mage.constants.Duration;
@@ -19,12 +21,13 @@ import mage.constants.Duration;
  *
  * @author muz
  */
-public final class ThranduilSindarinLiege extends CardImpl {
+public final class ThranduilSindarinLiege extends AdventureCard {
 
     private static final FilterCreaturePermanent filter = new FilterCreaturePermanent(SubType.ELF, "Elves");
 
     public ThranduilSindarinLiege(UUID ownerId, CardSetInfo setInfo) {
-        super(ownerId, setInfo, new CardType[]{CardType.CREATURE}, "{2}{G/U}{G/U}");
+        super(ownerId, setInfo, new CardType[]{CardType.CREATURE}, new CardType[]{CardType.SORCERY},
+                "{2}{G/U}{G/U}", "Silvan Rally", "{1}{G/U}{G/U}");
 
         this.supertype.add(SuperType.LEGENDARY);
         this.subtype.add(SubType.ELF);
@@ -39,6 +42,12 @@ public final class ThranduilSindarinLiege extends CardImpl {
 
         // Landfall -- Whenever a land you control enters, create a 1/1 green Elf creature token.
         this.addAbility(new LandfallAbility(new CreateTokenEffect(new GreenElfToken())));
+
+        this.getSpellCard().getSpellAbility().addEffect(
+                new MillThenPutInHandEffect(4, StaticFilters.FILTER_CARD_LANDS, null, true, 2)
+                        .setText("mill four cards, then put up to two land cards from among them into your hand")
+        );
+        this.finalizeAdventure();
     }
 
     private ThranduilSindarinLiege(final ThranduilSindarinLiege card) {
