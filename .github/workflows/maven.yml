@@ -4,13 +4,16 @@ on:
   push:
     branches: [ "master", "main" ]
   pull_request:
-    branches: [ "master", "main" ]
+    branches: [ "master", "main", "claude/xmage-mp-candidate-20260929" ]
     types: ["opened", "ready_for_review", "reopened", "synchronize"]
   schedule:
     - cron: '0 1 * * *'
 
   # allow manual run
   workflow_dispatch: {}
+
+permissions:
+  contents: read
 
 # allow fast cancel on new commit to the same branch
 concurrency:
@@ -39,6 +42,7 @@ jobs:
     steps:
     - uses: actions/checkout@v7
       with:
+        persist-credentials: false
         # RG-02 qualification branches are pinned behind master. On PR runs,
         # build the exact head SHA rather than GitHub's synthetic merge ref.
         ref: ${{ github.event.pull_request.head.sha || github.sha }}
