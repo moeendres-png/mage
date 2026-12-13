@@ -670,15 +670,21 @@ public abstract class CardImpl extends MageObjectImpl implements Card {
         return secondSideCard;
     }
 
-    private Card initSecondSideCard(Class<? extends Card> cardClazz) {
-        // must be non strict search in any sets, not one set
-        // example: if set contains only one card side
-        // method used in cards database creating, so can't use repository here
-        ExpansionSet.SetCardInfo info = Sets.findCardByClass(cardClazz, this.getExpansionSetCode(), this.getCardNumber());
-        if (info == null) {
+    private MeldCard initMeldResult() {
+        // Front and meld result numbers differ (BRO 193 and 256 -> 256b).
+        // During database creation use only the set registry. Neither another
+        // set nor the first of several alternate printings is a safe fallback.
+        ExpansionSet set = Sets.findSet(getExpansionSetCode());
+        if (set == null) {
             return null;
         }
-        return createCard(cardClazz, new CardSetInfo(info.getName(), this.getExpansionSetCode(), info.getCardNumber(), info.getRarity(), info.getGraphicInfo()));
+        List<ExpansionSet.SetCardInfo> matches = set.findCardInfoByClass(meldsToClazz);
+        if (matches.size() != 1) {
+            return null;
+        }
+        ExpansionSet.SetCardInfo info = matches.get(0);
+        return (MeldCard) createCard(meldsToClazz, new CardSetInfo(
+                info.getName(), set.getCode(), info.getCardNumber(), info.getRarity(), info.getGraphicInfo()));
     }
 
     @Override
@@ -708,7 +714,7 @@ public abstract class CardImpl extends MageObjectImpl implements Card {
         }
 
         if (meldsToCard == null) {
-            meldsToCard = (MeldCard) initSecondSideCard(meldsToClazz);
+            meldsToCard = initMeldResult();
         }
 
         return meldsToCard;
