@@ -36,6 +36,23 @@ public class ForeignBlackBorderTest extends MageTestPlayerBase {
                 "dc0b2f881a6f3cce0e603232d8aa78c3edf50a24983587a590c46f99dad83c99", "83", "102", "225", "267", "303");
     }
 
+    @Test
+    public void fourthEditionAlternateRareIsNotShared() {
+        ExpansionSet set = Sets.findSet("4BB");
+        List<ExpansionSet.SetCardInfo> foreign = set.findCardInfoByClass(mage.cards.e.ElHajjaj.class);
+        assertEquals(1, foreign.size());
+        ExpansionSet.SetCardInfo only = foreign.get(0);
+        assertEquals("134", only.getCardNumber());
+        assertTrue(only.isRetroFrame());
+        assertFalse(only.getGraphicInfo().getUsesVariousArt());
+
+        // The parent must still have both variants and retain its art selection.
+        List<ExpansionSet.SetCardInfo> original = set.getParentSet().findCardInfoByClass(mage.cards.e.ElHajjaj.class);
+        assertEquals(2, original.size());
+        assertTrue(original.stream().allMatch(card -> card.getGraphicInfo().getUsesVariousArt()));
+        assertTrue(original.stream().anyMatch(card -> "134+".equals(card.getCardNumber())));
+    }
+
     private void check(String code, String name, String parent, java.util.Date date, int count,
                        String digest, String... missing) throws Exception {
         ExpansionSet set = Sets.findSet(code);
