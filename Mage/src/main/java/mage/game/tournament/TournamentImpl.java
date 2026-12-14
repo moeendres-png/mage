@@ -75,8 +75,15 @@ public abstract class TournamentImpl implements Tournament {
 
     @Override
     public void autoSubmit(UUID playerId, Deck deck) {
-        if (players.containsKey(playerId)) {
-            players.get(playerId).submitDeck(deck);
+        // A timeout may already have committed in generateDeck. Notify in
+        // either case, but never overwrite a finished seat with a stale deck.
+        TournamentPlayer seat = players.get(playerId);
+        if (seat != null && deck != null) {
+            synchronized (seat) {
+                if (!seat.isDoneConstructing()) {
+                    seat.submitDeck(deck);
+                }
+            }
         }
         synchronized (this) {
             this.notifyAll();
@@ -371,10 +378,13 @@ public abstract class TournamentImpl implements Tournament {
         if (!isAbort()) {
             for (final TournamentPlayer player : players.values()) {
 
-                player.setConstructing();
-                new Thread(
-                        () -> player.getPlayer().construct(TournamentImpl.this, player.getDeck())
-                ).start();
+                if (player.beginConstruction()) {
+                    new Thread(() -> {
+                        if (!player.hasQuit()) {
+                            player.getPlayer().construct(TournamentImpl.this, player.getDeck());
+                        }
+                    }).start();
+                }
             }
             // add autosubmit trigger
 

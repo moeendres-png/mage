@@ -1,5 +1,6 @@
 package mage.game.tournament;
 
+import mage.cards.Card;
 import mage.cards.decks.Deck;
 import mage.constants.TournamentPlayerState;
 import mage.game.result.ResultProtos.TourneyPlayerProto;
@@ -10,6 +11,8 @@ import mage.util.DeckBuildUtils;
 import mage.util.TournamentUtil;
 import org.apache.log4j.Logger;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -21,15 +24,15 @@ public class TournamentPlayer {
 
     protected int points;
     protected PlayerType playerType;
-    protected TournamentPlayerState state;
+    protected volatile TournamentPlayerState state;
     protected String stateInfo;
     protected String disconnectInfo;
     protected Player player;
-    protected Deck deck = null;
+    protected volatile Deck deck = null;
     protected String results;
     protected boolean eliminated = false;
-    protected boolean quit = false;
-    protected boolean doneConstructing;
+    protected volatile boolean quit = false;
+    protected volatile boolean doneConstructing;
     protected boolean joined = false;
     protected TourneyQuitStatus quitStatus = TourneyQuitStatus.NO_TOURNEY_QUIT;
     protected TournamentPlayer replacedTournamentPlayer;
@@ -67,7 +70,10 @@ public class TournamentPlayer {
         return eliminated;
     }
 
-    public void setEliminated() {
+    public synchronized void setEliminated() {
+        if (quit) {
+            return;
+        }
         this.setDisconnectInfo("");
         this.setState(TournamentPlayerState.ELIMINATED);
         this.eliminated = true;
@@ -82,28 +88,53 @@ public class TournamentPlayer {
     }
 
     public void setConstructing() {
-        this.setState(TournamentPlayerState.CONSTRUCTING);
-        this.doneConstructing = false;
+        beginConstruction();
     }
 
-    public void submitDeck(Deck deck) {
+    // Linearize registration against quit without holding the seat lock across callbacks.
+    synchronized boolean beginConstruction() {
+        if (quit) {
+            return false;
+        }
+        this.setState(TournamentPlayerState.CONSTRUCTING);
+        this.doneConstructing = false;
+        return true;
+    }
+
+    public synchronized void submitDeck(Deck deck) {
+        if (quit) {
+            return;
+        }
         this.deck = deck; // Check if player manipulated available cards???
-        this.doneConstructing = true;
         this.setState(TournamentPlayerState.WAITING);
+        this.doneConstructing = true;
     }
 
     public boolean updateDeck(Deck deck, boolean ignoreMainBasicLands) {
-        // used for auto-save deck
-
-        // make sure it's the same deck (player do not add or remove something)
-        boolean isGood = (this.getDeck().getDeckHash(ignoreMainBasicLands) == deck.getDeckHash(ignoreMainBasicLands));
+        final Deck selected;
+        final TournamentPlayerState phase;
+        final boolean completed;
+        synchronized (this) {
+            if (quit || doneConstructing || this.deck == null || deck == null) {
+                return false;
+            }
+            selected = this.deck;
+            phase = state;
+            completed = doneConstructing;
+        }
+        // Hashing can invoke card code. Re-check the seat before committing.
+        boolean isGood = selected.getDeckHash(ignoreMainBasicLands) == deck.getDeckHash(ignoreMainBasicLands);
+        synchronized (this) {
+            if (quit || this.deck != selected || state != phase || doneConstructing != completed) {
+                return false;
+            }
+            // Never mutate a possibly shared input on mismatch.
+            this.deck = isGood ? deck : new Deck();
+        }
         if (!isGood) {
             logger.error("Found cheating tourney player " + player.getName()
                     + " with changed deck, main " + deck.getCards().size() + ", side " + deck.getSideboard().size());
-            deck.getCards().clear();
-            deck.getSideboard().clear();
         }
-        this.deck = deck;
         return isGood;
     }
 
@@ -112,25 +143,53 @@ public class TournamentPlayer {
      * else add basic lands per suggested land counts
      */
     public Deck generateDeck(int minDeckSize) {
-        if (deck.getMaindeckCards().size() < minDeckSize) {
-            int[] lands = DeckBuildUtils.landCountSuggestion(minDeckSize, deck.getMaindeckCards());
-            Set<String> landSets = TournamentUtil.getLandSetCodeForDeckSets(deck.getExpansionSetCodes());
-            deck.getCards().addAll(TournamentUtil.getLands("Plains", lands[0], landSets));
-            deck.getCards().addAll(TournamentUtil.getLands("Island", lands[1], landSets));
-            deck.getCards().addAll(TournamentUtil.getLands("Swamp", lands[2], landSets));
-            deck.getCards().addAll(TournamentUtil.getLands("Mountain", lands[3], landSets));
-            deck.getCards().addAll(TournamentUtil.getLands("Forest", lands[4], landSets));
+        for (;;) {
+            final Deck selected;
+            synchronized (this) {
+                if (quit || doneConstructing || deck == null) {
+                    return deck;
+                }
+                selected = deck;
+            }
+            // Never hold the seat monitor while looking up cards. An autosave
+            // may win meanwhile: prepare the replacement, not the stale deck.
+            List<Card> additions = suggestedBasics(selected, minDeckSize);
+            synchronized (this) {
+                if (quit || doneConstructing) {
+                    return deck;
+                }
+                if (deck != selected) {
+                    continue;
+                }
+                if (!additions.isEmpty()) {
+                    selected.getCards().addAll(additions);
+                }
+                this.setState(TournamentPlayerState.WAITING);
+                this.doneConstructing = true;
+                return deck;
+            }
         }
-        this.doneConstructing = true;
-        this.setState(TournamentPlayerState.WAITING);
-        return deck;
+    }
+
+    protected List<Card> suggestedBasics(Deck selected, int minDeckSize) {
+        List<Card> additions = new ArrayList<>();
+        Set<Card> main = selected.getMaindeckCards();
+        if (main.size() < minDeckSize) {
+            int[] lands = DeckBuildUtils.landCountSuggestion(minDeckSize, main);
+            Set<String> landSets = TournamentUtil.getLandSetCodeForDeckSets(selected.getExpansionSetCodes());
+            String[] basics = {"Plains", "Island", "Swamp", "Mountain", "Forest"};
+            for (int i = 0; i < basics.length; i++) {
+                additions.addAll(TournamentUtil.getLands(basics[i], lands[i], landSets));
+            }
+        }
+        return additions;
     }
 
     public boolean isDoneConstructing() {
         return this.doneConstructing;
     }
 
-    public void setDeck(Deck deck) {
+    public synchronized void setDeck(Deck deck) {
         this.deck = deck;
     }
 
@@ -146,7 +205,10 @@ public class TournamentPlayer {
         return state;
     }
 
-    public void setState(TournamentPlayerState state) {
+    public synchronized void setState(TournamentPlayerState state) {
+        if (quit) {
+            return;
+        }
         this.state = state;
     }
 
@@ -154,7 +216,10 @@ public class TournamentPlayer {
         return stateInfo;
     }
 
-    public void setStateInfo(String stateInfo) {
+    public synchronized void setStateInfo(String stateInfo) {
+        if (quit) {
+            return;
+        }
         this.stateInfo = stateInfo;
     }
 
@@ -170,19 +235,22 @@ public class TournamentPlayer {
         return quit;
     }
 
-    public void setQuit(String info, TourneyQuitStatus status) {
+    public synchronized void setQuit(String info, TourneyQuitStatus status) {
+        if (quit) {
+            return;
+        }
         setEliminated();
         this.setState(TournamentPlayerState.CANCELED);
         this.setStateInfo(info);
-        this.quit = true;
-        this.doneConstructing = true;
         this.quitStatus = status;
+        this.doneConstructing = true;
+        this.quit = true;
     }
 
     /**
      * Free resources no longer needed if tournament has ended
      */
-    public void cleanUpOnTournamentEnd() {
+    public synchronized void cleanUpOnTournamentEnd() {
         this.deck = null;
     }
 
