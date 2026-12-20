@@ -84,11 +84,12 @@ public class TargetPermanentOrPlayer extends TargetImpl {
                 return filter.match(permanent, source.getControllerId(), source, game);
             }
             if (player != null) {
-                if (!isNotTarget()) {
-                    if (!player.canBeTargetedBy(targetSource, source.getControllerId(), source, game)
-                            || !filter.match(player, source.getControllerId(), source, game)) {
-                        return false;
-                    }
+                if (isNotTarget()) {
+                    return player.isInGame() && filter.match(player, source.getControllerId(), source, game);
+                }
+                if (!player.canBeTargetedBy(targetSource, source.getControllerId(), source, game)
+                        || !filter.match(player, source.getControllerId(), source, game)) {
+                    return false;
                 }
                 return filter.match(player, game);
             }
@@ -97,7 +98,7 @@ public class TargetPermanentOrPlayer extends TargetImpl {
         if (permanent != null) {
             return filter.match(permanent, game);
         }
-        return filter.match(player, game);
+        return player != null && (!isNotTarget() || player.isInGame()) && filter.match(player, game);
     }
 
     /**
@@ -117,7 +118,9 @@ public class TargetPermanentOrPlayer extends TargetImpl {
         MageObject targetSource = game.getObject(source);
         for (UUID playerId : game.getState().getPlayersInRange(sourceControllerId, game)) {
             Player player = game.getPlayer(playerId);
-            if (player != null && player.canBeTargetedBy(targetSource, sourceControllerId, source, game) && filter.match(player, sourceControllerId, source, game)) {
+            if (player != null
+                    && (isNotTarget() ? player.isInGame() : player.canBeTargetedBy(targetSource, sourceControllerId, source, game))
+                    && filter.match(player, sourceControllerId, source, game)) {
                 count++;
                 if (count >= this.minNumberOfTargets) {
                     return true;
@@ -125,7 +128,8 @@ public class TargetPermanentOrPlayer extends TargetImpl {
             }
         }
         for (Permanent permanent : game.getBattlefield().getActivePermanents(filter.getPermanentFilter(), sourceControllerId, game)) { // TODO: miss source?
-            if (permanent.canBeTargetedBy(targetSource, sourceControllerId, source, game) && filter.match(permanent, sourceControllerId, source, game)) {
+            if ((isNotTarget() || permanent.canBeTargetedBy(targetSource, sourceControllerId, source, game))
+                    && filter.match(permanent, sourceControllerId, source, game)) {
                 count++;
                 if (count >= this.minNumberOfTargets) {
                     return true;
@@ -150,7 +154,9 @@ public class TargetPermanentOrPlayer extends TargetImpl {
         int count = 0;
         for (UUID playerId : game.getState().getPlayersInRange(sourceControllerId, game)) {
             Player player = game.getPlayer(playerId);
-            if (player != null && filter.getPlayerFilter().match(player, game)) {
+            if (player != null && (isNotTarget()
+                    ? player.isInGame() && filter.match(player, sourceControllerId, null, game)
+                    : filter.getPlayerFilter().match(player, game))) {
                 count++;
                 if (count >= this.minNumberOfTargets) {
                     return true;
@@ -174,7 +180,8 @@ public class TargetPermanentOrPlayer extends TargetImpl {
         MageObject targetSource = game.getObject(source);
         for (UUID playerId : game.getState().getPlayersInRange(sourceControllerId, game)) {
             Player player = game.getPlayer(playerId);
-            if (player != null && filter.match(player, sourceControllerId, source, game)) {
+            if (player != null && (!isNotTarget() || player.isInGame())
+                    && filter.match(player, sourceControllerId, source, game)) {
                 possibleTargets.add(playerId);
             }
         }
