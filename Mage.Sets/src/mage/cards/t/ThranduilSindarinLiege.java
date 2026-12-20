@@ -45,6 +45,7 @@ public final class ThranduilSindarinLiege extends AdventureCard {
 
         this.getSpellCard().getSpellAbility().addEffect(
                 new MillThenPutInHandEffect(4, StaticFilters.FILTER_CARD_LANDS, null, true, 2)
+                        .onlyFromPublicMilledZones()
                         .setText("mill four cards, then put up to two land cards from among them into your hand")
         );
         this.finalizeAdventure();

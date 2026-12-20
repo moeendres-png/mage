@@ -86,6 +86,51 @@ public class ThranduilSindarinLiegeTest extends CardTestPlayerBase {
     }
 
     @Test
+    public void hiddenLibraryReplacementDoesNotOfferLands() {
+        skipInitShuffling();
+        addCard(Zone.BATTLEFIELD, playerA, "Forest", 5);
+        addCard(Zone.HAND, playerA, CREATURE);
+        addCard(Zone.HAND, playerA, "Wheel of Sun and Moon");
+        addCard(Zone.LIBRARY, playerA, "Island", 4);
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Wheel of Sun and Moon", playerA);
+        waitStackResolved(1, PhaseStep.PRECOMBAT_MAIN);
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, SPELL);
+        // No choice is scripted: offering the Islands is itself a failure.
+        setStrictChooseMode(true);
+        setStopAt(1, PhaseStep.BEGIN_COMBAT);
+        execute();
+        assertPermanentCount(playerA, "Wheel of Sun and Moon", 1);
+        assertLibraryCount(playerA, "Island", 4);
+        assertGraveyardCount(playerA, "Island", 0);
+        assertHandCount(playerA, 0);
+        assertExileCount(playerA, CREATURE, 1);
+    }
+
+    @Test
+    public void publicExileReplacementStillOffersLands() {
+        skipInitShuffling();
+        addCard(Zone.BATTLEFIELD, playerA, "Forest", 3);
+        addCard(Zone.BATTLEFIELD, playerB, "Rest in Peace");
+        addCard(Zone.HAND, playerA, CREATURE);
+        addCard(Zone.LIBRARY, playerA, "Mountain");
+        addCard(Zone.LIBRARY, playerA, "Island");
+        addCard(Zone.LIBRARY, playerA, "Swamp");
+        addCard(Zone.LIBRARY, playerA, "Grizzly Bears");
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, SPELL);
+        setChoice(playerA, "Island^Swamp");
+        setStrictChooseMode(true);
+        setStopAt(1, PhaseStep.BEGIN_COMBAT);
+        execute();
+        assertHandCount(playerA, 2);
+        assertHandCount(playerA, "Island", 1);
+        assertHandCount(playerA, "Swamp", 1);
+        assertGraveyardCount(playerA, 0);
+        assertExileCount(playerA, "Mountain", 1);
+        assertExileCount(playerA, "Grizzly Bears", 1);
+        assertExileCount(playerA, CREATURE, 1);
+    }
+
+    @Test
     public void counteredAdventureDoesNotMillOrGrantExileCast() {
         addCard(Zone.BATTLEFIELD, playerA, "Island", 3);
         addCard(Zone.HAND, playerA, CREATURE);
