@@ -31,6 +31,7 @@ public class MillThenPutInHandEffect extends OneShotEffect {
     private final int maxAmountReturned; // maximum number of cards returned. e.g. 2 for "up to two"
     private final FilterCard filter;
     private final Effect otherwiseEffect;
+    private boolean publicMilledZonesOnly;
     private String textFromAmong = "the milled cards"; // for text gen
 
     /**
@@ -97,6 +98,7 @@ public class MillThenPutInHandEffect extends OneShotEffect {
         this.maxAmountReturned = effect.maxAmountReturned;
         this.otherwiseEffect = effect.otherwiseEffect;
         this.textFromAmong = effect.textFromAmong;
+        this.publicMilledZonesOnly = effect.publicMilledZonesOnly;
     }
 
     @Override
@@ -112,6 +114,13 @@ public class MillThenPutInHandEffect extends OneShotEffect {
         }
         int toMill = amount.calculate(game, source, this);
         Cards cards = player.millCards(toMill, source, game);
+        if (publicMilledZonesOnly) {
+            // CR 701.17c: follow a milled card only into a public zone.
+            cards.removeIf(id -> {
+                Zone zone = game.getState().getZone(id);
+                return zone == null || !zone.isPublicZone();
+            });
+        }
         if (cards.isEmpty()) {
             return applyOtherwiseEffect(game, source);
         }
@@ -138,6 +147,11 @@ public class MillThenPutInHandEffect extends OneShotEffect {
         } else {
             return false;
         }
+    }
+
+    public MillThenPutInHandEffect onlyFromPublicMilledZones() {
+        this.publicMilledZonesOnly = true;
+        return this;
     }
 
     public MillThenPutInHandEffect withTextOptions(String fromAmong) {
