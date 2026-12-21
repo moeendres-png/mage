@@ -27,6 +27,7 @@ public class DraftManagerImpl implements DraftManager {
     public UUID createDraftSession(Draft draft, ConcurrentHashMap<UUID, UUID> userPlayerMap, UUID tableId) {
         DraftController draftController = new DraftController(managerFactory, draft, userPlayerMap, tableId);
         draftControllers.put(draft.getId(), draftController);
+        draftController.checkStart();
         return draftController.getSessionId();
     }
 

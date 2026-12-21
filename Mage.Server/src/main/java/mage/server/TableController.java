@@ -7,6 +7,7 @@ import mage.cards.decks.DeckValidatorError;
 import mage.cards.decks.DeckValidatorFactory;
 import mage.constants.RangeOfInfluence;
 import mage.constants.TableState;
+import mage.constants.TournamentPlayerState;
 import mage.game.*;
 import mage.game.draft.Draft;
 import mage.game.draft.DraftPlayer;
@@ -221,7 +222,7 @@ public class TableController {
 
     public synchronized boolean replaceDraftPlayer(Player oldPlayer, String name, PlayerType playerType, int skill) {
         TournamentPlayer oldTournamentPlayer = tournament.getPlayer(oldPlayer.getId());
-        if (table.getState() != TableState.DRAFTING || oldTournamentPlayer == null || !oldTournamentPlayer.isInTournament()) {
+        if (table.getState() != TableState.DRAFTING || oldTournamentPlayer == null) {
             return false;
         }
         Optional<Player> newPlayerOpt = createPlayer(name, playerType, skill);
@@ -236,7 +237,7 @@ public class TableController {
                     tournament.removePlayer(oldPlayer.getId());
                     tournament.addPlayer(newPlayer, playerType);
                     TournamentPlayer newTournamentPlayer = tournament.getPlayer(newPlayer.getId());
-                    newTournamentPlayer.setState(oldTournamentPlayer.getState());
+                    newTournamentPlayer.setState(TournamentPlayerState.DRAFTING);
                     newTournamentPlayer.setReplacedTournamentPlayer(oldTournamentPlayer);
                 }))
                 .orElse(false);
@@ -768,9 +769,20 @@ public class TableController {
     }
 
     public void startDraft(Draft draft) {
+        startDraft(draft, () -> {});
+    }
+
+    public void startDraft(Draft draft, Runnable afterRegistration) {
         table.initDraft(draft);
         managerFactory.draftManager().createDraftSession(draft, userPlayerMap, table.getId());
+        afterRegistration.run();
+        if (draft.isAbort()) {
+            return;
+        }
         for (Entry<UUID, UUID> entry : userPlayerMap.entrySet()) {
+            if (draft.getPlayer(entry.getValue()) == null) {
+                continue;
+            }
             Optional<User> user = managerFactory.userManager().getUser(entry.getKey());
             if (user.isPresent()) {
                 logger.info(new StringBuilder("User ").append(user.get().getName()).append(" draft started: ").append(draft.getId()).append(" userId: ").append(user.get().getId()));

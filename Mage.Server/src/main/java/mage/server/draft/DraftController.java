@@ -82,7 +82,6 @@ public class DraftController {
                 logger.debug("player " + player.getPlayer().getId() + " has joined draft " + draft.getId());
             }
         }
-        checkStart();
     }
 
     private UUID getPlayerId(UUID userId) {
@@ -90,14 +89,20 @@ public class DraftController {
     }
 
     public void join(UUID userId) {
-        UUID playerId = userPlayerMap.get(userId);
-        DraftSession draftSession = new DraftSession(managerFactory, draft, userId, playerId);
-        draftSessions.put(playerId, draftSession);
-        managerFactory.userManager().getUser(userId).ifPresent(user -> {
-            user.addDraft(playerId, draftSession);
-            logger.debug("User " + user.getName() + " has joined draft " + draft.getId());
-            draft.getPlayer(playerId).setJoined();
-        });
+        synchronized (lifecycleLock) {
+            UUID playerId = getPlayerId(userId);
+            DraftPlayer player = playerId == null ? null : draft.getPlayer(playerId);
+            if (draftEnded || player == null || draftSessions.containsKey(playerId)) {
+                return;
+            }
+            managerFactory.userManager().getUser(userId).ifPresent(user -> {
+                DraftSession draftSession = new DraftSession(managerFactory, draft, userId, playerId);
+                draftSessions.put(playerId, draftSession);
+                user.addDraft(playerId, draftSession);
+                logger.debug("User " + user.getName() + " has joined draft " + draft.getId());
+                player.setJoined();
+            });
+        }
         checkStart();
     }
 
@@ -121,26 +126,37 @@ public class DraftController {
         if (replacedSession != null) {
             replacedSession.draftOver(); // closes the draft panel of the replaced player
         }
+        checkStart();
         return true;
     }
 
-    private synchronized void checkStart() {
-        if (!draft.isStarted() && allJoined()) {
+    void checkStart() {
+        synchronized (lifecycleLock) {
+            if (draftEnded || draft.isAbort() || draft.isStarted() || !allJoined()) {
+                return;
+            }
             draft.setStarted();
-            managerFactory.threadExecutor().getTourneyExecutor().execute(this::startDraft);
         }
+        managerFactory.threadExecutor().getTourneyExecutor().execute(this::startDraft);
     }
 
     private void startDraft() {
         Thread.currentThread().setName(ThreadUtils.THREAD_PREFIX_TOURNEY_DRAFT + " " + tableId);
         for (final Entry<UUID, DraftSession> entry : draftSessions.entrySet()) {
-            if (!entry.getValue().init()) {
-                logger.fatal("Unable to initialize client for playerId " + entry.getKey());
-                //TODO: generate client error message
-                return;
+            synchronized (lifecycleLock) {
+                if (draftEnded) {
+                    return;
+                }
+                if (draftSessions.get(entry.getKey()) == entry.getValue() && !entry.getValue().init()) {
+                    logger.fatal("Unable to initialize client for playerId " + entry.getKey());
+                    //TODO: generate client error message
+                    return;
+                }
             }
         }
-        draft.start();
+        if (!draftEnded) {
+            draft.start();
+        }
     }
 
     private boolean allJoined() {
@@ -153,10 +169,6 @@ public class DraftController {
             }
         }
         return true;
-    }
-
-    private void leave(UUID userId) {
-        draft.leave(getPlayerId(userId));
     }
 
     private void endDraft() throws MageException {
@@ -185,11 +197,17 @@ public class DraftController {
     }
 
     public void kill(UUID userId) {
-        if (userPlayerMap.containsKey(userId)) {
-            draftSessions.get(userPlayerMap.get(userId)).setKilled();
-            draftSessions.remove(userPlayerMap.get(userId));
-            leave(userId);
-            userPlayerMap.remove(userId);
+        synchronized (lifecycleLock) {
+            if (draftEnded) {
+                return;
+            }
+            UUID playerId = getPlayerId(userId);
+            DraftSession session = playerId == null ? null : draftSessions.remove(playerId);
+            if (session != null) {
+                session.setKilled();
+                draft.leave(playerId);
+                userPlayerMap.remove(userId, playerId);
+            }
         }
     }
 

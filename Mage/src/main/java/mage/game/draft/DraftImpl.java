@@ -51,7 +51,7 @@ public abstract class DraftImpl implements Draft {
 
     // volatile: set by a quit thread, read without a lock by the draft thread and the booster sending thread
     protected volatile boolean abort = false;
-    protected boolean started = false;
+    protected volatile boolean started = false;
 
     protected transient TableEventSource tableEventSource = new TableEventSource();
     protected transient PlayerQueryEventSource playerQueryEventSource = new PlayerQueryEventSource();
@@ -108,6 +108,9 @@ public abstract class DraftImpl implements Draft {
                     return false;
                 }
                 newDraftPlayer.setBoosterAndLoad(oldDraftPlayer.getBooster());
+                if (!newPlayer.isHuman()) {
+                    newDraftPlayer.setJoined();
+                }
                 if (oldDraftPlayer.isPicking()) {
                     newDraftPlayer.setPickingAndSending();
                 }
@@ -137,7 +140,9 @@ public abstract class DraftImpl implements Draft {
                 table.setCurrent(currentId);
             }
 
-            boosterSendingStart(); // if it's AI then make pick from it
+            if (isStarted()) {
+                boosterSendingStart(); // if it's AI then make pick from it
+            }
 
             return true;
         }
@@ -153,7 +158,9 @@ public abstract class DraftImpl implements Draft {
 
     @Override
     public DraftPlayer getPlayer(UUID playerId) {
-        return players.get(playerId);
+        synchronized (players) {
+            return players.get(playerId);
+        }
     }
 
     @Override
@@ -600,6 +607,9 @@ public abstract class DraftImpl implements Draft {
         DraftPlayerSnapshot res;
         DraftPlayer player;
         synchronized (players) {
+            if (abort || boosterSendingFinished) {
+                return null;
+            }
             player = players.get(playerId);
             if (player == null) {
                 logger.warn("Draft " + this.id + ": ignored outdated pick from unknown player " + playerId
@@ -683,7 +693,15 @@ public abstract class DraftImpl implements Draft {
 
     @Override
     public void setAbort(boolean abort) {
-        this.abort = abort;
+        synchronized (players) {
+            this.abort = abort;
+            if (abort) {
+                boosterSendingEndDraft();
+            }
+        }
+        if (abort) {
+            picksCheckDone();
+        }
     }
 
     @Override

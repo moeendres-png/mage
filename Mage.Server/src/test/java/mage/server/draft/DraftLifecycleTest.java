@@ -1,8 +1,13 @@
 package mage.server.draft;
 
+import mage.cards.CardSetInfo;
+import mage.cards.basiclands.Island;
+import mage.cards.decks.Deck;
+import mage.constants.Rarity;
 import mage.constants.TournamentPlayerState;
 import mage.game.draft.BoosterDraft;
 import mage.game.draft.DraftOptions;
+import mage.game.draft.DraftPlayer;
 import mage.game.result.ResultProtos.TourneyQuitStatus;
 import mage.game.tournament.TournamentPlayer;
 import mage.players.Player;
@@ -14,6 +19,7 @@ import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -24,6 +30,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -108,6 +115,60 @@ class DraftLifecycleTest {
     }
 
     @Test
+    void botReplacesUnjoinedSeatWithoutSchedulingBeforeStart() {
+        TestDraft draft = new TestDraft();
+        Player human = player();
+        Player bot = player(false);
+        draft.addPlayer(human);
+
+        assertTrue(draft.replacePlayer(human, bot));
+
+        assertAll(
+                () -> assertTrue(draft.getPlayer(bot.getId()).isJoined()),
+                () -> assertTrue(draft.allJoined()),
+                () -> assertFalse(draft.isStarted()),
+                () -> assertEquals(0, draft.boosterStarts.get())
+        );
+    }
+
+    @Test
+    void delayedJoinOfReplacedUserIsIgnored() {
+        Fixture fixture = new Fixture();
+        assertTrue(fixture.controller.replacePlayer(fixture.original, fixture.replacement));
+
+        fixture.controller.join(fixture.originalUserId);
+
+        assertFalse(fixture.controller.getDraftSession(fixture.original.getId()).isPresent());
+        assertSame(fixture.replacement, fixture.draft.getPlayer(fixture.replacement.getId()).getPlayer());
+    }
+
+    @Test
+    void engineAbortRejectsAnOpenPickAndDoesNotStartBoosterSender() {
+        DraftWithRealSender draft = new DraftWithRealSender();
+        Player human = player();
+        Island island = new Island(human.getId(), new CardSetInfo("Island", "M21", "263", Rarity.LAND));
+        draft.addPlayer(human);
+        draft.setStarted();
+        DraftPlayer seat = draft.getPlayer(human.getId());
+        seat.setBoosterAndLoad(new ArrayList<>(Collections.singletonList(island)));
+        seat.setPickingAndSending();
+
+        draft.setAbort(true);
+        try {
+            draft.boosterSendingStart();
+
+            assertAll(
+                    () -> assertFalse(draft.hasBoosterSender()),
+                    () -> assertNull(draft.addPick(human.getId(), island.getId(), Collections.emptySet())),
+                    () -> assertTrue(seat.getDeck().getSideboard().isEmpty()),
+                    () -> assertEquals(Collections.singletonList(island), seat.getBooster())
+            );
+        } finally {
+            draft.boosterSendingEndDraft();
+        }
+    }
+
+    @Test
     void constructionCannotReopenAQuitSeat() {
         TournamentPlayer seat = new TournamentPlayer(player(), PlayerType.HUMAN);
         seat.setQuit("quit during draft", TourneyQuitStatus.DURING_DRAFTING);
@@ -129,14 +190,32 @@ class DraftLifecycleTest {
         assertFalse(seat.isDoneConstructing());
     }
 
+    @Test
+    void lateDeckSubmissionCannotReopenAQuitSeat() {
+        TournamentPlayer seat = new TournamentPlayer(player(), PlayerType.HUMAN);
+        Deck original = new Deck();
+        seat.setDeck(original);
+        seat.setQuit("quit during construction", TourneyQuitStatus.DURING_CONSTRUCTION);
+
+        seat.submitDeck(new Deck());
+
+        assertEquals(TournamentPlayerState.CANCELED, seat.getState());
+        assertSame(original, seat.getDeck());
+        assertTrue(seat.isDoneConstructing());
+    }
+
     private static Player player() {
+        return player(true);
+    }
+
+    private static Player player(boolean human) {
         UUID id = UUID.randomUUID();
         return proxy(Player.class, (unused, method, args) -> {
             switch (method.getName()) {
                 case "getId":
                     return id;
                 case "isHuman":
-                    return true;
+                    return human;
                 case "getName":
                     return "test seat";
                 default:
@@ -162,10 +241,26 @@ class DraftLifecycleTest {
         }
     }
 
+    private static class DraftWithRealSender extends BoosterDraft {
+        DraftWithRealSender() {
+            super(new DraftOptions(), Collections.emptyList());
+        }
+
+        boolean hasBoosterSender() {
+            return boosterSendingExecutor != null;
+        }
+
+        @Override
+        protected void boosterSendingEndDraft() {
+            super.boosterSendingEndDraft();
+        }
+    }
+
     private static class Fixture {
         private final TestDraft draft = new TestDraft();
         private final Player original = player();
         private final Player replacement = player();
+        private final UUID originalUserId = UUID.randomUUID();
         private final UUID tableId = UUID.randomUUID();
         private final AtomicInteger tableEndCalls = new AtomicInteger();
         private final AtomicInteger draftRemovalCalls = new AtomicInteger();
@@ -202,7 +297,8 @@ class DraftLifecycleTest {
             });
             draft.addPlayer(original);
             draft.setStarted();
-            controller = new DraftController(managers, draft, new ConcurrentHashMap<>(), tableId);
+            controller = new DraftController(managers, draft,
+                    new ConcurrentHashMap<>(Collections.singletonMap(originalUserId, original.getId())), tableId);
         }
     }
 }

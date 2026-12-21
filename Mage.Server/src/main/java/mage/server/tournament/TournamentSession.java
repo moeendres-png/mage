@@ -68,7 +68,7 @@ public class TournamentSession {
         }
     }
 
-    public void construct(int timeout) {
+    public synchronized void construct(int timeout) {
         if (!killed) {
             setupTimeout(timeout);
             managerFactory.userManager().getUser(userId).ifPresent(user -> {

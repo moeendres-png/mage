@@ -67,7 +67,7 @@ public class TournamentPlayer {
         return eliminated;
     }
 
-    public void setEliminated() {
+    public synchronized void setEliminated() {
         this.setDisconnectInfo("");
         this.setState(TournamentPlayerState.ELIMINATED);
         this.eliminated = true;
@@ -94,7 +94,10 @@ public class TournamentPlayer {
         return true;
     }
 
-    public void submitDeck(Deck deck) {
+    public synchronized void submitDeck(Deck deck) {
+        if (!isInTournament()) {
+            return;
+        }
         this.deck = deck; // Check if player manipulated available cards???
         this.doneConstructing = true;
         this.setState(TournamentPlayerState.WAITING);
@@ -194,7 +197,7 @@ public class TournamentPlayer {
         this.deck = null;
     }
 
-    public void setStateAtTournamentEnd() {
+    public synchronized void setStateAtTournamentEnd() {
         if (this.getState() == TournamentPlayerState.DRAFTING
                 || this.getState() == TournamentPlayerState.CONSTRUCTING
                 || this.getState() == TournamentPlayerState.DUELING
