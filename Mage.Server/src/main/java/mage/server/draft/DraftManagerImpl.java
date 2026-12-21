@@ -42,7 +42,8 @@ public class DraftManagerImpl implements DraftManager {
 
     @Override
     public DraftPickView sendCardPick(UUID draftId, UUID userId, UUID cardId, Set<UUID> hiddenCards) {
-        return draftControllers.get(draftId).sendCardPick(userId, cardId, hiddenCards);
+        DraftController controller = draftControllers.get(draftId);
+        return controller == null ? null : controller.sendCardPick(userId, cardId, hiddenCards);
     }
 
     @Override

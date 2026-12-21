@@ -58,6 +58,7 @@ public abstract class DraftImpl implements Draft {
 
     protected ScheduledFuture<?> boosterSendingWorker;
     protected ScheduledExecutorService boosterSendingExecutor = null;
+    private boolean boosterSendingFinished; // guarded by players
 
     public DraftImpl(DraftOptions options, List<ExpansionSet> sets) {
         this.id = UUID.randomUUID();
@@ -96,6 +97,9 @@ public abstract class DraftImpl implements Draft {
             DraftPlayer newDraftPlayer = new DraftPlayer(newPlayer);
             Map<UUID, DraftPlayer> newPlayers = new LinkedHashMap<>();
             synchronized (players) {
+                if (abort || boosterSendingFinished) {
+                    return false;
+                }
                 // boosters send to all players by timeout, so don't need to send it manually here
                 DraftPlayer oldDraftPlayer = players.get(oldPlayer.getId());
                 if (oldDraftPlayer == null) {
@@ -331,6 +335,14 @@ public abstract class DraftImpl implements Draft {
     }
 
     public void boosterSendingStart() {
+        synchronized (players) {
+            if (!abort && !boosterSendingFinished) {
+                scheduleBoosterSending();
+            }
+        }
+    }
+
+    private void scheduleBoosterSending() {
         if (this.boosterSendingExecutor == null) {
             this.boosterSendingExecutor = Executors.newSingleThreadScheduledExecutor(
                     new XmageThreadFactory(ThreadUtils.THREAD_PREFIX_TOURNEY_BOOSTERS_SEND + " " + this.getId())
@@ -358,18 +370,22 @@ public abstract class DraftImpl implements Draft {
     }
 
     private void boosterSendingEndRound() {
-        // round end: stop re-sends of current pick
-        if (boosterSendingWorker != null) {
-            boosterSendingWorker.cancel(false); // false, e.g. must wait jboss send end (if interrupted then client catch ping fail and disconnect)
-            boosterSendingWorker = null;
+        synchronized (players) {
+            // round end: stop re-sends of current pick
+            if (boosterSendingWorker != null) {
+                boosterSendingWorker.cancel(false); // false, e.g. must wait jboss send end (if interrupted then client catch ping fail and disconnect)
+                boosterSendingWorker = null;
+            }
         }
     }
 
     protected void boosterSendingEndDraft() {
-        // draft end: stop re-sends and free the thread (each draft has its own executor)
-        boosterSendingEndRound();
-        if (boosterSendingExecutor != null) {
-            boosterSendingExecutor.shutdown();
+        synchronized (players) {
+            boosterSendingFinished = true;
+            boosterSendingEndRound();
+            if (boosterSendingExecutor != null) {
+                boosterSendingExecutor.shutdown();
+            }
         }
     }
 

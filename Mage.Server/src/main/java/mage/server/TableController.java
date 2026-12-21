@@ -220,33 +220,26 @@ public class TableController {
     }
 
     public synchronized boolean replaceDraftPlayer(Player oldPlayer, String name, PlayerType playerType, int skill) {
+        TournamentPlayer oldTournamentPlayer = tournament.getPlayer(oldPlayer.getId());
+        if (table.getState() != TableState.DRAFTING || oldTournamentPlayer == null || !oldTournamentPlayer.isInTournament()) {
+            return false;
+        }
         Optional<Player> newPlayerOpt = createPlayer(name, playerType, skill);
         if (!newPlayerOpt.isPresent()) {
             logger.error("Can't replace draft player " + oldPlayer.getName() + " in table " + table.getId()
                     + ": can't create player of type " + playerType);
             return false;
         }
-        if (table.getState() != TableState.DRAFTING) {
-            logger.warn("Can't replace draft player " + oldPlayer.getName() + " in table " + table.getId()
-                    + ": table state " + table.getState());
-            return false;
-        }
         Player newPlayer = newPlayerOpt.get();
-        TournamentPlayer oldTournamentPlayer = tournament.getPlayer(oldPlayer.getId());
-        tournament.removePlayer(oldPlayer.getId());
-        tournament.addPlayer(newPlayer, playerType);
-
-        TournamentPlayer newTournamentPlayer = tournament.getPlayer(newPlayer.getId());
-        newTournamentPlayer.setState(oldTournamentPlayer.getState());
-        newTournamentPlayer.setReplacedTournamentPlayer(oldTournamentPlayer);
-
-        boolean draftReplaced = managerFactory.draftManager().getController(table.getId())
-                .map(controller -> controller.replacePlayer(oldPlayer, newPlayer))
+        return managerFactory.draftManager().getController(table.getId())
+                .map(controller -> controller.replacePlayer(oldPlayer, newPlayer, () -> {
+                    tournament.removePlayer(oldPlayer.getId());
+                    tournament.addPlayer(newPlayer, playerType);
+                    TournamentPlayer newTournamentPlayer = tournament.getPlayer(newPlayer.getId());
+                    newTournamentPlayer.setState(oldTournamentPlayer.getState());
+                    newTournamentPlayer.setReplacedTournamentPlayer(oldTournamentPlayer);
+                }))
                 .orElse(false);
-        if (!draftReplaced) {
-            logger.error("Draft player " + oldPlayer.getName() + " replaced in tournament but not in draft, table " + table.getId());
-        }
-        return true;
     }
 
     /**

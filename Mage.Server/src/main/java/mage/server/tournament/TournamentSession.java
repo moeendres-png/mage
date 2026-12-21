@@ -27,7 +27,7 @@ public class TournamentSession {
     protected final UUID playerId;
     protected final UUID tableId;
     protected final Tournament tournament;
-    protected boolean killed = false;
+    protected volatile boolean killed = false;
 
     private ScheduledFuture<?> futureTimeout;
     protected final ScheduledExecutorService timeoutExecutor;
@@ -100,7 +100,7 @@ public class TournamentSession {
         tournament.updateDeck(playerId, deck, ignoreMainBasicLands);
     }
 
-    public void setKilled() {
+    public synchronized void setKilled() {
         killed = true;
     }
 

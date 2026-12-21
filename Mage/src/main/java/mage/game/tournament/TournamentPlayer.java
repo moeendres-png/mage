@@ -21,7 +21,7 @@ public class TournamentPlayer {
 
     protected int points;
     protected PlayerType playerType;
-    protected TournamentPlayerState state;
+    protected volatile TournamentPlayerState state;
     protected String stateInfo;
     protected String disconnectInfo;
     protected Player player;
@@ -29,7 +29,7 @@ public class TournamentPlayer {
     protected String results;
     protected boolean eliminated = false;
     protected boolean quit = false;
-    protected boolean doneConstructing;
+    protected volatile boolean doneConstructing;
     protected boolean joined = false;
     protected TourneyQuitStatus quitStatus = TourneyQuitStatus.NO_TOURNEY_QUIT;
     protected TournamentPlayer replacedTournamentPlayer;
@@ -82,8 +82,16 @@ public class TournamentPlayer {
     }
 
     public void setConstructing() {
+        beginConstruction();
+    }
+
+    synchronized boolean beginConstruction() {
+        if (!isInTournament()) {
+            return false;
+        }
         this.setState(TournamentPlayerState.CONSTRUCTING);
         this.doneConstructing = false;
+        return true;
     }
 
     public void submitDeck(Deck deck) {
@@ -170,7 +178,7 @@ public class TournamentPlayer {
         return quit;
     }
 
-    public void setQuit(String info, TourneyQuitStatus status) {
+    public synchronized void setQuit(String info, TourneyQuitStatus status) {
         setEliminated();
         this.setState(TournamentPlayerState.CANCELED);
         this.setStateInfo(info);

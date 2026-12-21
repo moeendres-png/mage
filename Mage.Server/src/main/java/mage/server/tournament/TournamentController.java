@@ -20,7 +20,6 @@ import mage.game.tournament.TournamentPairing;
 import mage.game.tournament.TournamentPlayer;
 import mage.players.PlayerType;
 import mage.server.User;
-import mage.server.draft.DraftController;
 import mage.server.managers.ManagerFactory;
 import mage.server.managers.TableManager;
 import mage.util.ThreadUtils;
@@ -317,16 +316,20 @@ public class TournamentController {
     }
 
     private void construct(UUID playerId, int timeout) throws MageException {
-        if (tournamentSessions.containsKey(playerId)) {
-            TournamentSession tournamentSession = tournamentSessions.get(playerId);
-            tournamentSession.construct(timeout);
+        TournamentSession tournamentSession = tournamentSessions.get(playerId);
+        if (tournamentSession == null) {
+            return;
+        }
+        synchronized (tournamentSession) {
+            TournamentPlayer player = tournament.getPlayer(playerId);
+            if (tournamentSession.isKilled() || player == null || !player.isInTournament()) {
+                return;
+            }
             getPlayerUserId(playerId).ifPresent(userId -> {
-                managerFactory.userManager().getUser(userId).ifPresent(user -> {
-                    user.addConstructing(playerId, tournamentSession);
-                    TournamentPlayer player = tournament.getPlayer(playerId);
-                    player.setState(TournamentPlayerState.CONSTRUCTING);
-                });
+                managerFactory.userManager().getUser(userId)
+                        .ifPresent(user -> user.addConstructing(playerId, tournamentSession));
             });
+            tournamentSession.construct(timeout);
         }
     }
 
@@ -406,18 +409,16 @@ public class TournamentController {
                 status = TourneyQuitStatus.DURING_ROUND;
             } else if (tournamentPlayer.getState() == TournamentPlayerState.DRAFTING) {
                 info = "during Draft phase";
-                if (!checkToReplaceDraftPlayerByAi(userId, tournamentPlayer)) {
+                boolean otherHuman = tournament.getPlayers().stream()
+                        .anyMatch(player -> player != tournamentPlayer && player.getPlayer().isHuman() && player.isInTournament());
+                if (!otherHuman) {
                     logger.info("Tourney " + tournament.getId() + ": draft player " + tournamentPlayer.getPlayer().getName()
                             + " quit, no other humans - draft tournament aborted");
                     // quit status must be set before the abort: so last player will get actual status on save to table history
                     tournamentPlayer.setQuit(info, TourneyQuitStatus.DURING_DRAFTING);
                     this.abortDraftTournament();
                 } else {
-                    managerFactory.draftManager().getController(tableId).ifPresent(draftController -> {
-                        draftController.getDraftSession(playerId).ifPresent(draftSession
-                                -> managerFactory.draftManager().kill(draftSession.getDraft().getId(), userId));
-
-                    });
+                    replaceDraftPlayerByAi(userId, tournamentPlayer);
                 }
                 status = TourneyQuitStatus.DURING_DRAFTING;
             } else if (tournamentPlayer.getState() == TournamentPlayerState.CONSTRUCTING) {
@@ -434,39 +435,20 @@ public class TournamentController {
         }
     }
 
-    private boolean checkToReplaceDraftPlayerByAi(UUID userId, TournamentPlayer leavingPlayer) {
-        int humans = 0;
-        for (TournamentPlayer tPlayer : tournament.getPlayers()) {
-            if (tPlayer.getPlayer().isHuman()) {
-                humans++;
-            }
+    private void replaceDraftPlayerByAi(UUID userId, TournamentPlayer leavingPlayer) {
+        Optional<User> user = managerFactory.userManager().getUser(userId);
+        String replacementName = user.map(value -> "Draftbot (" + value.getName() + ')').orElse("Draftbot");
+        boolean replaced = managerFactory.tableManager().getController(tableId)
+                .map(controller -> controller.replaceDraftPlayer(
+                        leavingPlayer.getPlayer(), replacementName, PlayerType.COMPUTER_DRAFT_BOT, 5))
+                .orElse(false);
+        if (!replaced) {
+            return;
         }
-        // replace player that quits with draft bot
-        if (humans > 1) {
-            Optional<User> user = managerFactory.userManager().getUser(userId);
-            managerFactory.tableManager().getController(tableId).ifPresent(tableController -> {
-
-                String replacePlayerName = "Draftbot";
-                if (user.isPresent()) {
-                    replacePlayerName = "Draftbot (" + user.get().getName() + ')';
-                }
-                if (tableController.replaceDraftPlayer(leavingPlayer.getPlayer(), replacePlayerName, PlayerType.COMPUTER_DRAFT_BOT, 5)) {
-                    logger.info("Tourney " + tournament.getId() + ": draft player " + leavingPlayer.getPlayer().getName()
-                            + " quit and was replaced by " + replacePlayerName);
-                } else {
-                    logger.error("Tourney " + tournament.getId() + ": draft player " + leavingPlayer.getPlayer().getName()
-                            + " quit but was NOT replaced by draftbot");
-                }
-                if (user.isPresent()) {
-                    user.get().removeDraft(leavingPlayer.getPlayer().getId());
-                    user.get().removeTable(leavingPlayer.getPlayer().getId());
-                    user.get().removeTournament(leavingPlayer.getPlayer().getId());
-                }
-                managerFactory.chatManager().broadcast(chatId, "", leavingPlayer.getPlayer().getLogName() + " was replaced by draftbot", MessageColor.BLACK, true, null, MessageType.STATUS, null);
-            });
-            return true;
-        }
-        return false;
+        UUID playerId = leavingPlayer.getPlayer().getId();
+        user.ifPresent(value -> value.removeDraft(playerId));
+        managerFactory.chatManager().broadcast(chatId, "", leavingPlayer.getPlayer().getLogName()
+                + " was replaced by draftbot", MessageColor.BLACK, true, null, MessageType.STATUS, null);
     }
 
     private Optional<UUID> getPlayerUserId(UUID playerId) {
@@ -478,8 +460,8 @@ public class TournamentController {
     }
 
     private void abortDraftTournament() {
-        tournament.setAbort(true);
-        managerFactory.draftManager().getController(tableId).ifPresent(DraftController::abortDraft);
+        managerFactory.draftManager().getController(tableId)
+                .ifPresent(controller -> controller.abortDraft(() -> tournament.setAbort(true)));
     }
 
     public boolean isAbort() {
