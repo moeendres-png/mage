@@ -8,19 +8,26 @@ import mage.constants.TournamentPlayerState;
 import mage.game.draft.BoosterDraft;
 import mage.game.draft.DraftOptions;
 import mage.game.draft.DraftPlayer;
+import mage.game.events.TableEvent;
 import mage.game.result.ResultProtos.TourneyQuitStatus;
+import mage.game.tournament.TournamentImpl;
 import mage.game.tournament.TournamentPlayer;
+import mage.interfaces.callback.ClientCallback;
+import mage.interfaces.callback.ClientCallbackMethod;
 import mage.players.Player;
 import mage.players.PlayerType;
+import mage.server.User;
 import mage.server.managers.DraftManager;
 import mage.server.managers.ManagerFactory;
 import mage.server.managers.TableManager;
+import mage.server.managers.UserManager;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
@@ -29,6 +36,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -136,10 +144,63 @@ class DraftLifecycleTest {
         Fixture fixture = new Fixture();
         assertTrue(fixture.controller.replacePlayer(fixture.original, fixture.replacement));
 
-        fixture.controller.join(fixture.originalUserId);
+        assertFalse(fixture.controller.join(fixture.originalUserId));
 
         assertFalse(fixture.controller.getDraftSession(fixture.original.getId()).isPresent());
         assertSame(fixture.replacement, fixture.draft.getPlayer(fixture.replacement.getId()).getPlayer());
+    }
+
+    @Test
+    void delayedJoinOfRemovedDraftClosesTheClientPanel() {
+        UUID draftId = UUID.randomUUID();
+        AtomicReference<ClientCallback> notification = new AtomicReference<>();
+        User user = new User(null, "test seat", "localhost", null) {
+            @Override
+            public void fireCallback(ClientCallback callback) {
+                notification.set(callback);
+            }
+        };
+        UserManager users = proxy(UserManager.class, (unused, method, args) -> {
+            assertEquals("getUser", method.getName());
+            assertEquals(user.getId(), args[0]);
+            return Optional.of(user);
+        });
+        ManagerFactory managers = proxy(ManagerFactory.class, (unused, method, args) -> {
+            assertEquals("userManager", method.getName());
+            return users;
+        });
+
+        new DraftManagerImpl(managers).joinDraft(draftId, user.getId());
+
+        assertEquals(ClientCallbackMethod.DRAFT_OVER, notification.get().getMethod());
+        assertEquals(draftId, notification.get().getObjectId());
+    }
+
+    @Test
+    void abortedDraftNotifiesConstructionWithoutEnteringCompetition() {
+        AtomicInteger notices = new AtomicInteger();
+        AtomicInteger steps = new AtomicInteger();
+        TournamentImpl tournament = new TournamentImpl(null) {
+            @Override
+            public void nextStep() {
+                steps.incrementAndGet();
+            }
+
+            @Override
+            protected void runTournament() {
+                throw new AssertionError("An aborted draft cannot enter competition");
+            }
+        };
+        tournament.addTableEventListener(event -> {
+            assertEquals(TableEvent.EventType.CONSTRUCT, event.getEventType());
+            notices.incrementAndGet();
+        });
+        tournament.setAbort(true);
+
+        tournament.construct();
+
+        assertEquals(1, notices.get());
+        assertEquals(0, steps.get());
     }
 
     @Test

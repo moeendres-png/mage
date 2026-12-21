@@ -7,6 +7,7 @@ import mage.game.events.Listener;
 import mage.game.events.PlayerQueryEvent;
 import mage.game.events.TableEvent;
 import mage.players.Player;
+import mage.server.User;
 import mage.server.managers.ManagerFactory;
 import mage.util.ThreadUtils;
 import mage.view.DraftPickView;
@@ -88,22 +89,28 @@ public class DraftController {
         return userPlayerMap.get(userId);
     }
 
-    public void join(UUID userId) {
+    public boolean join(UUID userId) {
         synchronized (lifecycleLock) {
             UUID playerId = getPlayerId(userId);
             DraftPlayer player = playerId == null ? null : draft.getPlayer(playerId);
-            if (draftEnded || player == null || draftSessions.containsKey(playerId)) {
-                return;
+            if (draftEnded || player == null) {
+                return false;
             }
-            managerFactory.userManager().getUser(userId).ifPresent(user -> {
-                DraftSession draftSession = new DraftSession(managerFactory, draft, userId, playerId);
-                draftSessions.put(playerId, draftSession);
-                user.addDraft(playerId, draftSession);
-                logger.debug("User " + user.getName() + " has joined draft " + draft.getId());
-                player.setJoined();
-            });
+            if (draftSessions.containsKey(playerId)) {
+                return true;
+            }
+            User user = managerFactory.userManager().getUser(userId).orElse(null);
+            if (user == null) {
+                return false;
+            }
+            DraftSession draftSession = new DraftSession(managerFactory, draft, userId, playerId);
+            draftSessions.put(playerId, draftSession);
+            user.addDraft(playerId, draftSession);
+            logger.debug("User " + user.getName() + " has joined draft " + draft.getId());
+            player.setJoined();
         }
         checkStart();
+        return true;
     }
 
     public Optional<DraftSession> getDraftSession(UUID playerId) {

@@ -1,6 +1,8 @@
 package mage.server.draft;
 
 import mage.game.draft.Draft;
+import mage.interfaces.callback.ClientCallback;
+import mage.interfaces.callback.ClientCallbackMethod;
 import mage.server.managers.DraftManager;
 import mage.server.managers.ManagerFactory;
 import mage.view.DraftPickView;
@@ -33,7 +35,12 @@ public class DraftManagerImpl implements DraftManager {
 
     @Override
     public void joinDraft(UUID draftId, UUID userId) {
-        draftControllers.get(draftId).join(userId);
+        DraftController controller = draftControllers.get(draftId);
+        if (controller == null || !controller.join(userId)) {
+            // joinDraft is dispatched asynchronously; close any panel opened by a late START_DRAFT.
+            managerFactory.userManager().getUser(userId).ifPresent(user ->
+                    user.fireCallback(new ClientCallback(ClientCallbackMethod.DRAFT_OVER, draftId)));
+        }
     }
 
     @Override

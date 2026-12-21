@@ -389,7 +389,9 @@ public abstract class TournamentImpl implements Tournament {
                 }
             }
         }
-        nextStep();
+        if (!isAbort()) {
+            nextStep();
+        }
     }
 
     protected void openBoosters() {
