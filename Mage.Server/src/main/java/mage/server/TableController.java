@@ -7,6 +7,7 @@ import mage.cards.decks.DeckValidatorError;
 import mage.cards.decks.DeckValidatorFactory;
 import mage.constants.RangeOfInfluence;
 import mage.constants.TableState;
+import mage.constants.TournamentPlayerState;
 import mage.game.*;
 import mage.game.draft.Draft;
 import mage.game.draft.DraftPlayer;
@@ -220,33 +221,26 @@ public class TableController {
     }
 
     public synchronized boolean replaceDraftPlayer(Player oldPlayer, String name, PlayerType playerType, int skill) {
+        TournamentPlayer oldTournamentPlayer = tournament.getPlayer(oldPlayer.getId());
+        if (table.getState() != TableState.DRAFTING || oldTournamentPlayer == null) {
+            return false;
+        }
         Optional<Player> newPlayerOpt = createPlayer(name, playerType, skill);
         if (!newPlayerOpt.isPresent()) {
             logger.error("Can't replace draft player " + oldPlayer.getName() + " in table " + table.getId()
                     + ": can't create player of type " + playerType);
             return false;
         }
-        if (table.getState() != TableState.DRAFTING) {
-            logger.warn("Can't replace draft player " + oldPlayer.getName() + " in table " + table.getId()
-                    + ": table state " + table.getState());
-            return false;
-        }
         Player newPlayer = newPlayerOpt.get();
-        TournamentPlayer oldTournamentPlayer = tournament.getPlayer(oldPlayer.getId());
-        tournament.removePlayer(oldPlayer.getId());
-        tournament.addPlayer(newPlayer, playerType);
-
-        TournamentPlayer newTournamentPlayer = tournament.getPlayer(newPlayer.getId());
-        newTournamentPlayer.setState(oldTournamentPlayer.getState());
-        newTournamentPlayer.setReplacedTournamentPlayer(oldTournamentPlayer);
-
-        boolean draftReplaced = managerFactory.draftManager().getController(table.getId())
-                .map(controller -> controller.replacePlayer(oldPlayer, newPlayer))
+        return managerFactory.draftManager().getController(table.getId())
+                .map(controller -> controller.replacePlayer(oldPlayer, newPlayer, () -> {
+                    tournament.removePlayer(oldPlayer.getId());
+                    tournament.addPlayer(newPlayer, playerType);
+                    TournamentPlayer newTournamentPlayer = tournament.getPlayer(newPlayer.getId());
+                    newTournamentPlayer.setState(TournamentPlayerState.DRAFTING);
+                    newTournamentPlayer.setReplacedTournamentPlayer(oldTournamentPlayer);
+                }))
                 .orElse(false);
-        if (!draftReplaced) {
-            logger.error("Draft player " + oldPlayer.getName() + " replaced in tournament but not in draft, table " + table.getId());
-        }
-        return true;
     }
 
     /**
@@ -775,9 +769,20 @@ public class TableController {
     }
 
     public void startDraft(Draft draft) {
+        startDraft(draft, () -> {});
+    }
+
+    public void startDraft(Draft draft, Runnable afterRegistration) {
         table.initDraft(draft);
         managerFactory.draftManager().createDraftSession(draft, userPlayerMap, table.getId());
+        afterRegistration.run();
+        if (draft.isAbort()) {
+            return;
+        }
         for (Entry<UUID, UUID> entry : userPlayerMap.entrySet()) {
+            if (draft.getPlayer(entry.getValue()) == null) {
+                continue;
+            }
             Optional<User> user = managerFactory.userManager().getUser(entry.getKey());
             if (user.isPresent()) {
                 logger.info(new StringBuilder("User ").append(user.get().getName()).append(" draft started: ").append(draft.getId()).append(" userId: ").append(user.get().getId()));

@@ -51,13 +51,14 @@ public abstract class DraftImpl implements Draft {
 
     // volatile: set by a quit thread, read without a lock by the draft thread and the booster sending thread
     protected volatile boolean abort = false;
-    protected boolean started = false;
+    protected volatile boolean started = false;
 
     protected transient TableEventSource tableEventSource = new TableEventSource();
     protected transient PlayerQueryEventSource playerQueryEventSource = new PlayerQueryEventSource();
 
     protected ScheduledFuture<?> boosterSendingWorker;
     protected ScheduledExecutorService boosterSendingExecutor = null;
+    private boolean boosterSendingFinished; // guarded by players
 
     public DraftImpl(DraftOptions options, List<ExpansionSet> sets) {
         this.id = UUID.randomUUID();
@@ -96,6 +97,9 @@ public abstract class DraftImpl implements Draft {
             DraftPlayer newDraftPlayer = new DraftPlayer(newPlayer);
             Map<UUID, DraftPlayer> newPlayers = new LinkedHashMap<>();
             synchronized (players) {
+                if (abort || boosterSendingFinished) {
+                    return false;
+                }
                 // boosters send to all players by timeout, so don't need to send it manually here
                 DraftPlayer oldDraftPlayer = players.get(oldPlayer.getId());
                 if (oldDraftPlayer == null) {
@@ -104,6 +108,9 @@ public abstract class DraftImpl implements Draft {
                     return false;
                 }
                 newDraftPlayer.setBoosterAndLoad(oldDraftPlayer.getBooster());
+                if (!newPlayer.isHuman()) {
+                    newDraftPlayer.setJoined();
+                }
                 if (oldDraftPlayer.isPicking()) {
                     newDraftPlayer.setPickingAndSending();
                 }
@@ -133,7 +140,9 @@ public abstract class DraftImpl implements Draft {
                 table.setCurrent(currentId);
             }
 
-            boosterSendingStart(); // if it's AI then make pick from it
+            if (isStarted()) {
+                boosterSendingStart(); // if it's AI then make pick from it
+            }
 
             return true;
         }
@@ -149,7 +158,9 @@ public abstract class DraftImpl implements Draft {
 
     @Override
     public DraftPlayer getPlayer(UUID playerId) {
-        return players.get(playerId);
+        synchronized (players) {
+            return players.get(playerId);
+        }
     }
 
     @Override
@@ -331,6 +342,14 @@ public abstract class DraftImpl implements Draft {
     }
 
     public void boosterSendingStart() {
+        synchronized (players) {
+            if (!abort && !boosterSendingFinished) {
+                scheduleBoosterSending();
+            }
+        }
+    }
+
+    private void scheduleBoosterSending() {
         if (this.boosterSendingExecutor == null) {
             this.boosterSendingExecutor = Executors.newSingleThreadScheduledExecutor(
                     new XmageThreadFactory(ThreadUtils.THREAD_PREFIX_TOURNEY_BOOSTERS_SEND + " " + this.getId())
@@ -358,18 +377,22 @@ public abstract class DraftImpl implements Draft {
     }
 
     private void boosterSendingEndRound() {
-        // round end: stop re-sends of current pick
-        if (boosterSendingWorker != null) {
-            boosterSendingWorker.cancel(false); // false, e.g. must wait jboss send end (if interrupted then client catch ping fail and disconnect)
-            boosterSendingWorker = null;
+        synchronized (players) {
+            // round end: stop re-sends of current pick
+            if (boosterSendingWorker != null) {
+                boosterSendingWorker.cancel(false); // false, e.g. must wait jboss send end (if interrupted then client catch ping fail and disconnect)
+                boosterSendingWorker = null;
+            }
         }
     }
 
     protected void boosterSendingEndDraft() {
-        // draft end: stop re-sends and free the thread (each draft has its own executor)
-        boosterSendingEndRound();
-        if (boosterSendingExecutor != null) {
-            boosterSendingExecutor.shutdown();
+        synchronized (players) {
+            boosterSendingFinished = true;
+            boosterSendingEndRound();
+            if (boosterSendingExecutor != null) {
+                boosterSendingExecutor.shutdown();
+            }
         }
     }
 
@@ -584,6 +607,9 @@ public abstract class DraftImpl implements Draft {
         DraftPlayerSnapshot res;
         DraftPlayer player;
         synchronized (players) {
+            if (abort || boosterSendingFinished) {
+                return null;
+            }
             player = players.get(playerId);
             if (player == null) {
                 logger.warn("Draft " + this.id + ": ignored outdated pick from unknown player " + playerId
@@ -667,7 +693,15 @@ public abstract class DraftImpl implements Draft {
 
     @Override
     public void setAbort(boolean abort) {
-        this.abort = abort;
+        synchronized (players) {
+            this.abort = abort;
+            if (abort) {
+                boosterSendingEndDraft();
+            }
+        }
+        if (abort) {
+            picksCheckDone();
+        }
     }
 
     @Override

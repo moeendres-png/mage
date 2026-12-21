@@ -1,6 +1,8 @@
 package mage.server.draft;
 
 import mage.game.draft.Draft;
+import mage.interfaces.callback.ClientCallback;
+import mage.interfaces.callback.ClientCallbackMethod;
 import mage.server.managers.DraftManager;
 import mage.server.managers.ManagerFactory;
 import mage.view.DraftPickView;
@@ -27,12 +29,18 @@ public class DraftManagerImpl implements DraftManager {
     public UUID createDraftSession(Draft draft, ConcurrentHashMap<UUID, UUID> userPlayerMap, UUID tableId) {
         DraftController draftController = new DraftController(managerFactory, draft, userPlayerMap, tableId);
         draftControllers.put(draft.getId(), draftController);
+        draftController.checkStart();
         return draftController.getSessionId();
     }
 
     @Override
     public void joinDraft(UUID draftId, UUID userId) {
-        draftControllers.get(draftId).join(userId);
+        DraftController controller = draftControllers.get(draftId);
+        if (controller == null || !controller.join(userId)) {
+            // joinDraft is dispatched asynchronously; close any panel opened by a late START_DRAFT.
+            managerFactory.userManager().getUser(userId).ifPresent(user ->
+                    user.fireCallback(new ClientCallback(ClientCallbackMethod.DRAFT_OVER, draftId)));
+        }
     }
 
     @Override
@@ -42,7 +50,8 @@ public class DraftManagerImpl implements DraftManager {
 
     @Override
     public DraftPickView sendCardPick(UUID draftId, UUID userId, UUID cardId, Set<UUID> hiddenCards) {
-        return draftControllers.get(draftId).sendCardPick(userId, cardId, hiddenCards);
+        DraftController controller = draftControllers.get(draftId);
+        return controller == null ? null : controller.sendCardPick(userId, cardId, hiddenCards);
     }
 
     @Override

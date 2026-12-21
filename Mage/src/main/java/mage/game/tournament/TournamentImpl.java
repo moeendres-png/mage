@@ -370,8 +370,9 @@ public abstract class TournamentImpl implements Tournament {
         tableEventSource.fireTableEvent(EventType.CONSTRUCT);
         if (!isAbort()) {
             for (final TournamentPlayer player : players.values()) {
-
-                player.setConstructing();
+                if (!player.beginConstruction()) {
+                    continue;
+                }
                 new Thread(
                         () -> player.getPlayer().construct(TournamentImpl.this, player.getDeck())
                 ).start();
@@ -388,7 +389,9 @@ public abstract class TournamentImpl implements Tournament {
                 }
             }
         }
-        nextStep();
+        if (!isAbort()) {
+            nextStep();
+        }
     }
 
     protected void openBoosters() {

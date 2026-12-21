@@ -21,7 +21,7 @@ public class TournamentPlayer {
 
     protected int points;
     protected PlayerType playerType;
-    protected TournamentPlayerState state;
+    protected volatile TournamentPlayerState state;
     protected String stateInfo;
     protected String disconnectInfo;
     protected Player player;
@@ -29,7 +29,7 @@ public class TournamentPlayer {
     protected String results;
     protected boolean eliminated = false;
     protected boolean quit = false;
-    protected boolean doneConstructing;
+    protected volatile boolean doneConstructing;
     protected boolean joined = false;
     protected TourneyQuitStatus quitStatus = TourneyQuitStatus.NO_TOURNEY_QUIT;
     protected TournamentPlayer replacedTournamentPlayer;
@@ -67,7 +67,7 @@ public class TournamentPlayer {
         return eliminated;
     }
 
-    public void setEliminated() {
+    public synchronized void setEliminated() {
         this.setDisconnectInfo("");
         this.setState(TournamentPlayerState.ELIMINATED);
         this.eliminated = true;
@@ -82,11 +82,22 @@ public class TournamentPlayer {
     }
 
     public void setConstructing() {
-        this.setState(TournamentPlayerState.CONSTRUCTING);
-        this.doneConstructing = false;
+        beginConstruction();
     }
 
-    public void submitDeck(Deck deck) {
+    synchronized boolean beginConstruction() {
+        if (!isInTournament()) {
+            return false;
+        }
+        this.setState(TournamentPlayerState.CONSTRUCTING);
+        this.doneConstructing = false;
+        return true;
+    }
+
+    public synchronized void submitDeck(Deck deck) {
+        if (!isInTournament()) {
+            return;
+        }
         this.deck = deck; // Check if player manipulated available cards???
         this.doneConstructing = true;
         this.setState(TournamentPlayerState.WAITING);
@@ -170,7 +181,7 @@ public class TournamentPlayer {
         return quit;
     }
 
-    public void setQuit(String info, TourneyQuitStatus status) {
+    public synchronized void setQuit(String info, TourneyQuitStatus status) {
         setEliminated();
         this.setState(TournamentPlayerState.CANCELED);
         this.setStateInfo(info);
@@ -186,7 +197,7 @@ public class TournamentPlayer {
         this.deck = null;
     }
 
-    public void setStateAtTournamentEnd() {
+    public synchronized void setStateAtTournamentEnd() {
         if (this.getState() == TournamentPlayerState.DRAFTING
                 || this.getState() == TournamentPlayerState.CONSTRUCTING
                 || this.getState() == TournamentPlayerState.DUELING
