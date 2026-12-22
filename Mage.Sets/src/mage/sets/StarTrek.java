@@ -198,6 +198,9 @@ public final class StarTrek extends ExpansionSet {
         cards.add(new SetCardInfo("Georgiou, Terran Emperor", 110, Rarity.MYTHIC, mage.cards.g.GeorgiouTerranEmperor.class, NON_FULL_USE_VARIOUS));
         cards.add(new SetCardInfo("Georgiou, Terran Emperor", 457, Rarity.MYTHIC, mage.cards.g.GeorgiouTerranEmperor.class, NON_FULL_USE_VARIOUS));
         cards.add(new SetCardInfo("Ghost of Illyria", 20, Rarity.UNCOMMON, mage.cards.g.GhostOfIllyria.class));
+        cards.add(new SetCardInfo("Genesis Device", 200, Rarity.RARE, mage.cards.g.GenesisDevice.class, NON_FULL_USE_VARIOUS));
+        cards.add(new SetCardInfo("Genesis Device", 422, Rarity.RARE, mage.cards.g.GenesisDevice.class, NON_FULL_USE_VARIOUS));
+        cards.add(new SetCardInfo("Genesis Device", 546, Rarity.RARE, mage.cards.g.GenesisDevice.class, NON_FULL_USE_VARIOUS));
         cards.add(new SetCardInfo("Godless Shrine", 285, Rarity.RARE, mage.cards.g.GodlessShrine.class, NON_FULL_USE_VARIOUS));
         cards.add(new SetCardInfo("Godless Shrine", 397, Rarity.RARE, mage.cards.g.GodlessShrine.class, NON_FULL_USE_VARIOUS));
         cards.add(new SetCardInfo("Godless Shrine", 492, Rarity.RARE, mage.cards.g.GodlessShrine.class, NON_FULL_USE_VARIOUS));
@@ -253,6 +256,9 @@ public final class StarTrek extends ExpansionSet {
         cards.add(new SetCardInfo("L'Rell, Fierce Visionary", 247, Rarity.UNCOMMON, mage.cards.l.LRellFierceVisionary.class, NON_FULL_USE_VARIOUS));
         cards.add(new SetCardInfo("L'Rell, Fierce Visionary", 434, Rarity.UNCOMMON, mage.cards.l.LRellFierceVisionary.class, NON_FULL_USE_VARIOUS));
         cards.add(new SetCardInfo("L'Rell, Fierce Visionary", 444, Rarity.UNCOMMON, mage.cards.l.LRellFierceVisionary.class, NON_FULL_USE_VARIOUS));
+        cards.add(new SetCardInfo("Khan, Vengeful Heart", 119, Rarity.MYTHIC, mage.cards.k.KhanVengefulHeart.class, NON_FULL_USE_VARIOUS));
+        cards.add(new SetCardInfo("Khan, Vengeful Heart", 416, Rarity.MYTHIC, mage.cards.k.KhanVengefulHeart.class, NON_FULL_USE_VARIOUS));
+        cards.add(new SetCardInfo("Khan, Vengeful Heart", 540, Rarity.MYTHIC, mage.cards.k.KhanVengefulHeart.class, NON_FULL_USE_VARIOUS));
         cards.add(new SetCardInfo("La'An Noonien-Singh, Security", 156, Rarity.UNCOMMON, mage.cards.l.LaAnNoonienSinghSecurity.class));
         cards.add(new SetCardInfo("Lieutenant Commander Data", 1703, Rarity.MYTHIC, mage.cards.l.LieutenantCommanderData.class, NON_FULL_USE_VARIOUS));
         cards.add(new SetCardInfo("Lieutenant Commander Data", 359, Rarity.MYTHIC, mage.cards.l.LieutenantCommanderData.class, NON_FULL_USE_VARIOUS));
@@ -333,6 +339,8 @@ public final class StarTrek extends ExpansionSet {
         cards.add(new SetCardInfo("Quark's Bar", 335, Rarity.RARE, mage.cards.q.QuarksBar.class, NON_FULL_USE_VARIOUS));
         cards.add(new SetCardInfo("Quark's Bar", 350, Rarity.RARE, mage.cards.q.QuarksBar.class, NON_FULL_USE_VARIOUS));
         cards.add(new SetCardInfo("Ravenous Cosmozoan", 167, Rarity.UNCOMMON, mage.cards.r.RavenousCosmozoan.class));
+        cards.add(new SetCardInfo("Quark, Humble Proprietor", 166, Rarity.MYTHIC, mage.cards.q.QuarkHumbleProprietor.class, NON_FULL_USE_VARIOUS));
+        cards.add(new SetCardInfo("Quark, Humble Proprietor", 347, Rarity.MYTHIC, mage.cards.q.QuarkHumbleProprietor.class, NON_FULL_USE_VARIOUS));
         cards.add(new SetCardInfo("Reckless Impulse", 168, Rarity.COMMON, mage.cards.r.RecklessImpulse.class));
         cards.add(new SetCardInfo("Red Alert!", 169, Rarity.UNCOMMON, mage.cards.r.RedAlert.class));
         cards.add(new SetCardInfo("Relentless Drednok", 124, Rarity.COMMON, mage.cards.r.RelentlessDrednok.class));

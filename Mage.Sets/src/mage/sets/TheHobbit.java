@@ -242,6 +242,7 @@ public final class TheHobbit extends ExpansionSet {
         cards.add(new SetCardInfo("Roll-Roll-Roll-Roll", 54, Rarity.RARE, mage.cards.r.RollRollRollRoll.class));
         cards.add(new SetCardInfo("Settle the Wreckage", 26, Rarity.RARE, mage.cards.s.SettleTheWreckage.class, NON_FULL_USE_VARIOUS));
         cards.add(new SetCardInfo("Settle the Wreckage", 288, Rarity.RARE, mage.cards.s.SettleTheWreckage.class, NON_FULL_USE_VARIOUS));
+        cards.add(new SetCardInfo("Silvan Reveler", 163, Rarity.UNCOMMON, mage.cards.s.SilvanReveler.class));
         cards.add(new SetCardInfo("Smaug's Fury", 111, Rarity.COMMON, mage.cards.s.SmaugsFury.class));
         cards.add(new SetCardInfo("Smaug, the Great Calamity", 109, Rarity.COMMON, mage.cards.s.SmaugTheGreatCalamity.class));
         cards.add(new SetCardInfo("Smaug, Wicked Worm", 164, Rarity.RARE, mage.cards.s.SmaugWickedWorm.class, NON_FULL_USE_VARIOUS));
@@ -319,6 +320,8 @@ public final class TheHobbit extends ExpansionSet {
         cards.add(new SetCardInfo("Troll Negotiations", 138, Rarity.UNCOMMON, mage.cards.t.TrollNegotiations.class));
         cards.add(new SetCardInfo("Troop of Ponies", 199, Rarity.UNCOMMON, mage.cards.t.TroopOfPonies.class, NON_FULL_USE_VARIOUS));
         cards.add(new SetCardInfo("Troop of Ponies", 3, Rarity.UNCOMMON, mage.cards.t.TroopOfPonies.class, NON_FULL_USE_VARIOUS));
+        cards.add(new SetCardInfo("Uncover the Moon-Letters", 57, Rarity.RARE, mage.cards.u.UncoverTheMoonLetters.class, NON_FULL_USE_VARIOUS));
+        cards.add(new SetCardInfo("Uncover the Moon-Letters", 293, Rarity.RARE, mage.cards.u.UncoverTheMoonLetters.class, NON_FULL_USE_VARIOUS));
         cards.add(new SetCardInfo("Uneasy Partings", 58, Rarity.COMMON, mage.cards.u.UneasyPartings.class));
         cards.add(new SetCardInfo("Velvetwing Butterflies", 30, Rarity.COMMON, mage.cards.v.VelvetwingButterflies.class));
         cards.add(new SetCardInfo("Vow to Erebor", 31, Rarity.COMMON, mage.cards.v.VowToErebor.class));

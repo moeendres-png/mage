@@ -341,6 +341,10 @@ public final class RealityFracture extends ExpansionSet {
         cards.add(new SetCardInfo("Sanctum Lurker", 342, Rarity.RARE, mage.cards.s.SanctumLurker.class, NON_FULL_USE_VARIOUS));
         cards.add(new SetCardInfo("Sanctum Lurker", 64, Rarity.RARE, mage.cards.s.SanctumLurker.class, NON_FULL_USE_VARIOUS));
         cards.add(new SetCardInfo("Screeching Soulbreaker", 65, Rarity.COMMON, mage.cards.s.ScreechingSoulbreaker.class));
+        cards.add(new SetCardInfo("Seasoned Cryomancer", 38, Rarity.MYTHIC, mage.cards.s.SeasonedCryomancer.class, NON_FULL_USE_VARIOUS));
+        cards.add(new SetCardInfo("Seasoned Cryomancer", 324, Rarity.MYTHIC, mage.cards.s.SeasonedCryomancer.class, NON_FULL_USE_VARIOUS));
+        cards.add(new SetCardInfo("Seasoned Cryomancer", 441, Rarity.MYTHIC, mage.cards.s.SeasonedCryomancer.class, NON_FULL_USE_VARIOUS));
+        cards.add(new SetCardInfo("Seasoned Cryomancer", 452, Rarity.MYTHIC, mage.cards.s.SeasonedCryomancer.class, NON_FULL_USE_VARIOUS));
         cards.add(new SetCardInfo("Semester Foreseer", 39, Rarity.COMMON, mage.cards.s.SemesterForeseer.class));
         cards.add(new SetCardInfo("Shatterwing Pegasus", 21, Rarity.COMMON, mage.cards.s.ShatterwingPegasus.class));
         cards.add(new SetCardInfo("Shipwreck Marsh", 189, Rarity.RARE, mage.cards.s.ShipwreckMarsh.class, NON_FULL_USE_VARIOUS));
