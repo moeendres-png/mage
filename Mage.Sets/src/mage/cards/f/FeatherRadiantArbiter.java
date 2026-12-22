@@ -4,21 +4,20 @@ import mage.MageInt;
 import mage.MageObjectReference;
 import mage.abilities.Ability;
 import mage.abilities.TriggeredAbilityImpl;
+import mage.abilities.costs.Cost;
 import mage.abilities.costs.mana.GenericManaCost;
 import mage.abilities.effects.common.CopySpellForEachItCouldTargetEffect;
 import mage.abilities.keyword.FlyingAbility;
 import mage.abilities.keyword.LifelinkAbility;
 import mage.cards.CardImpl;
 import mage.cards.CardSetInfo;
-import mage.constants.CardType;
-import mage.constants.Outcome;
-import mage.constants.SubType;
-import mage.constants.SuperType;
-import mage.constants.Zone;
+import mage.constants.*;
+import mage.filter.FilterPermanent;
 import mage.filter.StaticFilters;
 import mage.filter.common.FilterCreaturePermanent;
-import mage.filter.predicate.Predicate;
+import mage.filter.predicate.Predicates;
 import mage.filter.predicate.mageobject.MageObjectReferencePredicate;
+import mage.filter.predicate.permanent.PermanentIdPredicate;
 import mage.game.Game;
 import mage.game.events.GameEvent;
 import mage.game.permanent.Permanent;
@@ -29,20 +28,11 @@ import mage.target.Target;
 import mage.target.TargetPermanent;
 import mage.util.TargetAddress;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
+import java.util.stream.Collectors;
 
 /**
- * Feather, Radiant Arbiter {R}{W}{W}
- * Legendary Creature -- Angel 4/3
- * Flying, lifelink
- * Whenever you cast a noncreature spell that targets only Feather, you may choose any number of other creatures
- * that spell could target and pay {2} for each of those creatures. If you do, for each of those creatures,
- * copy that spell. The copy targets that creature.
+ * @author brahle
  */
 public final class FeatherRadiantArbiter extends CardImpl {
 
@@ -54,13 +44,13 @@ public final class FeatherRadiantArbiter extends CardImpl {
         this.power = new MageInt(4);
         this.toughness = new MageInt(3);
 
-        // Flying, lifelink
+        // Flying
         this.addAbility(FlyingAbility.getInstance());
+
+        // Lifelink
         this.addAbility(LifelinkAbility.getInstance());
 
-        // Whenever you cast a noncreature spell that targets only Feather, you may choose any number of other
-        // creatures that spell could target and pay {2} for each of those creatures. If you do, for each of those
-        // creatures, copy that spell. The copy targets that creature.
+        // Whenever you cast a noncreature spell that targets only Feather, you may choose any number of other creatures that spell could target and pay {2} for each of those creatures. If you do, for each of those creatures, copy that spell. The copy targets that creature. (Copies of permanent spells become tokens.)
         this.addAbility(new FeatherRadiantArbiterTriggeredAbility());
     }
 
@@ -77,7 +67,8 @@ public final class FeatherRadiantArbiter extends CardImpl {
 class FeatherRadiantArbiterTriggeredAbility extends TriggeredAbilityImpl {
 
     FeatherRadiantArbiterTriggeredAbility() {
-        super(Zone.BATTLEFIELD, new FeatherRadiantArbiterCopySpellEffect(), false);
+        super(Zone.BATTLEFIELD, new FeatherRadiantArbiterEffect(), false);
+        setTriggerPhrase("Whenever you cast a noncreature spell that targets only {this}, ");
     }
 
     private FeatherRadiantArbiterTriggeredAbility(final FeatherRadiantArbiterTriggeredAbility ability) {
@@ -103,12 +94,8 @@ class FeatherRadiantArbiterTriggeredAbility extends TriggeredAbilityImpl {
         if (spell == null || spell.isCreature(game)) {
             return false;
         }
-        boolean noTargets = true;
+        boolean hasTarget = false;
         for (TargetAddress addr : TargetAddress.walk(spell)) {
-            if (addr == null) {
-                continue;
-            }
-            noTargets = false;
             Target targetInstance = addr.getTarget(spell);
             if (targetInstance == null) {
                 continue;
@@ -117,36 +104,36 @@ class FeatherRadiantArbiterTriggeredAbility extends TriggeredAbilityImpl {
                 if (target == null) {
                     continue;
                 }
-                Permanent permanent = game.getPermanent(target);
-                if (permanent == null || !permanent.getId().equals(getSourceId())) {
+                hasTarget = true;
+                if (!target.equals(getSourceId())) {
                     return false;
                 }
             }
         }
-        if (noTargets) {
+        if (!hasTarget) {
             return false;
         }
         getEffects().setValue("triggeringSpell", spell);
         return true;
     }
-
-    @Override
-    public String getRule() {
-        return "Whenever you cast a noncreature spell that targets only {this}, you may choose any number of other "
-                + "creatures that spell could target and pay {2} for each of those creatures. If you do, for each of "
-                + "those creatures, copy that spell. The copy targets that creature. "
-                + "<i>(Copies of permanent spells become tokens.)</i>";
-    }
 }
 
-class FeatherRadiantArbiterCopySpellEffect extends CopySpellForEachItCouldTargetEffect {
+class FeatherRadiantArbiterEffect extends CopySpellForEachItCouldTargetEffect {
 
-    FeatherRadiantArbiterCopySpellEffect() {
+    FeatherRadiantArbiterEffect() {
         super();
+        staticText = "you may choose any number of other creatures that spell could target and pay {2} for each of those creatures. "
+                + "If you do, for each of those creatures, copy that spell. The copy targets that creature. "
+                + "<i>(Copies of permanent spells become tokens.)</i>";
     }
 
-    private FeatherRadiantArbiterCopySpellEffect(final FeatherRadiantArbiterCopySpellEffect effect) {
+    private FeatherRadiantArbiterEffect(final FeatherRadiantArbiterEffect effect) {
         super(effect);
+    }
+
+    @Override
+    public FeatherRadiantArbiterEffect copy() {
+        return new FeatherRadiantArbiterEffect(this);
     }
 
     @Override
@@ -155,51 +142,54 @@ class FeatherRadiantArbiterCopySpellEffect extends CopySpellForEachItCouldTarget
     }
 
     @Override
-    protected List<MageObjectReferencePredicate> prepareCopiesWithTargets(StackObject stackObject, Player player, Ability source, Game game) {
-        Permanent feather = source.getSourcePermanentIfItStillExists(game);
-        Set<UUID> candidates = new HashSet<>();
-        for (Permanent permanent : game.getBattlefield().getActivePermanents(
-                StaticFilters.FILTER_PERMANENT_CREATURE, player.getId(), source, game)) {
-            if (permanent != null
-                    && (feather == null || !permanent.getId().equals(feather.getId()))
-                    && stackObject.canTarget(game, permanent.getId())) {
-                candidates.add(permanent.getId());
-            }
-        }
-        List<MageObjectReferencePredicate> result = new ArrayList<>();
-        if (candidates.isEmpty()) {
-            return result;
-        }
-
-        // choose any number of those creatures, then pay {2} for each of them
-        FilterCreaturePermanent filter = new FilterCreaturePermanent("other creatures that spell could target");
-        filter.add((Predicate<Permanent>) (input, g) -> candidates.contains(input.getId()));
-        Target target = new TargetPermanent(0, candidates.size(), filter, true);
-        player.choose(Outcome.Copy, target, source, game);
-        List<UUID> chosen = new ArrayList<>(target.getTargets());
-        if (chosen.isEmpty()) {
-            return result;
-        }
-        GenericManaCost cost = new GenericManaCost(2 * chosen.size());
-        if (!cost.pay(source, game, source, player.getId(), false)) {
-            return result;
-        }
-        for (UUID id : chosen) {
-            Permanent permanent = game.getPermanent(id);
-            if (permanent != null) {
-                result.add(new MageObjectReferencePredicate(new MageObjectReference(permanent, game)));
-            }
-        }
-        return result.stream().filter(Objects::nonNull).collect(java.util.stream.Collectors.toList());
-    }
-
-    @Override
     protected Spell getStackObject(Game game, Ability source) {
         return (Spell) getValue("triggeringSpell");
     }
 
     @Override
-    public FeatherRadiantArbiterCopySpellEffect copy() {
-        return new FeatherRadiantArbiterCopySpellEffect(this);
+    protected List<MageObjectReferencePredicate> prepareCopiesWithTargets(StackObject stackObject, Player player, Ability source, Game game) {
+        Spell spell = (Spell) stackObject;
+        Permanent permanent = source.getSourcePermanentIfItStillExists(game);
+
+        List<Permanent> eligibleCreatures = game.getBattlefield()
+                .getActivePermanents(StaticFilters.FILTER_PERMANENT_CREATURE, source.getControllerId(), source, game)
+                .stream()
+                .filter(Objects::nonNull)
+                .filter(p -> !p.equals(permanent))
+                .filter(p -> spell.canTarget(game, p.getId()))
+                .collect(Collectors.toList());
+
+        if (eligibleCreatures.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        FilterPermanent filter = new FilterCreaturePermanent("other creatures that " + spell.getName() + " could target");
+        filter.add(Predicates.or(
+                eligibleCreatures.stream()
+                        .map(Permanent::getId)
+                        .map(PermanentIdPredicate::new)
+                        .collect(Collectors.toList())
+        ));
+
+        TargetPermanent target = new TargetPermanent(0, eligibleCreatures.size(), filter, true);
+        target.withChooseHint("to copy " + spell.getName() + " for ({2} each)");
+        target.chooseTarget(Outcome.Benefit, player.getId(), source, game);
+
+        List<UUID> chosenIds = target.getTargets();
+        if (chosenIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        Cost cost = new GenericManaCost(2 * chosenIds.size());
+        if (!cost.pay(source, game, source, player.getId(), false)) {
+            return Collections.emptyList();
+        }
+
+        return chosenIds.stream()
+                .map(game::getPermanent)
+                .filter(Objects::nonNull)
+                .map(p -> new MageObjectReference(p, game))
+                .map(MageObjectReferencePredicate::new)
+                .collect(Collectors.toList());
     }
 }

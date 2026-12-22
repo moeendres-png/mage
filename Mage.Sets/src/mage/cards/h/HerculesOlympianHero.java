@@ -1,6 +1,10 @@
 package mage.cards.h;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import mage.MageInt;
+import mage.MageObjectReference;
 import mage.abilities.Ability;
 import mage.abilities.common.AttacksTriggeredAbility;
 import mage.abilities.common.DealtDamageToSourceTriggeredAbility;
@@ -14,12 +18,14 @@ import mage.constants.CardType;
 import mage.constants.Duration;
 import mage.constants.SubType;
 import mage.constants.SuperType;
+import mage.constants.WatcherScope;
 import mage.counters.CounterType;
-
-import java.util.UUID;
+import mage.game.Game;
+import mage.game.events.GameEvent;
+import mage.watchers.Watcher;
 
 /**
- * @author commander-lab
+ * @author DarioBarrabinoDev
  */
 public final class HerculesOlympianHero extends CardImpl {
 
@@ -41,11 +47,7 @@ public final class HerculesOlympianHero extends CardImpl {
         this.addAbility(ability);
 
         // Whenever Hercules is dealt damage for the first time each turn, put that many +1/+1 counters on him.
-        this.addAbility(new DealtDamageToSourceTriggeredAbility(new AddCountersSourceEffect(
-                CounterType.P1P1.createInstance(0), SavedDamageValue.MANY
-        ).setText("put that many +1/+1 counters on him"), false)
-                .setTriggerPhrase("Whenever {this} is dealt damage for the first time each turn, ")
-                .setTriggersLimitEachTurn(1));
+        this.addAbility(new HerculesOlympianHeroTriggeredAbility());
     }
 
     private HerculesOlympianHero(final HerculesOlympianHero card) {
@@ -55,5 +57,61 @@ public final class HerculesOlympianHero extends CardImpl {
     @Override
     public HerculesOlympianHero copy() {
         return new HerculesOlympianHero(this);
+    }
+}
+
+class HerculesOlympianHeroTriggeredAbility extends DealtDamageToSourceTriggeredAbility {
+
+    HerculesOlympianHeroTriggeredAbility() {
+        super(new AddCountersSourceEffect(CounterType.P1P1.createInstance(), SavedDamageValue.MANY)
+                .setText("put that many +1/+1 counters on him"), false);
+        setTriggerPhrase("Whenever {this} is dealt damage for the first time each turn, ");
+        addWatcher(new HerculesOlympianHeroWatcher());
+    }
+
+    private HerculesOlympianHeroTriggeredAbility(final HerculesOlympianHeroTriggeredAbility ability) {
+        super(ability);
+    }
+
+    @Override
+    public HerculesOlympianHeroTriggeredAbility copy() {
+        return new HerculesOlympianHeroTriggeredAbility(this);
+    }
+
+    @Override
+    public boolean checkTrigger(GameEvent event, Game game) {
+        HerculesOlympianHeroWatcher watcher = game.getState().getWatcher(HerculesOlympianHeroWatcher.class);
+        return watcher != null
+                && watcher.checkEvent(getSourceId(), event, game)
+                && super.checkTrigger(event, game);
+    }
+}
+
+class HerculesOlympianHeroWatcher extends Watcher {
+
+    // which permanent was dealt damage by which event first this turn
+    private final Map<MageObjectReference, UUID> damagedMap = new HashMap<>();
+
+    HerculesOlympianHeroWatcher() {
+        super(WatcherScope.GAME);
+    }
+
+    @Override
+    public void watch(GameEvent event, Game game) {
+        if (event.getType() != GameEvent.EventType.DAMAGED_BATCH_FOR_ONE_PERMANENT
+                || event.getAmount() < 1) {
+            return;
+        }
+        damagedMap.putIfAbsent(new MageObjectReference(event.getTargetId(), game), event.getId());
+    }
+
+    @Override
+    public void reset() {
+        super.reset();
+        damagedMap.clear();
+    }
+
+    boolean checkEvent(UUID permanentId, GameEvent event, Game game) {
+        return event.getId().equals(damagedMap.getOrDefault(new MageObjectReference(permanentId, game), null));
     }
 }

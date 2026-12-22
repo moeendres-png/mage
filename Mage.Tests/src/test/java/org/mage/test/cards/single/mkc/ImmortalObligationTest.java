@@ -3,103 +3,115 @@ package org.mage.test.cards.single.mkc;
 import mage.constants.PhaseStep;
 import mage.constants.Zone;
 import mage.counters.CounterType;
-import mage.game.permanent.Permanent;
-import org.junit.Assert;
 import org.junit.Test;
 import org.mage.test.serverside.base.CardTestPlayerBase;
 
 /**
- * Immortal Obligation {1}{W} instant
- * Return target creature card from an opponent's graveyard to the battlefield under their control with a duty
- * counter on it. For as long as that creature has a duty counter on it, it is goaded, can't attack you or a
- * permanent you control, and can't block creatures you control.
+ * 701.15b
+ * Goaded is a designation a permanent can have. A goaded creature attacks each combat if able and
+ * attacks a player other than the controller of the permanent, spell, or ability that caused it to
+ * be goaded if able. Goaded is neither an ability nor part of the permanent’s copiable values.
+ *
+ * @author brahle, JayDi85
  */
 public class ImmortalObligationTest extends CardTestPlayerBase {
 
-    private static final String obligation = "Immortal Obligation";
-    private static final String bears = "Grizzly Bears";
-    private static final String lions = "Savannah Lions";
-
     @Test
-    public void testReturnsUnderTheirControlWithADutyCounterAndGoadsIt() {
+    public void test_ReturnUnderOwnerControl_CantAttackYou() {
+        // Return target creature card from an opponent's graveyard to the battlefield under their control with a
+        // duty counter on it. For as long as that creature has a duty counter on it, it is goaded, can't attack you
+        // or a permanent you control, and can't block creatures you control.
+        addCard(Zone.HAND, playerA, "Immortal Obligation"); // {1}{W}
         addCard(Zone.BATTLEFIELD, playerA, "Plains", 2);
-        addCard(Zone.GRAVEYARD, playerB, bears);
-        addCard(Zone.HAND, playerA, obligation);
+        //
+        addCard(Zone.GRAVEYARD, playerB, "Centaur Courser"); // 3/3
 
-        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, obligation, bears);
-        runCode("goaded by the caster", 1, PhaseStep.POSTCOMBAT_MAIN, playerA, (info, player, game) -> {
-            Permanent permanent = game.getBattlefield().getAllActivePermanents().stream()
-                    .filter(p -> p.getName().equals(bears)).findFirst().orElse(null);
-            Assert.assertNotNull(permanent);
-            Assert.assertTrue(permanent.getGoadingPlayers().contains(playerA.getId()));
-        });
-        setStrictChooseMode(true);
-        setStopAt(1, PhaseStep.END_TURN);
-        execute();
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Immortal Obligation", "Centaur Courser");
 
-        assertPermanentCount(playerB, bears, 1);
-        assertGraveyardCount(playerB, bears, 0);
-        assertCounterCount(playerB, bears, CounterType.DUTY, 1);
-    }
+        // turn 2: a goaded creature attacks if able, but the only player it could attack is the caster
+        checkMayAttackDefender("can't attack you", 2, playerB, "Centaur Courser", playerA, false);
 
-    @Test
-    public void testItCannotAttackTheCaster() {
-        addCard(Zone.BATTLEFIELD, playerA, "Plains", 2);
-        addCard(Zone.GRAVEYARD, playerB, bears);
-        addCard(Zone.HAND, playerA, obligation);
-
-        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, obligation, bears);
-        runCode("cannot attack the caster", 2, PhaseStep.BEGIN_COMBAT, playerB, (info, player, game) -> {
-            Permanent permanent = game.getBattlefield().getAllActivePermanents().stream()
-                    .filter(p -> p.getName().equals(bears)).findFirst().orElse(null);
-            Assert.assertNotNull(permanent);
-            Assert.assertFalse(permanent.canAttack(playerA.getId(), game));
-        });
         setStrictChooseMode(true);
         setStopAt(2, PhaseStep.END_TURN);
         execute();
 
-        assertCounterCount(playerB, bears, CounterType.DUTY, 1);
+        assertPermanentCount(playerB, "Centaur Courser", 1);
+        assertCounterCount(playerB, "Centaur Courser", CounterType.DUTY, 1);
+        assertTapped("Centaur Courser", false);
+        assertLife(playerA, 20);
     }
 
     @Test
-    public void testItCannotBlockTheCastersCreatures() {
+    public void test_CantAttackPermanentYouControl() {
+        // For as long as that creature has a duty counter on it, it is goaded, can't attack you or a permanent you
+        // control, and can't block creatures you control.
+        addCard(Zone.HAND, playerA, "Immortal Obligation"); // {1}{W}
         addCard(Zone.BATTLEFIELD, playerA, "Plains", 2);
-        addCard(Zone.BATTLEFIELD, playerA, lions);
-        addCard(Zone.GRAVEYARD, playerB, bears);
-        addCard(Zone.HAND, playerA, obligation);
+        //
+        addCard(Zone.BATTLEFIELD, playerA, "Ajani Goldmane"); // planeswalker, loyalty 4
+        addCard(Zone.GRAVEYARD, playerB, "Centaur Courser"); // 3/3
 
-        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, obligation, bears);
-        attack(3, playerA, lions);
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Immortal Obligation", "Centaur Courser");
+
+        // turn 2: a goaded creature attacks if able, but it can't attack the caster or the caster's planeswalker
+
         setStrictChooseMode(true);
-        setStopAt(3, PhaseStep.END_TURN);
+        setStopAt(2, PhaseStep.END_TURN);
         execute();
 
-        assertLife(playerB, 18); // the returned Bears could have blocked the 2/1 Lions otherwise
-        assertGraveyardCount(playerA, lions, 0);
+        assertTapped("Centaur Courser", false);
+        assertCounterCount(playerA, "Ajani Goldmane", CounterType.LOYALTY, 4);
+        assertLife(playerA, 20);
     }
 
     @Test
-    public void testWithoutTheDutyCounterItBlocksAgain() {
+    public void test_CantBlockCreaturesYouControl() {
+        // For as long as that creature has a duty counter on it, it is goaded, can't attack you or a permanent you
+        // control, and can't block creatures you control.
+        addCard(Zone.HAND, playerA, "Immortal Obligation"); // {1}{W}
         addCard(Zone.BATTLEFIELD, playerA, "Plains", 2);
-        addCard(Zone.BATTLEFIELD, playerA, lions);
-        addCard(Zone.GRAVEYARD, playerB, bears);
-        addCard(Zone.HAND, playerA, obligation);
+        //
+        addCard(Zone.BATTLEFIELD, playerA, "Grizzly Bears"); // bear 2/2
+        addCard(Zone.GRAVEYARD, playerB, "Centaur Courser"); // 3/3
 
-        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, obligation, bears);
-        runCode("remove the duty counter", 3, PhaseStep.PRECOMBAT_MAIN, playerA, (info, player, game) -> {
-            Permanent permanent = game.getBattlefield().getAllActivePermanents().stream()
-                    .filter(p -> p.getName().equals(bears)).findFirst().orElse(null);
-            Assert.assertNotNull(permanent);
-            permanent.removeCounters(CounterType.DUTY.getName(), 1, null, game);
-        });
-        attack(3, playerA, lions);
-        block(3, playerB, bears, lions);
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Immortal Obligation", "Centaur Courser");
+
+        attack(1, playerA, "Grizzly Bears");
+        block(1, playerB, "Centaur Courser", "Grizzly Bears"); // must be ignored as an illegal block
+
         setStrictChooseMode(true);
-        setStopAt(3, PhaseStep.END_TURN);
+        setStopAt(1, PhaseStep.END_TURN);
         execute();
 
-        assertLife(playerB, 20);
-        assertGraveyardCount(playerA, lions, 1);
+        assertPermanentCount(playerA, "Grizzly Bears", 1);
+        assertLife(playerB, 20 - 2);
+    }
+
+    @Test
+    public void test_DutyCounterRemoved_NotGoadedAndCanAttackYou() {
+        // Promise of Loyalty ruling (same counter-bound restriction):
+        // If the vow counter is removed from the creature, it can attack as normal.
+        // (2021-04-16)
+        addCard(Zone.HAND, playerA, "Immortal Obligation"); // {1}{W}
+        addCard(Zone.BATTLEFIELD, playerA, "Plains", 2);
+        //
+        addCard(Zone.GRAVEYARD, playerB, "Centaur Courser"); // 3/3
+        addCard(Zone.BATTLEFIELD, playerB, "Vampire Hexmage"); // sacrifice: remove all counters from target permanent
+
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Immortal Obligation", "Centaur Courser");
+
+        activateAbility(2, PhaseStep.PRECOMBAT_MAIN, playerB, "Sacrifice {this}: Remove all counters", "Centaur Courser");
+        waitStackResolved(2, PhaseStep.PRECOMBAT_MAIN);
+
+        // turn 2: no restriction, and no goad to force the attack (no attack command, so it stays home)
+        checkMayAttackDefender("can attack you", 2, playerB, "Centaur Courser", playerA, true);
+
+        setStrictChooseMode(true);
+        setStopAt(2, PhaseStep.END_TURN);
+        execute();
+
+        assertCounterCount(playerB, "Centaur Courser", CounterType.DUTY, 0);
+        assertTapped("Centaur Courser", false);
+        assertLife(playerA, 20);
     }
 }

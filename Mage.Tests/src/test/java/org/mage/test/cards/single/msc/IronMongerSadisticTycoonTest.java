@@ -7,50 +7,45 @@ import org.junit.Test;
 import org.mage.test.serverside.base.CardTestPlayerBase;
 
 /**
- * "Whenever a creature you control connives, put a +1/+1 counter on each Villain you control."
- *
- * @author commander-lab
+ * @author JayDi85
  */
 public class IronMongerSadisticTycoonTest extends CardTestPlayerBase {
 
-    private static final String MONGER = "Iron Monger, Sadistic Tycoon";
+    /**
+     * Iron Monger, Sadistic Tycoon {2}{B}
+     * Legendary Artifact Creature - Human Villain 2/2
+     * Flying
+     * Whenever a creature you control connives, put a +1/+1 counter on each Villain you control.
+     */
+    private static final String ironMonger = "Iron Monger, Sadistic Tycoon";
 
     @Test
-    public void testConnivePutsCounterOnEachVillain() {
+    public void test_Connive_CountersOnEachVillainYouControl() {
+        skipInitShuffling();
+        addCard(Zone.BATTLEFIELD, playerA, ironMonger);
+        //
+        addCard(Zone.HAND, playerA, "Echo Inspector"); // {3}{U}, Bird Rogue 2/3, connives on enter
+        addCard(Zone.BATTLEFIELD, playerA, "Island", 4);
+        addCard(Zone.HAND, playerA, "Mountain"); // land card to discard, no counter from connive itself
+        addCard(Zone.LIBRARY, playerA, "Island"); // card to draw
+        //
+        addCard(Zone.BATTLEFIELD, playerA, "A.I.M. Bot"); // Robot Villain 2/3
+        addCard(Zone.BATTLEFIELD, playerB, "A.I.M. Bot"); // Robot Villain 2/3
+
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Echo Inspector");
+        setChoice(playerA, "Mountain"); // connive discard
+
         setStrictChooseMode(true);
-        addCard(Zone.BATTLEFIELD, playerA, MONGER); // Villain
-        addCard(Zone.BATTLEFIELD, playerA, "Batroc the Leaper"); // Villain
-        addCard(Zone.BATTLEFIELD, playerA, "Grizzly Bears"); // not a Villain
-        addCard(Zone.BATTLEFIELD, playerA, "Plains", 2);
-        addCard(Zone.HAND, playerA, "Raffine's Informant"); // ETB: it connives
-        addCard(Zone.HAND, playerA, "Plains");
-
-        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Raffine's Informant");
-        setChoice(playerA, "Plains"); // connive discard: a land, so no connive counter
-
-        setStopAt(1, PhaseStep.BEGIN_COMBAT);
+        setStopAt(1, PhaseStep.END_TURN);
         execute();
 
-        assertCounterCount(playerA, MONGER, CounterType.P1P1, 1);
-        assertCounterCount(playerA, "Batroc the Leaper", CounterType.P1P1, 1);
-        assertCounterCount(playerA, "Grizzly Bears", CounterType.P1P1, 0);
-        assertCounterCount(playerA, "Raffine's Informant", CounterType.P1P1, 0);
-    }
-
-    @Test
-    public void testOpponentsConniveDoesNotTrigger() {
-        setStrictChooseMode(true);
-        addCard(Zone.BATTLEFIELD, playerA, MONGER);
-        addCard(Zone.BATTLEFIELD, playerB, "Plains", 2);
-        addCard(Zone.HAND, playerB, "Raffine's Informant");
-        addCard(Zone.HAND, playerB, "Plains");
-
-        castSpell(2, PhaseStep.PRECOMBAT_MAIN, playerB, "Raffine's Informant");
-        setChoice(playerB, "Plains");
-
-        setStopAt(2, PhaseStep.BEGIN_COMBAT);
-        execute();
-
-        assertCounterCount(playerA, MONGER, CounterType.P1P1, 0);
+        assertGraveyardCount(playerA, "Mountain", 1);
+        // villains you control
+        assertCounterCount(playerA, ironMonger, CounterType.P1P1, 1);
+        assertCounterCount(playerA, "A.I.M. Bot", CounterType.P1P1, 1);
+        // not a villain
+        assertCounterCount(playerA, "Echo Inspector", CounterType.P1P1, 0);
+        // opponent's villain
+        assertCounterCount(playerB, "A.I.M. Bot", CounterType.P1P1, 0);
     }
 }

@@ -19,23 +19,19 @@ import mage.game.permanent.Permanent;
 import mage.players.Player;
 import mage.target.common.TargetOpponent;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
-/**
- * @author Claude
- */
 public final class TeferisReproach extends CardImpl {
 
     public TeferisReproach(UUID ownerId, CardSetInfo setInfo) {
         super(ownerId, setInfo, new CardType[]{CardType.INSTANT}, "{2}{W}");
 
-        // Choose target opponent. Until that player's next turn, they gain protection from everything and their life total can't change.
-        // All nonland permanents they control phase out.
-        this.getSpellAbility().addTarget(new TargetOpponent());
+        // Choose target opponent. Until that player's next turn, they gain protection from everything and their life total can't change. All nonland permanents they control phase out.
         this.getSpellAbility().addEffect(new TeferisReproachEffect());
         this.getSpellAbility().addEffect(new TeferisReproachPhaseOutEffect());
+        this.getSpellAbility().addTarget(new TargetOpponent());
 
         // Exile Teferi's Reproach.
         this.getSpellAbility().addEffect(new ExileSpellEffect());
@@ -51,16 +47,12 @@ public final class TeferisReproach extends CardImpl {
     }
 }
 
-/**
- * The target player has protection from everything and cannot gain or lose life
- * until the beginning of that player's next turn.
- */
 class TeferisReproachEffect extends ContinuousEffectImpl {
 
     TeferisReproachEffect() {
-        super(Duration.UntilYourNextTurn, Layer.PlayerEffects, SubLayer.NA, Outcome.Protect);
-        staticText = "Choose target opponent. Until that player's next turn, they gain protection from everything "
-                + "and their life total can't change.";
+        super(Duration.UntilYourNextTurn, Layer.PlayerEffects, SubLayer.NA, Outcome.Detriment);
+        staticText = "choose target opponent. Until that player's next turn, "
+                + "they gain protection from everything and their life total can't change";
     }
 
     private TeferisReproachEffect(final TeferisReproachEffect effect) {
@@ -75,19 +67,24 @@ class TeferisReproachEffect extends ContinuousEffectImpl {
     @Override
     public void init(Ability source, Game game) {
         super.init(source, game);
-        // "until that player's next turn": the duration counts from the target's turn, not from the caster's
-        setStartingControllerAndTurnNum(game, source.getFirstTarget(), game.getActivePlayerId());
+        UUID playerId = getTargetPointer().getFirst(game, source);
+        if (playerId == null) {
+            discard();
+            return;
+        }
+        // duration ends on the target player's next turn, not the caster's
+        setStartingControllerAndTurnNum(game, playerId, game.getActivePlayerId());
     }
 
     @Override
     public boolean apply(Game game, Ability source) {
-        Player player = game.getPlayer(source.getFirstTarget());
+        Player player = game.getPlayer(getStartingController());
         if (player == null) {
             discard();
             return false;
         }
-        player.setLifeTotalCanChange(false);
         player.addAbility(new ProtectionFromEverythingAbility());
+        player.setLifeTotalCanChange(false);
         return true;
     }
 }
@@ -96,8 +93,9 @@ class TeferisReproachPhaseOutEffect extends OneShotEffect {
 
     TeferisReproachPhaseOutEffect() {
         super(Outcome.Detriment);
-        staticText = "All nonland permanents they control phase out. <i>(While they're phased out, they're treated "
-                + "as though they don't exist. They phase in before that player untaps during their next untap step.)</i>";
+        staticText = "All nonland permanents they control phase out. <i>(While they're phased out, "
+                + "they're treated as though they don't exist. They phase in before that player "
+                + "untaps during their next untap step.)</i><br>";
     }
 
     private TeferisReproachPhaseOutEffect(final TeferisReproachPhaseOutEffect effect) {
@@ -111,15 +109,16 @@ class TeferisReproachPhaseOutEffect extends OneShotEffect {
 
     @Override
     public boolean apply(Game game, Ability source) {
-        Player opponent = game.getPlayer(source.getFirstTarget());
-        if (opponent == null) {
+        Player player = game.getPlayer(getTargetPointer().getFirst(game, source));
+        if (player == null) {
             return false;
         }
-        List<UUID> permanentIds = new ArrayList<>();
-        for (Permanent permanent : game.getBattlefield().getActivePermanents(
-                StaticFilters.FILTER_CONTROLLED_PERMANENT_NON_LAND, opponent.getId(), source, game)) {
-            permanentIds.add(permanent.getId());
-        }
-        return new PhaseOutAllEffect(permanentIds).apply(game, source);
+        List<UUID> permIds = game
+                .getBattlefield()
+                .getActivePermanents(StaticFilters.FILTER_CONTROLLED_PERMANENT_NON_LAND, player.getId(), source, game)
+                .stream()
+                .map(Permanent::getId)
+                .collect(Collectors.toList());
+        return new PhaseOutAllEffect(permIds).apply(game, source);
     }
 }

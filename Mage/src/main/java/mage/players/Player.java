@@ -291,7 +291,6 @@ public interface Player extends MageItem, Copyable<Player> {
 
     void idleTimeout(Game game);
 
-    // TODO: research usage of !hasLeft() && !hasLost() replace it by isInGame() if possible
     boolean hasLeft();
 
     /**
@@ -485,6 +484,15 @@ public interface Player extends MageItem, Copyable<Player> {
      * Doesn't reveal the card
      */
     boolean seekCard(FilterCard filter, Ability source, Game game);
+
+    /**
+     * One seek action for several cards (e.g. "seek a land card and a nonland card"): gets a random card for each
+     * filter and puts them into their owner's hand, one sought event for the whole action
+     * Doesn't reveal the cards
+     *
+     * @return number of sought cards
+     */
+    int seekCards(List<FilterCard> filters, Ability source, Game game);
 
     /**
      * Reveals all players' libraries. Useful for abilities like Jace, Architect
@@ -717,6 +725,12 @@ public interface Player extends MageItem, Copyable<Player> {
 
     boolean choosePile(Outcome outcome, String message, List<? extends Card> pile1, List<? extends Card> pile2, Game game);
 
+    /**
+     * Takes one step towards paying {@code unpaid}, such as activating one mana ability or special mana action. The
+     * caller then spends the mana pool on the cost and calls this again until the cost is paid.
+     *
+     * @return false to give up paying, which fails the whole payment
+     */
     boolean playMana(Ability ability, ManaCost unpaid, String promptText, Game game);
 
     /**
@@ -892,6 +906,8 @@ public interface Player extends MageItem, Copyable<Player> {
      * add counter to the player (action verb is `get`, but not using that one to avoid ambiguity with getters)
      */
     boolean addCounters(Counter counter, UUID playerAddingCounters, Ability source, Game game);
+
+    boolean addCounters(Counter counter, UUID playerAddingCounters, Ability source, Game game, boolean isEffect);
 
     /**
      * lose {@param amount} counters of the specified kind.
@@ -1164,8 +1180,8 @@ public interface Player extends MageItem, Copyable<Player> {
      *                  cost
      * @param costs     alternate other costs you need to pay
      */
-    default void setCastSourceIdWithAlternateMana(UUID sourceId, ManaCosts<ManaCost> manaCosts, Costs<Cost> costs) {
-        setCastSourceIdWithAlternateMana(sourceId, manaCosts, costs, MageIdentifier.Default);
+    default void setCastSourceIdWithAlternateCosts(UUID sourceId, ManaCosts<ManaCost> manaCosts, Costs<Cost> costs) {
+        setCastSourceIdWithAlternateCosts(sourceId, manaCosts, costs, MageIdentifier.Default);
     }
 
     /**
@@ -1179,15 +1195,11 @@ public interface Player extends MageItem, Copyable<Player> {
      * @param costs      alternate other costs you need to pay
      * @param identifier if not using the MageIdentifier.Default, only apply the alternate mana when ApprovingSource if of that kind.
      */
-    void setCastSourceIdWithAlternateMana(UUID sourceId, ManaCosts<ManaCost> manaCosts, Costs<Cost> costs, MageIdentifier identifier);
+    void setCastSourceIdWithAlternateCosts(UUID sourceId, ManaCosts<ManaCost> manaCosts, Costs<Cost> costs, MageIdentifier identifier);
 
-    Map<UUID, Set<MageIdentifier>> getCastSourceIdWithAlternateMana();
+    Map<UUID, PlayerCastSourceIdWithAlternativeList> getCastSourceIdWithAlternateCosts();
 
-    Map<UUID, Map<MageIdentifier, ManaCosts<ManaCost>>> getCastSourceIdManaCosts();
-
-    Map<UUID, Map<MageIdentifier, Costs<Cost>>> getCastSourceIdCosts();
-
-    void clearCastSourceIdManaCosts();
+    void clearCastSourceIdWithAlternateCosts();
 
     // permission handling to show hand cards
     void addPermissionToShowHandCards(UUID watcherUserId);

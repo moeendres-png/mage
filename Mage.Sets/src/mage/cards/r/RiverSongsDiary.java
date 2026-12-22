@@ -4,14 +4,19 @@ import mage.MageObjectReference;
 import mage.abilities.Ability;
 import mage.abilities.TriggeredAbilityImpl;
 import mage.abilities.condition.Condition;
+import mage.abilities.dynamicvalue.DynamicValue;
+import mage.abilities.effects.Effect;
 import mage.abilities.effects.OneShotEffect;
 import mage.abilities.effects.ReplacementEffectImpl;
+import mage.abilities.hint.Hint;
+import mage.abilities.hint.ValueConditionHint;
 import mage.abilities.triggers.BeginningOfUpkeepTriggeredAbility;
 import mage.cards.Card;
 import mage.cards.CardImpl;
 import mage.cards.CardSetInfo;
 import mage.cards.Cards;
 import mage.cards.CardsImpl;
+import mage.constants.AbilityWord;
 import mage.constants.CardType;
 import mage.constants.Duration;
 import mage.constants.Outcome;
@@ -28,34 +33,22 @@ import mage.util.CardUtil;
 import java.util.UUID;
 
 /**
- * River Song's Diary {3}
- * Artifact -- Book
- * Imprint -- Whenever a player casts an instant or sorcery spell from their hand, exile it instead of putting it
- * into a graveyard as it resolves.
- * At the beginning of your upkeep, if there are four or more cards exiled with this artifact, choose one of them
- * at random. You may cast it without paying its mana cost.
+ * @author padfoothelix
  */
 public final class RiverSongsDiary extends CardImpl {
 
     public RiverSongsDiary(UUID ownerId, CardSetInfo setInfo) {
         super(ownerId, setInfo, new CardType[]{CardType.ARTIFACT}, "{3}");
-
         this.subtype.add(SubType.BOOK);
 
-        // Imprint -- Whenever a player casts an instant or sorcery spell from their hand, exile it instead of
-        // putting it into a graveyard as it resolves.
-        this.addAbility(new RiverSongsDiaryTriggeredAbility());
+        // Imprint -- Whenever a player casts an instant or sorcery spell from their hand, exile it instead of putting it into a graveyard as it resolves.
+        this.addAbility(new RiverSongsDiaryImprintAbility().setAbilityWord(AbilityWord.IMPRINT));
 
-        // At the beginning of your upkeep, if there are four or more cards exiled with this artifact, choose one of
-        // them at random. You may cast it without paying its mana cost.
-        this.addAbility(new BeginningOfUpkeepTriggeredAbility(new RiverSongsDiaryCastEffect())
-                .withInterveningIf(RiverSongsDiaryCondition.instance));
-    }
-
-    // keyed by the Diary's current zone change counter: the static trigger, its intervening-if and the upkeep
-    // trigger do not share the same stack-moment counter
-    static UUID exileZoneId(Game game, Ability source) {
-        return CardUtil.getExileZoneId(game, source.getSourceId(), game.getState().getZoneChangeCounter(source.getSourceId()));
+        // At the beginning of your upkeep, if there are four or more cards exiled with River Song's Diary, choose one of them at random. You may cast it without paying its mana cost.
+        this.addAbility(new BeginningOfUpkeepTriggeredAbility(
+                new RiverSongsDiaryCastEffect()
+        ).withInterveningIf(RiverSongsDiaryCondition.instance)
+                .addHint(RiverSongsDiaryExiledSpellsCount.getHint()));
     }
 
     private RiverSongsDiary(final RiverSongsDiary card) {
@@ -68,19 +61,71 @@ public final class RiverSongsDiary extends CardImpl {
     }
 }
 
-class RiverSongsDiaryTriggeredAbility extends TriggeredAbilityImpl {
+enum RiverSongsDiaryCondition implements Condition {
+    instance;
 
-    RiverSongsDiaryTriggeredAbility() {
-        super(Zone.BATTLEFIELD, null, false);
+    @Override
+    public boolean apply(Game game, Ability source) {
+        return RiverSongsDiaryExiledSpellsCount.instance.calculate(game, source, null) > 3;
     }
 
-    private RiverSongsDiaryTriggeredAbility(final RiverSongsDiaryTriggeredAbility ability) {
+    @Override
+    public String toString() {
+        return "there are four or more cards exiled with {this}";
+    }
+}
+
+enum RiverSongsDiaryExiledSpellsCount implements DynamicValue {
+    instance;
+
+    private static final Hint hint = new ValueConditionHint(
+            "Four or more cards exiled with this artifact", instance, RiverSongsDiaryCondition.instance
+    );
+
+    @Override
+    public int calculate(Game game, Ability sourceAbility, Effect effect) {
+        int sourceZoneChangeCounter = sourceAbility.getStackMomentSourceZCC();
+        if (sourceZoneChangeCounter == 0) {
+            sourceZoneChangeCounter = game.getState().getZoneChangeCounter(sourceAbility.getSourceId());
+        }
+        ExileZone exileZone = game.getExile().getExileZone(CardUtil.getExileZoneId(
+                game, sourceAbility.getSourceId(), sourceZoneChangeCounter
+        ));
+        if (exileZone != null) {
+            return exileZone.size();
+        }
+        return 0;
+    }
+
+    @Override
+    public DynamicValue copy() {
+        return instance;
+    }
+
+    @Override
+    public String getMessage() {
+        return "cards exiled with this artifact";
+    }
+
+    public static Hint getHint() {
+        return hint;
+    }
+}
+
+class RiverSongsDiaryImprintAbility extends TriggeredAbilityImpl {
+
+    RiverSongsDiaryImprintAbility() {
+        super(Zone.BATTLEFIELD, null, false);
+        setTriggerPhrase("Whenever a player casts an instant or sorcery spell from their hand, exile it instead of putting it into a graveyard as it resolves.");
+    }
+
+    private RiverSongsDiaryImprintAbility(final RiverSongsDiaryImprintAbility ability) {
         super(ability);
     }
 
     @Override
-    public RiverSongsDiaryTriggeredAbility copy() {
-        return new RiverSongsDiaryTriggeredAbility(this);
+    public RiverSongsDiaryImprintAbility copy() {
+        return new RiverSongsDiaryImprintAbility(this);
     }
 
     @Override
@@ -90,30 +135,27 @@ class RiverSongsDiaryTriggeredAbility extends TriggeredAbilityImpl {
 
     @Override
     public boolean checkTrigger(GameEvent event, Game game) {
+        if (event.getZone() != Zone.HAND) {
+            return false;
+        }
         Spell spell = game.getStack().getSpell(event.getTargetId());
-        if (spell == null || !spell.isInstantOrSorcery(game) || spell.getFromZone() != Zone.HAND) {
+        if (spell == null || !spell.isInstantOrSorcery(game)) {
             return false;
         }
         this.getEffects().clear();
         this.addEffect(new RiverSongsDiaryExileEffect(spell, game));
         return true;
     }
-
-    @Override
-    public String getRule() {
-        return "Imprint \u2014 Whenever a player casts an instant or sorcery spell from their hand, " +
-                "exile it instead of putting it into a graveyard as it resolves.";
-    }
 }
 
 class RiverSongsDiaryExileEffect extends ReplacementEffectImpl {
 
-    // we store both Spell and Card to work properly on split cards.
+    // we store both Spell and Card to work properly on split and MDFC cards
     private final MageObjectReference morSpell;
     private final MageObjectReference morCard;
 
     RiverSongsDiaryExileEffect(Spell spell, Game game) {
-        super(Duration.WhileOnStack, Outcome.Benefit);
+        super(Duration.EndOfTurn, Outcome.Benefit);
         this.morSpell = new MageObjectReference(spell.getCard(), game);
         this.morCard = new MageObjectReference(spell.getMainCard(), game);
     }
@@ -126,19 +168,17 @@ class RiverSongsDiaryExileEffect extends ReplacementEffectImpl {
 
     @Override
     public boolean replaceEvent(GameEvent event, Ability source, Game game) {
+        Player player = game.getPlayer(source.getControllerId());
         Spell sourceSpell = morSpell.getSpell(game);
-        if (sourceSpell == null || !sourceSpell.wasCast()) {
-            return false;
-        }
-        Player player = game.getPlayer(sourceSpell.getOwnerId());
-        if (player == null) {
+        if (player == null || sourceSpell == null || sourceSpell.isCopy()) {
             return false;
         }
         player.moveCardsToExile(
                 sourceSpell, source, game, false,
-                RiverSongsDiary.exileZoneId(game, source),
+                CardUtil.getExileZoneId(game, source),
                 CardUtil.getSourceName(game, source)
         );
+        discard();
         return true;
     }
 
@@ -152,8 +192,8 @@ class RiverSongsDiaryExileEffect extends ReplacementEffectImpl {
         ZoneChangeEvent zEvent = ((ZoneChangeEvent) event);
         return Zone.STACK.equals(zEvent.getFromZone())
                 && Zone.GRAVEYARD.equals(zEvent.getToZone())
-                && morSpell.refersTo(event.getSourceId(), game) // this is how we check that the spell resolved properly (and was not countered or the like)
-                && morCard.refersTo(event.getTargetId(), game); // this is how we check that the card being moved is the one we want.
+                && morSpell.refersTo(event.getSourceId(), game) // checks that the spell resolved properly (and was not countered)
+                && morCard.refersTo(event.getTargetId(), game); // checks that the card being moved is the one we want
     }
 
     @Override
@@ -162,26 +202,11 @@ class RiverSongsDiaryExileEffect extends ReplacementEffectImpl {
     }
 }
 
-enum RiverSongsDiaryCondition implements Condition {
-    instance;
-
-    @Override
-    public boolean apply(Game game, Ability source) {
-        ExileZone exileZone = game.getExile().getExileZone(RiverSongsDiary.exileZoneId(game, source));
-        return exileZone != null && exileZone.size() >= 4;
-    }
-
-    @Override
-    public String toString() {
-        return "there are four or more cards exiled with {this}";
-    }
-}
-
 class RiverSongsDiaryCastEffect extends OneShotEffect {
 
     RiverSongsDiaryCastEffect() {
-        super(Outcome.PlayForFree);
-        staticText = "choose one of them at random. You may cast it without paying its mana cost";
+        super(Outcome.Benefit);
+        this.setText("choose one of them at random. You may cast it without paying its mana cost.");
     }
 
     private RiverSongsDiaryCastEffect(final RiverSongsDiaryCastEffect effect) {
@@ -196,16 +221,19 @@ class RiverSongsDiaryCastEffect extends OneShotEffect {
     @Override
     public boolean apply(Game game, Ability source) {
         Player player = game.getPlayer(source.getControllerId());
-        ExileZone exileZone = game.getExile().getExileZone(RiverSongsDiary.exileZoneId(game, source));
-        if (player == null || exileZone == null || exileZone.isEmpty()) {
+        ExileZone exileZone = game.getExile().getExileZone(CardUtil.getExileZoneId(game, source));
+        if (exileZone == null || exileZone.isEmpty()) {
             return false;
         }
         Cards cards = new CardsImpl(exileZone);
-        Card card = cards.getRandom(game);
-        if (card == null) {
+        if (player == null || cards.isEmpty()) {
             return false;
         }
-        CardUtil.castSpellWithAttributesForFree(player, source, game, card);
+        Card randomCard = cards.getRandom(game);
+        if (randomCard == null) {
+            return false;
+        }
+        CardUtil.castSpellWithAttributesForFree(player, source, game, randomCard);
         return true;
     }
 }

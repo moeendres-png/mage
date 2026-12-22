@@ -8,24 +8,24 @@ import mage.game.FreeForAll;
 import mage.game.Game;
 import mage.game.GameException;
 import mage.game.mulligan.MulliganType;
+import org.junit.Assert;
 import org.junit.Test;
-import org.mage.test.player.TestPlayer;
-import org.mage.test.serverside.base.impl.CardTestPlayerAPIImpl;
-
-import java.io.FileNotFoundException;
+import org.mage.test.serverside.base.CardTestMultiPlayerBase;
 
 /**
- * Chapter I in a four-player game: one target per opponent, and every chosen creature is tapped
- * (with a single shared target pointer only the first opponent's creature was).
+ * 701.15b
+ * Goaded is a designation a permanent can have. A goaded creature attacks each combat if able and attacks a player
+ * other than the controller of the permanent, spell, or ability that caused it to be goaded if able. Goaded is neither
+ * an ability nor part of the permanent’s copiable values.
  *
- * @author commander-lab
+ * @author DarioBarrabinoDev, JayDi85
  */
-public class KangDynastyMultiplayerTest extends CardTestPlayerAPIImpl {
+public class KangDynastyMultiplayerTest extends CardTestMultiPlayerBase {
 
     @Override
-    protected Game createNewGameAndPlayers() throws GameException, FileNotFoundException {
-        Game game = new FreeForAll(MultiplayerAttackOption.MULTIPLE, RangeOfInfluence.ALL,
-                MulliganType.GAME_DEFAULT.getMulligan(0), 20, 7);
+    protected Game createNewGameAndPlayers() throws GameException {
+        // Player order: A -> D -> C -> B
+        Game game = new FreeForAll(MultiplayerAttackOption.MULTIPLE, RangeOfInfluence.ALL, MulliganType.GAME_DEFAULT.getMulligan(0), 20, 7);
         playerA = createPlayer(game, "PlayerA");
         playerB = createPlayer(game, "PlayerB");
         playerC = createPlayer(game, "PlayerC");
@@ -34,43 +34,40 @@ public class KangDynastyMultiplayerTest extends CardTestPlayerAPIImpl {
     }
 
     @Test
-    public void testEachOpponentsCreatureIsTapped() {
-        setStrictChooseMode(true);
-        addCard(Zone.HAND, playerA, "Kang Dynasty");
+    public void test_ChapterI_EachOpponent_TapGoadAndDraw() {
+        // I, II -- For each opponent, tap up to one target creature that player controls. Goad those creatures.
+        // Until your next turn, whenever any of those creatures deals combat damage to a player, draw a card.
+        addCard(Zone.HAND, playerA, "Kang Dynasty"); // {3}{U}
         addCard(Zone.BATTLEFIELD, playerA, "Island", 4);
-        addCard(Zone.BATTLEFIELD, playerB, "Grizzly Bears");
-        addCard(Zone.BATTLEFIELD, playerC, "Hill Giant");
-        addCard(Zone.BATTLEFIELD, playerD, "Silvercoat Lion");
+        //
+        addCard(Zone.BATTLEFIELD, playerB, "Grizzly Bears"); // bear 2/2
+        addCard(Zone.BATTLEFIELD, playerC, "Silvercoat Lion"); // lion 2/2
+        addCard(Zone.BATTLEFIELD, playerD, "Balduvian Bears"); // bear 2/2
 
         castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Kang Dynasty");
-        addTarget(playerA, "Grizzly Bears");
-        addTarget(playerA, "Hill Giant");
-        addTarget(playerA, "Silvercoat Lion");
+        addTarget(playerA, "Balduvian Bears"); // chapter I target for playerD
+        addTarget(playerA, "Silvercoat Lion"); // chapter I target for playerC
+        addTarget(playerA, "Grizzly Bears"); // chapter I target for playerB
+        checkPermanentTapped("tapped D", 1, PhaseStep.POSTCOMBAT_MAIN, playerD, "Balduvian Bears", true, 1);
+        checkPermanentTapped("tapped C", 1, PhaseStep.POSTCOMBAT_MAIN, playerC, "Silvercoat Lion", true, 1);
+        checkPermanentTapped("tapped B", 1, PhaseStep.POSTCOMBAT_MAIN, playerB, "Grizzly Bears", true, 1);
 
-        setStopAt(1, PhaseStep.POSTCOMBAT_MAIN);
-        execute();
+        // turns 2-4: goaded creatures must attack a player other than playerA, the damage still draws for playerA
+        addTarget(playerD, playerC); // turn 2, defender for the goaded bear
+        addTarget(playerC, playerB); // turn 3, defender for the goaded lion
+        addTarget(playerB, playerD); // turn 4, defender for the goaded bear
 
-        assertTapped("Grizzly Bears", true);
-        assertTapped("Hill Giant", true);
-        assertTapped("Silvercoat Lion", true);
-    }
-
-    @Test
-    public void testOpponentWithoutCreatureIsSkipped() {
         setStrictChooseMode(true);
-        addCard(Zone.HAND, playerA, "Kang Dynasty");
-        addCard(Zone.BATTLEFIELD, playerA, "Island", 4);
-        addCard(Zone.BATTLEFIELD, playerC, "Hill Giant");
-
-        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Kang Dynasty");
-        // one target per opponent, in opponent order (B, C, D): only PlayerC has a creature
-        addTarget(playerA, TestPlayer.TARGET_SKIP);
-        addTarget(playerA, "Hill Giant");
-        addTarget(playerA, TestPlayer.TARGET_SKIP);
-
-        setStopAt(1, PhaseStep.POSTCOMBAT_MAIN);
+        setStopAt(4, PhaseStep.END_TURN);
         execute();
 
-        assertTapped("Hill Giant", true);
+        Assert.assertTrue(getPermanent("Balduvian Bears", playerD).getGoadingPlayers().contains(playerA.getId()));
+        Assert.assertTrue(getPermanent("Silvercoat Lion", playerC).getGoadingPlayers().contains(playerA.getId()));
+        Assert.assertTrue(getPermanent("Grizzly Bears", playerB).getGoadingPlayers().contains(playerA.getId()));
+        assertLife(playerA, 20);
+        assertLife(playerB, 20 - 2);
+        assertLife(playerC, 20 - 2);
+        assertLife(playerD, 20 - 2);
+        assertHandCount(playerA, 1 + 3); // turn 1 draw step (no skip in multiplayer) + one draw per creature
     }
 }

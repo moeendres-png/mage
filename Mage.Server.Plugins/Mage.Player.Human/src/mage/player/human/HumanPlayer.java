@@ -34,6 +34,7 @@ import mage.game.permanent.Permanent;
 import mage.game.stack.Spell;
 import mage.game.tournament.Tournament;
 import mage.players.Player;
+import mage.players.PlayerCastSourceIdWithAlternativeList;
 import mage.players.PlayerImpl;
 import mage.players.PlayerList;
 import mage.players.net.UserData;
@@ -2436,14 +2437,6 @@ public class HumanPlayer extends PlayerImpl {
         // force to show ability picker for double faces cards in hand/commander/exile and other zones
         Card mainCard = game.getCard(CardUtil.getMainCardId(game, ability.getSourceId()));
         if (mainCard != null && !Zone.BATTLEFIELD.equals(game.getState().getZone(mainCard.getId()))) {
-            if (mainCard instanceof CardWithSpellOption) {
-                CardWithSpellOption card = (CardWithSpellOption) mainCard;
-                boolean mainAvailable = card.isMainCardCastOptionAvailable(game);
-                boolean spellAvailable = card.isSpellCardCastOptionAvailable(game);
-                if (mainAvailable != spellAvailable) {
-                    return true;
-                }
-            }
             if (mainCard instanceof SplitCard
                     || mainCard instanceof CardWithSpellOption
                     || mainCard instanceof ModalDoubleFacedCard) {
@@ -2457,7 +2450,8 @@ public class HumanPlayer extends PlayerImpl {
         }
 
         // hide on alternative cost activated
-        if (!getCastSourceIdWithAlternateMana().getOrDefault(ability.getSourceId(), Collections.emptySet()).contains(MageIdentifier.Default)
+        PlayerCastSourceIdWithAlternativeList alternateList = getCastSourceIdWithAlternateCosts().get(ability.getSourceId());
+        if ((alternateList == null || !alternateList.containsKey(MageIdentifier.Default))
                 && ability.getManaCostsToPay().manaValue() > 0) {
             return true;
         }

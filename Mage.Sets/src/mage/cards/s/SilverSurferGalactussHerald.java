@@ -26,7 +26,7 @@ import mage.target.targetpointer.FixedTarget;
 import java.util.UUID;
 
 /**
- * @author commander-lab
+ * @author DarioBarrabinoDev
  */
 public final class SilverSurferGalactussHerald extends CardImpl {
 
@@ -49,9 +49,9 @@ public final class SilverSurferGalactussHerald extends CardImpl {
         this.addAbility(FlyingAbility.getInstance());
 
         // When Silver Surfer enters, you may search your library for a card named Galactus, Devourer of Worlds, reveal it, put it into your hand, then shuffle.
-        this.addAbility(new EntersBattlefieldTriggeredAbility(
-                new SearchLibraryPutInHandEffect(new TargetCardInLibrary(filter), true), true
-        ));
+        this.addAbility(new EntersBattlefieldTriggeredAbility(new SearchLibraryPutInHandEffect(
+                new TargetCardInLibrary(1, filter), true
+        ), true));
 
         // Whenever Silver Surfer deals combat damage to a player, until the end of your next turn, target creature attacks that player each combat if able.
         Ability ability = new DealsCombatDamageToAPlayerTriggeredAbility(new SilverSurferGalactussHeraldEffect());
@@ -87,29 +87,30 @@ class SilverSurferGalactussHeraldEffect extends OneShotEffect {
 
     @Override
     public boolean apply(Game game, Ability source) {
-        UUID playerId = (UUID) getValue("damagedPlayer");
         Permanent creature = game.getPermanent(getTargetPointer().getFirst(game, source));
-        if (playerId == null || creature == null) {
+        UUID playerId = (UUID) getValue("damagedPlayer");
+        if (creature == null || playerId == null) {
             return false;
         }
-        game.addEffect(new SilverSurferGalactussHeraldRequirementEffect(playerId)
-                .setTargetPointer(new FixedTarget(creature, game)), source);
+        RequirementEffect effect = new SilverSurferGalactussHeraldRequirementEffect(playerId);
+        effect.setTargetPointer(new FixedTarget(creature, game));
+        game.addEffect(effect, source);
         return true;
     }
 }
 
 class SilverSurferGalactussHeraldRequirementEffect extends RequirementEffect {
 
-    private final UUID playerId;
+    private final UUID defenderId;
 
-    SilverSurferGalactussHeraldRequirementEffect(UUID playerId) {
+    SilverSurferGalactussHeraldRequirementEffect(UUID defenderId) {
         super(Duration.UntilEndOfYourNextTurn);
-        this.playerId = playerId;
+        this.defenderId = defenderId;
     }
 
     private SilverSurferGalactussHeraldRequirementEffect(final SilverSurferGalactussHeraldRequirementEffect effect) {
         super(effect);
-        this.playerId = effect.playerId;
+        this.defenderId = effect.defenderId;
     }
 
     @Override
@@ -119,10 +120,6 @@ class SilverSurferGalactussHeraldRequirementEffect extends RequirementEffect {
 
     @Override
     public boolean applies(Permanent permanent, Ability source, Game game) {
-        if (getTargetPointer().getFirst(game, source) == null) {
-            discard();
-            return false;
-        }
         return permanent.getId().equals(getTargetPointer().getFirst(game, source));
     }
 
@@ -138,6 +135,6 @@ class SilverSurferGalactussHeraldRequirementEffect extends RequirementEffect {
 
     @Override
     public UUID mustAttackDefender(Ability source, Game game) {
-        return playerId;
+        return defenderId;
     }
 }

@@ -37,6 +37,7 @@ import mage.game.turn.Turn;
 import mage.players.Player;
 import mage.players.PlayerList;
 import mage.players.Players;
+import mage.util.CardUtil;
 import mage.util.Copyable;
 import mage.util.MessageToClient;
 import mage.util.MultiAmountMessage;
@@ -149,6 +150,17 @@ public interface Game extends MageItem, Serializable, Copyable<Game> {
      */
     Permanent getPermanentOrLKIBattlefield(MageObjectReference permanentRef);
 
+    /**
+     * Returns current game or read-only LKI snapshot before the player left the game (CR 800.4i).
+     * Use cases (read-only lookup of a specific non-targeted player on resolution; never mutate, never in static abilities or illegal targets):
+     * - combat damage trigger: "deals combat damage to a player, ... that player controls" (Cavern-Hoard Dragon, Battle Angels of Tyr)
+     * - attack trigger: "attacks, ... defending player controls / hand / graveyard" (Coastline Marauders, Mr. Foxglove, Animus of Night's Reach)
+     * - non-targeting combat spell: "for each nonbasic land defending player controls" (Mercadia's Downfall)
+     * - upkeep/end step trigger: "At the beginning of each/enchanted player's upkeep/end step" (Asylum Visitor, Keeper of the Accord, Curse of Surveillance)
+     * - ETB/dies trigger: "a land/creature an opponent controls enters/dies", "each tapped creature its controller controls" (Archaeomancer's Map, Killmonger, Observed Stasis)
+     */
+    Game getGameOrLKI(UUID playerId);
+
     Permanent getPermanentEntering(UUID permanentId);
 
     Map<UUID, Permanent> getPermanentsEntering();
@@ -191,12 +203,11 @@ public interface Game extends MageItem, Serializable, Copyable<Game> {
     /**
      * Returns the turn-start opponent/range snapshot for the given playerId.
      * <p>
-     * Some trigger/history semantics intentionally need players who left during the turn.
-     * Gameplay code that needs only opponents still in the game must use
-     * {@link #getOpponentsInGame(UUID)}.
+     * Leaved players are excluded. For stats about players actions (e.g. watchers for this turn) and opponent's turn
+     * checks use excludeLeavedPlayers = false
      */
     default Set<UUID> getOpponents(UUID playerId) {
-        return getOpponents(playerId, false);
+        return getOpponents(playerId, true);
     }
 
     /**
@@ -408,6 +419,11 @@ public interface Game extends MageItem, Serializable, Copyable<Game> {
      * Prepare game for any playable calc (available mana/abilities)
      */
     Game createSimulationForPlayableCalc();
+
+    /**
+     * Prepare game for LKI snapshots (read-only, no game state changes allowed)
+     */
+    Game createSimulationForLKI();
 
     boolean inCheckPlayableState();
 
@@ -675,6 +691,8 @@ public interface Game extends MageItem, Serializable, Copyable<Game> {
 
     Card copyCard(Card cardToCopy, Ability source, UUID newController);
 
+    Card copyCard(Card cardToCopy, Ability source, UUID newController, Zone copyToZone);
+
     void addTriggeredAbility(TriggeredAbility ability, GameEvent triggeringEvent);
 
     UUID addDelayedTriggeredAbility(DelayedTriggeredAbility delayedAbility, Ability source);
@@ -754,13 +772,6 @@ public interface Game extends MageItem, Serializable, Copyable<Game> {
      * @param bookmark
      */
     void removeBookmark(int bookmark);
-
-    /**
-     * TODO: remove logic changed, must research each usage of removeBookmark and replace it with new code
-     *
-     * @param bookmark
-     */
-    void removeBookmark_v2(int bookmark);
 
     int getSavedStateSize();
 
@@ -911,9 +922,8 @@ public interface Game extends MageItem, Serializable, Copyable<Game> {
 
         // battlefield (need permanent card)
         if (needZones.contains(Zone.ALL) || needZones.contains(Zone.BATTLEFIELD)) {
-            needCommandersIds.stream()
-                    .map(this::getPermanent)
-                    .filter(Objects::nonNull)
+            this.getBattlefield().getAllActivePermanents().stream()
+                    .filter(permanent -> CardUtil.getObjectParts(permanent, this).stream().anyMatch(needCommandersIds::contains))
                     .forEach(res::add);
         }
 
@@ -952,18 +962,11 @@ public interface Game extends MageItem, Serializable, Copyable<Game> {
      * @return
      */
     default boolean isCommanderObject(Player player, MageObject object) {
-        Set<UUID> toCheck = new HashSet<>();
-        if (object instanceof Card) {
-            toCheck.add(((Card) object).getMainCard().getId());
-            if (object instanceof Permanent) {
-                toCheck.addAll(((Permanent) object).getMutateObjects());
-            }
-        } else if (object instanceof CommandObject) {
-            toCheck.add(object.getId());
+        if (player == null || object == null) {
+            return false;
         }
-        return toCheck.stream().anyMatch(id ->
-                this.getCommandersIds(player, CommanderCardType.COMMANDER_OR_OATHBREAKER, false)
-                        .contains(id));
+        Set<UUID> commanderIds = this.getCommandersIds(player, CommanderCardType.COMMANDER_OR_OATHBREAKER, true);
+        return CardUtil.getObjectParts(object, this).stream().anyMatch(commanderIds::contains);
     }
 
     void setGameStopped(boolean gameStopped);

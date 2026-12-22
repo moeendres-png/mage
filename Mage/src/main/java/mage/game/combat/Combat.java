@@ -89,18 +89,21 @@ public class Combat implements Serializable, Copyable<Combat> {
         }
         defenders.addAll(combat.defenders);
         for (Map.Entry<UUID, CombatGroup> group : combat.blockingGroups.entrySet()) {
-            blockingGroups.put(group.getKey(), group.getValue());
+            blockingGroups.put(group.getKey(), group.getValue().copy());
         }
         this.useToughnessForDamage = combat.useToughnessForDamage;
+        for (FilterCreaturePermanent filter : combat.useToughnessForDamageFilters) {
+            this.useToughnessForDamageFilters.add(filter.copy());
+        }
         for (Map.Entry<UUID, Set<UUID>> group : combat.numberCreaturesDefenderAttackedBy.entrySet()) {
-            this.numberCreaturesDefenderAttackedBy.put(group.getKey(), group.getValue());
+            this.numberCreaturesDefenderAttackedBy.put(group.getKey(), new HashSet<>(group.getValue()));
         }
 
         for (Map.Entry<UUID, Set<UUID>> group : combat.creatureMustBlockAttackers.entrySet()) {
-            this.creatureMustBlockAttackers.put(group.getKey(), group.getValue());
+            this.creatureMustBlockAttackers.put(group.getKey(), new HashSet<>(group.getValue()));
         }
         for (Map.Entry<UUID, Set<UUID>> group : combat.creaturesForcedToAttack.entrySet()) {
-            this.creaturesForcedToAttack.put(group.getKey(), group.getValue());
+            this.creaturesForcedToAttack.put(group.getKey(), new HashSet<>(group.getValue()));
         }
         this.maxAttackers = combat.maxAttackers;
         this.attackersTappedByAttack.addAll(combat.attackersTappedByAttack);
@@ -210,6 +213,94 @@ public class Combat implements Serializable, Copyable<Combat> {
     }
 
     /**
+     * Add permanents marked as entering attacking (Permanent.setEntersAttacking) to the combat (rule 508.4).
+     * <p>
+     * Warning, it's use choose dialogs, so call it only after game state prepared (all permanents moved and ApplyEffects used)
+     *
+     * @param permanentIds in the enter order
+     * @param game
+     */
+    public void addEnteringAttackers(List<UUID> permanentIds, Game game) {
+        for (UUID permanentId : permanentIds) {
+            Permanent permanent = game.getPermanent(permanentId);
+            if (permanent == null || !permanent.isEntersAttacking()) {
+                throw new IllegalStateException("Wrong code usage: entering attacker must be on the battlefield and marked as entering attacking");
+            }
+            // 506.3a, 506.3b, 506.3f - enters the battlefield, but it's never an attacking creature
+            if (!permanent.isCreature(game)
+                    || permanent.isBattle(game)
+                    || attackingPlayerId == null
+                    || !permanent.isControlledBy(attackingPlayerId)) {
+                continue;
+            }
+            Set<UUID> possibleDefenders = permanent.getEntersAttackingDefenders()
+                    .stream()
+                    .filter(defenderId -> isValidDefender(defenderId, game))
+                    .collect(Collectors.toCollection(LinkedHashSet::new));
+            if (possibleDefenders.isEmpty()) {
+                continue;
+            }
+            chooseDefenderAndAddAttacker(permanentId, possibleDefenders, game);
+        }
+    }
+
+    /**
+     * 508.4a, 506.3c - a defender of an entering attacker must still be
+     * - a defending player in the game
+     * - a planeswalker on the battlefield controlled by a defending player
+     * - a battle protected by a defending player
+     */
+    private boolean isValidDefender(UUID defenderId, Game game) {
+        if (!defenders.contains(defenderId)) {
+            return false;
+        }
+        Player player = game.getPlayer(defenderId);
+        if (player != null) {
+            return player.isInGame();
+        }
+        Permanent defender = game.getPermanent(defenderId);
+        if (defender == null) {
+            return false;
+        }
+        if (defender.isPlaneswalker(game)) {
+            return defenders.contains(defender.getControllerId());
+        }
+        if (defender.isBattle(game)) {
+            return defenders.contains(defender.getProtectorId());
+        }
+        return false;
+    }
+
+    /**
+     * Defenders a creature can attack in the current combat
+     *
+     * @param attackerId     can be null, e.g. for tokens before they are created
+     * @param playerToAttack the player and its planeswalkers without battles ("that player or a planeswalker they control",
+     *                       e.g. myriad), or null for all defenders
+     * @param game
+     * @return
+     */
+    public Set<UUID> getPossibleDefenders(UUID attackerId, UUID playerToAttack, Game game) {
+        if (playerToAttack == null) {
+            return new LinkedHashSet<>(defenders);
+        }
+        Set<UUID> possibleDefenders = new LinkedHashSet<>();
+        for (UUID objectId : defenders) {
+            if (playerToAttack.equals(objectId)) {
+                possibleDefenders.add(objectId);
+                continue;
+            }
+            Permanent permanent = game.getPermanent(objectId);
+            if (permanent != null
+                    && permanent.isPlaneswalker(game)
+                    && permanent.canBeAttacked(attackerId, playerToAttack, game)) {
+                possibleDefenders.add(objectId);
+            }
+        }
+        return possibleDefenders;
+    }
+
+    /**
      * Add an additional attacker to the combat (e.g. token of Geist of Saint
      * Traft) This method doesn't trigger ATTACKER_DECLARED event (as intended).
      * If the creature has to be tapped that won't do this method.
@@ -223,22 +314,10 @@ public class Combat implements Serializable, Copyable<Combat> {
     }
 
     public boolean addAttackingCreature(UUID creatureId, Game game, UUID playerToAttack) {
-        Set<UUID> possibleDefenders;
-        if (playerToAttack != null) {
-            possibleDefenders = new HashSet<>();
-            for (UUID objectId : defenders) {
-                if (playerToAttack.equals(objectId)) {
-                    possibleDefenders.add(objectId);
-                    continue;
-                }
-                Permanent permanent = game.getPermanent(objectId);
-                if (permanent != null && permanent.canBeAttacked(creatureId, playerToAttack, game)) {
-                    possibleDefenders.add(objectId);
-                }
-            }
-        } else {
-            possibleDefenders = new HashSet<>(defenders);
-        }
+        return chooseDefenderAndAddAttacker(creatureId, getPossibleDefenders(creatureId, playerToAttack, game), game);
+    }
+
+    private boolean chooseDefenderAndAddAttacker(UUID creatureId, Set<UUID> possibleDefenders, Game game) {
         Player player = game.getPlayer(attackingPlayerId);
         if (player == null) {
             return false;
@@ -477,6 +556,7 @@ public class Combat implements Serializable, Copyable<Combat> {
 
             // find must attack targets
             boolean mustAttack = false;
+            boolean mustAttackAnyDefender = false; // requirement without defenders, e.g. "attacks each combat if able"
             Set<UUID> defendersForcedToAttack = new HashSet<>(); // contains only forced defenders
             if (creature.getGoadingPlayers().isEmpty()) {
                 // must attack effects (not goad)
@@ -489,11 +569,11 @@ public class Combat implements Serializable, Copyable<Combat> {
                     // this creature; it must not cancel the other creatures' requirements (CR 800.4a)
                     boolean effectApplies = true;
                     for (Ability ability : entry.getValue()) {
-                        Set<UUID> defenderIds = effect.mustAttackDefenders(ability, game);
-                        if (defenderIds != null && defenderIds.size() > 1) {
+                        Set<UUID> requiredDefenders = effect.mustAttackDefenders(ability, game);
+                        if (requiredDefenders.size() > 1) {
                             // must attack one of several defenders (still in the game)
                             boolean anyLeft = false;
-                            for (UUID defenderId : defenderIds) {
+                            for (UUID defenderId : requiredDefenders) {
                                 Player defendingPlayer = game.getPlayer(defenderId);
                                 if (defenders.contains(defenderId) && (defendingPlayer == null || !defendingPlayer.hasLost())) {
                                     defendersForcedToAttack.add(defenderId);
@@ -503,9 +583,10 @@ public class Combat implements Serializable, Copyable<Combat> {
                             effectApplies = anyLeft;
                             break;
                         }
-                        UUID defenderId = defenderIds == null || defenderIds.isEmpty() ? null : defenderIds.iterator().next();
-
-                        if (defenderId != null) {
+                        if (requiredDefenders.isEmpty()) {
+                            mustAttackAnyDefender = true;
+                        }
+                        for (UUID defenderId : requiredDefenders) {
                             // creature is not forced to attack players that are no longer in the game
                             if (game.getPermanentOrLKIBattlefield(defenderId) == null && game.getPlayer(defenderId).hasLost()) {
                                 effectApplies = false;
@@ -523,6 +604,7 @@ public class Combat implements Serializable, Copyable<Combat> {
                 // goad effects
                 // if creature is goaded then we start with assumption that it needs to attack any player
                 mustAttack = true;
+                mustAttackAnyDefender = true;
                 // filter only players
                 defendersForcedToAttack.addAll(defenders.stream()
                         .map(game::getPlayer)
@@ -576,6 +658,12 @@ public class Combat implements Serializable, Copyable<Combat> {
 
             // filter goaded players
             defendersForcedToAttack.removeAll(creature.getGoadingPlayers());
+
+            // a requirement to attack specific defenders is obeyed only by attacking one of them, so if none of them
+            // can be attacked without paying a cost, attacking another defender obeys nothing and isn't forced (508.1d)
+            if (!mustAttackAnyDefender && defendersForcedToAttack.isEmpty()) {
+                continue;
+            }
 
             // if no free and valid targets then skip forced attack at all
             if (defendersCostlessAttackable.isEmpty()) {
@@ -1455,7 +1543,8 @@ public class Combat implements Serializable, Copyable<Combat> {
                                 // remove blocking creatures for AI
                                 for (CombatGroup combatGroup : this.getGroups()) {
                                     if (combatGroup.getAttackers().contains(attackingCreatureId)) {
-                                        for (UUID blockerId : combatGroup.getBlockers()) {
+                                        // removeBlocker modifies in-place while iterating
+                                        for (UUID blockerId : new ArrayList<>(combatGroup.getBlockers())) {
                                             removeBlocker(blockerId, game);
                                         }
                                     }
@@ -1553,6 +1642,8 @@ public class Combat implements Serializable, Copyable<Combat> {
         Permanent attacker = game.getPermanent(creatureId);
         if (attacker == null
                 || game.replaceEvent(new DeclareAttackerEvent(defenderId, creatureId, playerId))
+                || !defenders.contains(defenderId)
+                || !canDefenderBeAttacked(creatureId, defenderId, game) // restrictions affect only declared attackers (508.1c)
                 || !addAttackerToCombat(creatureId, defenderId, game)) {
             return false;
         }
@@ -1568,14 +1659,16 @@ public class Combat implements Serializable, Copyable<Combat> {
     }
 
     public boolean addAttackerToCombat(UUID attackerId, UUID defenderId, Game game) {
+        if (findGroup(attackerId) != null) {
+            // one creature can't attack twice (a second combat group gives double damage and triggers)
+            Permanent attackingCreature = game.getPermanent(attackerId);
+            throw new IllegalStateException("Wrong code usage: creature is already attacking, it must be removed from combat first - "
+                    + (attackingCreature == null ? attackerId : attackingCreature.getIdName()));
+        }
         if (!defenders.contains(defenderId)) {
             return false;
         }
         Permanent defender = game.getPermanent(defenderId);
-        // Check if defending player can be attacked with another creature
-        if (!canDefenderBeAttacked(attackerId, defenderId, game)) {
-            return false;
-        }
         Permanent attacker = game.getPermanent(attackerId);
         if (attacker == null) {
             return false;

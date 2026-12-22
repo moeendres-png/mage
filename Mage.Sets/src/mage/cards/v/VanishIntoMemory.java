@@ -3,6 +3,7 @@ package mage.cards.v;
 
 import java.util.LinkedHashSet;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import mage.MageObject;
@@ -30,6 +31,7 @@ import mage.game.permanent.Permanent;
 import mage.players.Player;
 import mage.target.common.TargetCreaturePermanent;
 import mage.target.targetpointer.FixedTargets;
+import mage.util.CardUtil;
 
 /**
  * @author escplan9 (Derek Monturo - dmontur1 at gmail dot com)
@@ -145,7 +147,11 @@ class VanishIntoMemoryEntersBattlefieldEffect extends ReplacementEffectImpl {
 
     @Override
     public boolean applies(GameEvent event, Ability source, Game game) {
-        return getTargetPointer().getTargets(game, source).contains(event.getTargetId());
+        UUID mainCardId = CardUtil.getMainCardId(game, event.getTargetId());
+        return getTargetPointer().getTargets(game, source)
+                .stream()
+                .map(id -> CardUtil.getMainCardId(game, id))
+                .anyMatch(id -> Objects.equals(id, mainCardId));
     }
 
     @Override

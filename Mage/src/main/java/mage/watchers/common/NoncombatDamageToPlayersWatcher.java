@@ -24,11 +24,6 @@ public class NoncombatDamageToPlayersWatcher extends Watcher {
 
     @Override
     public void watch(GameEvent event, Game game) {
-        if (event.getType() == GameEvent.EventType.BEGINNING_PHASE_PRE && game.getTurnNum() == 1) {
-            damagedThisTurn.clear();
-            damagedLastTurn.clear();
-            return;
-        }
         if (event.getType() == GameEvent.EventType.DAMAGED_PLAYER
                 && !((DamagedPlayerEvent) event).isCombatDamage() && event.getAmount() > 0) {
             damagedThisTurn.add(event.getTargetId());
@@ -45,6 +40,6 @@ public class NoncombatDamageToPlayersWatcher extends Watcher {
 
     public boolean opponentWasDamaged(UUID controllerId, boolean lastTurn, Game game) {
         Set<UUID> damaged = lastTurn ? damagedLastTurn : damagedThisTurn;
-        return game.getOpponents(controllerId).stream().anyMatch(damaged::contains);
+        return game.getOpponents(controllerId, false).stream().anyMatch(damaged::contains);
     }
 }

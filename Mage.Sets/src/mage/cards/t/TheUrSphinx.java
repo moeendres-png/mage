@@ -2,43 +2,39 @@ package mage.cards.t;
 
 import mage.MageInt;
 import mage.abilities.Ability;
-import mage.abilities.TriggeredAbilityImpl;
+import mage.abilities.common.AttacksWithCreaturesTriggeredAbility;
 import mage.abilities.common.SimpleStaticAbility;
-import mage.abilities.effects.Effect;
 import mage.abilities.effects.OneShotEffect;
 import mage.abilities.effects.common.cost.SpellsCostReductionControllerEffect;
 import mage.abilities.keyword.FlyingAbility;
 import mage.cards.Cards;
 import mage.cards.CardImpl;
 import mage.cards.CardSetInfo;
-import mage.cards.CardsImpl;
-import mage.constants.AbilityWord;
-import mage.constants.CardType;
-import mage.constants.Outcome;
-import mage.constants.SubType;
-import mage.constants.SuperType;
-import mage.constants.Zone;
+import mage.constants.*;
 import mage.filter.FilterCard;
+import mage.filter.FilterPermanent;
 import mage.filter.StaticFilters;
+import mage.filter.common.FilterCreaturePermanent;
 import mage.filter.predicate.mageobject.AnotherPredicate;
 import mage.game.Game;
-import mage.game.events.GameEvent;
-import mage.game.permanent.Permanent;
 import mage.players.Player;
 import mage.util.CardUtil;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 
 /**
- * @author Claude
+ * @author DarioBarrabinoDev
  */
 public final class TheUrSphinx extends CardImpl {
 
-    private static final FilterCard filter = new FilterCard("Sphinx spells");
+    private static final FilterCard filterSpells = new FilterCard("Sphinx spells");
+    private static final FilterPermanent filterAttackers = new FilterCreaturePermanent(SubType.SPHINX, "Sphinxes");
 
     static {
-        filter.add(SubType.SPHINX.getPredicate());
-        filter.add(AnotherPredicate.instance);
+        filterSpells.add(SubType.SPHINX.getPredicate());
+        filterSpells.add(AnotherPredicate.instance);
     }
 
     public TheUrSphinx(UUID ownerId, CardSetInfo setInfo) {
@@ -50,23 +46,23 @@ public final class TheUrSphinx extends CardImpl {
         this.power = new MageInt(10);
         this.toughness = new MageInt(10);
 
-        // Eminence -- As long as The Ur-Sphinx is in the command zone or on the battlefield,
-        // other Sphinx spells you cast cost {1} less to cast.
-        Effect effect = new SpellsCostReductionControllerEffect(filter, 1);
-        effect.setText("As long as {this} is in the command zone or on the battlefield, other Sphinx spells you cast cost {1} less to cast");
-        Ability ability = new SimpleStaticAbility(effect);
-        ability.setAbilityWord(AbilityWord.EMINENCE);
-        this.addAbility(ability);
-        effect = new SpellsCostReductionControllerEffect(filter, 1);
-        effect.setText("");
-        this.addAbility(new SimpleStaticAbility(Zone.COMMAND, effect));
+        // Eminence -- As long as The Ur-Sphinx is in the command zone or on the battlefield, other Sphinx spells you cast cost {1} less to cast.
+        this.addAbility(new SimpleStaticAbility(
+                new SpellsCostReductionControllerEffect(filterSpells, 1)
+                        .setText("As long as {this} is in the command zone or on the battlefield, "
+                                + "other Sphinx spells you cast cost {1} less to cast")
+        ).setAbilityWord(AbilityWord.EMINENCE));
+        this.addAbility(new SimpleStaticAbility(
+                Zone.COMMAND, new SpellsCostReductionControllerEffect(filterSpells, 1).setText("")
+        ));
 
         // Flying
         this.addAbility(FlyingAbility.getInstance());
 
-        // Whenever one or more Sphinxes you control attack, each player mills that many cards.
-        // For each player, you may cast a card that player milled this way without paying its mana cost.
-        this.addAbility(new TheUrSphinxTriggeredAbility());
+        // Whenever one or more Sphinxes you control attack, each player mills that many cards. For each player, you may cast a card that player milled this way without paying its mana cost.
+        this.addAbility(new AttacksWithCreaturesTriggeredAbility(
+                new TheUrSphinxEffect(), 1, filterAttackers
+        ).setTriggerPhrase("Whenever one or more Sphinxes you control attack, "));
     }
 
     private TheUrSphinx(final TheUrSphinx card) {
@@ -79,66 +75,16 @@ public final class TheUrSphinx extends CardImpl {
     }
 }
 
-class TheUrSphinxTriggeredAbility extends TriggeredAbilityImpl {
-
-    TheUrSphinxTriggeredAbility() {
-        super(Zone.BATTLEFIELD, null, false);
-    }
-
-    private TheUrSphinxTriggeredAbility(final TheUrSphinxTriggeredAbility ability) {
-        super(ability);
-    }
-
-    @Override
-    public TheUrSphinxTriggeredAbility copy() {
-        return new TheUrSphinxTriggeredAbility(this);
-    }
-
-    @Override
-    public boolean checkEventType(GameEvent event, Game game) {
-        return event.getType() == GameEvent.EventType.DECLARED_ATTACKERS;
-    }
-
-    @Override
-    public boolean checkTrigger(GameEvent event, Game game) {
-        int attackingSphinxes = 0;
-        for (UUID attacker : game.getCombat().getAttackers()) {
-            Permanent creature = game.getPermanent(attacker);
-            if (creature != null
-                    && creature.isControlledBy(this.getControllerId())
-                    && creature.hasSubtype(SubType.SPHINX, game)) {
-                attackingSphinxes++;
-            }
-        }
-        if (attackingSphinxes > 0) {
-            this.getEffects().clear();
-            addEffect(new TheUrSphinxEffect(attackingSphinxes));
-            return true;
-        }
-        return false;
-    }
-
-    @Override
-    public String getRule() {
-        return "Whenever one or more Sphinxes you control attack, each player mills that many cards. "
-                + "For each player, you may cast a card that player milled this way without paying its mana cost.";
-    }
-}
-
 class TheUrSphinxEffect extends OneShotEffect {
 
-    private final int amount;
-
-    TheUrSphinxEffect(int amount) {
+    TheUrSphinxEffect() {
         super(Outcome.PlayForFree);
-        this.amount = amount;
-        staticText = "each player mills that many cards. For each player, you may cast a card that player "
-                + "milled this way without paying its mana cost";
+        staticText = "each player mills that many cards. For each player, you may cast "
+                + "a card that player milled this way without paying its mana cost";
     }
 
     private TheUrSphinxEffect(final TheUrSphinxEffect effect) {
         super(effect);
-        this.amount = effect.amount;
     }
 
     @Override
@@ -149,28 +95,20 @@ class TheUrSphinxEffect extends OneShotEffect {
     @Override
     public boolean apply(Game game, Ability source) {
         Player controller = game.getPlayer(source.getControllerId());
-        if (controller == null) {
+        Integer amount = (Integer) getValue(AttacksWithCreaturesTriggeredAbility.VALUEKEY_NUMBER_ATTACKERS);
+        if (controller == null || amount == null || amount < 1) {
             return false;
         }
-        // each player mills, in turn order starting with the controller
-        Cards[] milledByPlayer = new Cards[game.getPlayerList().size()];
-        UUID[] playerIds = new UUID[milledByPlayer.length];
-        int index = 0;
+        Map<UUID, Cards> milledCards = new LinkedHashMap<>();
         for (UUID playerId : game.getState().getPlayersInRange(controller.getId(), game)) {
             Player player = game.getPlayer(playerId);
-            playerIds[index] = playerId;
-            milledByPlayer[index] = player == null ? new CardsImpl() : player.millCards(amount, source, game);
-            index++;
-        }
-        game.processAction();
-        // for each player, you may cast a card that player milled this way
-        for (int i = 0; i < index; i++) {
-            Cards milled = milledByPlayer[i];
-            milled.retainZone(Zone.GRAVEYARD, game);
-            if (milled.isEmpty()) {
-                continue;
+            if (player != null) {
+                milledCards.put(playerId, player.millCards(amount, source, game));
             }
-            CardUtil.castSpellWithAttributesForFree(controller, source, game, milled, StaticFilters.FILTER_CARD);
+        }
+        for (Cards cards : milledCards.values()) {
+            cards.retainZone(Zone.GRAVEYARD, game);
+            CardUtil.castSpellWithAttributesForFree(controller, source, game, cards, StaticFilters.FILTER_CARD);
         }
         return true;
     }

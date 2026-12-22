@@ -1,6 +1,5 @@
 package mage.cards.k;
 
-import mage.abilities.hint.common.MonarchHint;
 import mage.abilities.Ability;
 import mage.abilities.common.EntersBattlefieldTriggeredAbility;
 import mage.abilities.common.SimpleActivatedAbility;
@@ -10,6 +9,7 @@ import mage.abilities.costs.common.TapSourceCost;
 import mage.abilities.costs.mana.GenericManaCost;
 import mage.abilities.effects.OneShotEffect;
 import mage.abilities.effects.common.BecomesMonarchSourceEffect;
+import mage.abilities.hint.common.MonarchHint;
 import mage.abilities.keyword.FlashAbility;
 import mage.cards.CardImpl;
 import mage.cards.CardSetInfo;
@@ -25,13 +25,18 @@ import mage.game.permanent.Permanent;
 import mage.players.Player;
 import mage.target.TargetPermanent;
 import mage.target.targetadjustment.ForEachPlayerTargetsAdjuster;
+import mage.target.targetpointer.EachTargetPointer;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
- * @author commander-lab
+ * @author DarioBarrabinoDev
  */
 public final class KingSolomonsFrogs extends CardImpl {
 
@@ -50,8 +55,9 @@ public final class KingSolomonsFrogs extends CardImpl {
         this.addAbility(FlashAbility.getInstance());
 
         // When King Solomon's Frogs enters, if you cast it, for each opponent, exile up to one target permanent that player controls with mana value 3 or greater. For each permanent exiled this way, its controller draws a card.
-        Ability ability = new EntersBattlefieldTriggeredAbility(new KingSolomonsFrogsEffect())
-                .withInterveningIf(CastFromEverywhereSourceCondition.instance);
+        Ability ability = new EntersBattlefieldTriggeredAbility(
+                new KingSolomonsFrogsEffect().setTargetPointer(new EachTargetPointer())
+        ).withInterveningIf(CastFromEverywhereSourceCondition.instance);
         ability.addTarget(new TargetPermanent(0, 1, filter));
         ability.setTargetAdjuster(new ForEachPlayerTargetsAdjuster(false, true));
         this.addAbility(ability);
@@ -77,9 +83,9 @@ public final class KingSolomonsFrogs extends CardImpl {
 class KingSolomonsFrogsEffect extends OneShotEffect {
 
     KingSolomonsFrogsEffect() {
-        super(Outcome.Exile);
-        staticText = "for each opponent, exile up to one target permanent that player controls with mana value "
-                + "3 or greater. For each permanent exiled this way, its controller draws a card";
+        super(Outcome.Removal);
+        staticText = "for each opponent, exile up to one target permanent that player controls "
+                + "with mana value 3 or greater. For each permanent exiled this way, its controller draws a card";
     }
 
     private KingSolomonsFrogsEffect(final KingSolomonsFrogsEffect effect) {
@@ -93,31 +99,34 @@ class KingSolomonsFrogsEffect extends OneShotEffect {
 
     @Override
     public boolean apply(Game game, Ability source) {
-        Player controller = game.getPlayer(source.getControllerId());
-        if (controller == null) {
+        Player player = game.getPlayer(source.getControllerId());
+        if (player == null) {
             return false;
         }
-        List<UUID> drawers = new ArrayList<>();
-        for (mage.target.Target target : source.getTargets()) {
-            for (UUID targetId : target.getTargets()) {
-                Permanent permanent = game.getPermanent(targetId);
-                if (permanent == null) {
-                    continue;
-                }
-                UUID controllerId = permanent.getControllerId();
-                boolean token = permanent instanceof mage.game.permanent.PermanentToken;
-                controller.moveCards(permanent, Zone.EXILED, source, game);
-                // a token is exiled too, even though it then ceases to exist
-                if (game.getState().getZone(targetId) == Zone.EXILED
-                        || token && game.getPermanent(targetId) == null) {
-                    drawers.add(controllerId);
-                }
+        Set<Permanent> permanents = getTargetPointer()
+                .getTargets(game, source)
+                .stream()
+                .map(game::getPermanent)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        if (permanents.isEmpty()) {
+            return false;
+        }
+        // controllers must be known before the permanents leave the battlefield
+        Map<UUID, UUID> controllers = permanents
+                .stream()
+                .collect(Collectors.toMap(Permanent::getId, Permanent::getControllerId, (a, b) -> a, LinkedHashMap::new));
+        player.moveCards(permanents, Zone.EXILED, source, game);
+        Map<UUID, Integer> playerMap = new LinkedHashMap<>();
+        for (Map.Entry<UUID, UUID> entry : controllers.entrySet()) {
+            if (game.getState().getZone(entry.getKey()) == Zone.EXILED) {
+                playerMap.merge(entry.getValue(), 1, Integer::sum);
             }
         }
-        for (UUID playerId : drawers) {
-            Player player = game.getPlayer(playerId);
-            if (player != null) {
-                player.drawCards(1, source, game);
+        for (Map.Entry<UUID, Integer> entry : playerMap.entrySet()) {
+            Player controller = game.getPlayer(entry.getKey());
+            if (controller != null) {
+                controller.drawCards(entry.getValue(), source, game);
             }
         }
         return true;

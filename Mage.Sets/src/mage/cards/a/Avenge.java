@@ -25,7 +25,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * @author commander-lab
+ * @author DarioBarrabinoDev
  */
 public final class Avenge extends CardImpl {
 
@@ -33,9 +33,10 @@ public final class Avenge extends CardImpl {
         super(ownerId, setInfo, new CardType[]{CardType.SORCERY}, "{4}{W}{W}");
 
         // This spell costs {2} less to cast if a player attacked you during their last turn.
-        this.addAbility(new SimpleStaticAbility(
+        Ability ability = new SimpleStaticAbility(
                 Zone.ALL, new SpellCostReductionSourceEffect(2, AvengeCondition.instance)
-        ).setRuleAtTheTop(true), new AvengeWatcher());
+        ).setRuleAtTheTop(true);
+        this.addAbility(ability, new AvengeWatcher());
 
         // Destroy all creatures. You gain 1 life for each creature destroyed this way.
         this.getSpellAbility().addEffect(new AvengeEffect());
@@ -56,7 +57,8 @@ enum AvengeCondition implements Condition {
 
     @Override
     public boolean apply(Game game, Ability source) {
-        return AvengeWatcher.attackedDuringTheirLastTurn(source.getControllerId(), game);
+        AvengeWatcher watcher = game.getState().getWatcher(AvengeWatcher.class);
+        return watcher != null && watcher.wasAttackedDuringLastTurn(source.getControllerId(), game);
     }
 
     @Override
@@ -65,12 +67,9 @@ enum AvengeCondition implements Condition {
     }
 }
 
-/**
- * For each player, the players they attacked during their most recent turn.
- */
 class AvengeWatcher extends Watcher {
 
-    private final Map<UUID, Set<UUID>> attackedByPlayer = new HashMap<>();
+    private final Map<UUID, Set<UUID>> attackedPlayers = new HashMap<>();
 
     AvengeWatcher() {
         super(WatcherScope.GAME);
@@ -80,25 +79,23 @@ class AvengeWatcher extends Watcher {
     public void watch(GameEvent event, Game game) {
         switch (event.getType()) {
             case BEGINNING_PHASE_PRE:
-                attackedByPlayer.remove(game.getActivePlayerId());
+                attackedPlayers.remove(game.getActivePlayerId());
                 return;
             case ATTACKER_DECLARED:
-                if (game.getPlayer(event.getTargetId()) != null) {
-                    attackedByPlayer
-                            .computeIfAbsent(event.getPlayerId(), k -> new HashSet<>())
-                            .add(event.getTargetId());
-                }
-                return;
-            default:
+                attackedPlayers
+                        .computeIfAbsent(event.getPlayerId(), x -> new HashSet<>())
+                        .add(event.getTargetId());
         }
     }
 
-    static boolean attackedDuringTheirLastTurn(UUID defenderId, Game game) {
-        AvengeWatcher watcher = game.getState().getWatcher(AvengeWatcher.class);
-        return watcher != null && watcher.attackedByPlayer
-                .entrySet()
+    // 800.4i A player who left the game still counts until their next turn would have begun
+    boolean wasAttackedDuringLastTurn(UUID defendingPlayerId, Game game) {
+        return attackedPlayers.entrySet()
                 .stream()
-                .anyMatch(entry -> !entry.getKey().equals(defenderId) && entry.getValue().contains(defenderId));
+                .filter(entry -> entry.getValue().contains(defendingPlayerId))
+                .map(entry -> game.getPlayer(entry.getKey()))
+                .anyMatch(player -> player != null
+                        && (player.isInGame() || !player.hasReachedNextTurnAfterLeaving()));
     }
 }
 
@@ -106,7 +103,7 @@ class AvengeEffect extends OneShotEffect {
 
     AvengeEffect() {
         super(Outcome.DestroyPermanent);
-        this.staticText = "Destroy all creatures. You gain 1 life for each creature destroyed this way";
+        this.staticText = "destroy all creatures. You gain 1 life for each creature destroyed this way";
     }
 
     private AvengeEffect(final AvengeEffect effect) {
@@ -124,16 +121,17 @@ class AvengeEffect extends OneShotEffect {
         if (controller == null) {
             return false;
         }
-        int destroyed = 0;
+        int destroyedCreatures = 0;
         for (Permanent creature : game.getBattlefield().getActivePermanents(
-                StaticFilters.FILTER_PERMANENT_CREATURE, controller.getId(), source, game)) {
+                StaticFilters.FILTER_PERMANENT_CREATURE, controller.getId(), source, game
+        )) {
             if (creature.destroy(source, game, false)) {
-                destroyed++;
+                destroyedCreatures++;
             }
         }
-        if (destroyed > 0) {
+        if (destroyedCreatures > 0) {
             game.processAction();
-            controller.gainLife(destroyed, game, source);
+            controller.gainLife(destroyedCreatures, game, source);
         }
         return true;
     }

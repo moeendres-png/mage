@@ -45,7 +45,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * @author BetaSteward_at_googlemail.com
+ * @author BetaSteward_at_googlemail.com, JayDi85
  * <p>
  * since at any time the game state may be copied and restored you cannot rely
  * on any object maintaining it's instance it then becomes necessary to only
@@ -106,16 +106,18 @@ public class GameState implements Serializable, Copyable<GameState> {
     private Map<UUID, MageObjectAttribute> mageObjectAttribute = new HashMap<>();
     private Map<UUID, Integer> zoneChangeCounter = new HashMap<>();
     private Map<UUID, Card> copiedCards = new HashMap<>();
-    // Card copies that remain in a nonstandard zone while a source permanent exists.
-    // The normal state-based action removes all other card copies outside the stack/battlefield.
-    private Map<UUID, UUID> persistentCardCopySources = new HashMap<>();
     private int permanentOrderNumber;
     private final Map<UUID, FilterCreaturePermanent> usePowerInsteadOfToughnessForDamageLethalityFilters = new HashMap<>();
     private Set<MageObjectReference> commandersToStay = new HashSet<>(); // commanders that do not go back to command zone
+    // 605.3c Once a player begins to activate a mana ability, that ability can't be activated again until it has resolved.
+    private Set<String> activatingManaAbilities = new HashSet<>();
     private boolean manaBurn = false;
     private boolean hasDayNight = false;
     private boolean isDaytime = true;
     private boolean reverseTurnOrder = false;
+
+    // 800.4i: read-only Game snapshots captured immediately before each player left the game
+    private Map<UUID, Game> leftPlayersGames = new HashMap<>();
 
     private int applyEffectsCounter; // Upcounting number of each applyEffects execution
 
@@ -144,7 +146,7 @@ public class GameState implements Serializable, Copyable<GameState> {
         this.playerList = state.playerList.copy();
         this.choosingPlayerId = state.choosingPlayerId;
         this.revealed = state.revealed.copy();
-        this.lookedAt.putAll(state.lookedAt);
+        state.lookedAt.forEach((uuid, looked) -> this.lookedAt.put(uuid, looked.copy()));
         this.companion = state.companion.copy();
         this.gameOver = state.gameOver;
         this.paused = state.paused;
@@ -190,15 +192,17 @@ public class GameState implements Serializable, Copyable<GameState> {
         this.mageObjectAttribute = CardUtil.deepCopyObject(state.mageObjectAttribute);
         this.zoneChangeCounter.putAll(state.zoneChangeCounter);
         this.copiedCards.putAll(state.copiedCards);
-        this.persistentCardCopySources.putAll(state.persistentCardCopySources);
         this.permanentOrderNumber = state.permanentOrderNumber;
         this.applyEffectsCounter = state.applyEffectsCounter;
         state.usePowerInsteadOfToughnessForDamageLethalityFilters.forEach((uuid, filter)
                 -> this.usePowerInsteadOfToughnessForDamageLethalityFilters.put(uuid, filter.copy()));
         this.commandersToStay.addAll(state.commandersToStay);
+        this.activatingManaAbilities.addAll(state.activatingManaAbilities);
         this.hasDayNight = state.hasDayNight;
         this.isDaytime = state.isDaytime;
         this.reverseTurnOrder = state.reverseTurnOrder;
+        // read-only snapshots of already-left players: shallow copy references to avoid AI/rollback overhead
+        this.leftPlayersGames.putAll(state.leftPlayersGames);
     }
 
     public void clearOnGameRestart() {
@@ -237,8 +241,9 @@ public class GameState implements Serializable, Copyable<GameState> {
         zones.clear();
         simultaneousEvents.clear();
         copiedCards.clear();
-        persistentCardCopySources.clear();
         usePowerInsteadOfToughnessForDamageLethalityFilters.clear();
+        activatingManaAbilities.clear();
+        leftPlayersGames.clear();
         permanentOrderNumber = 0;
     }
 
@@ -254,6 +259,8 @@ public class GameState implements Serializable, Copyable<GameState> {
         // no needs in copy here cause GameState already copied on save and it will be used only one time here
         this.activePlayerId = state.activePlayerId;
         this.playerList.setCurrent(state.activePlayerId);
+        this.lookedAt.clear();
+        this.lookedAt.putAll(state.lookedAt);
         this.playerByOrderId = state.playerByOrderId;
         this.priorityPlayerId = state.priorityPlayerId;
         this.monarchId = state.monarchId;
@@ -292,15 +299,32 @@ public class GameState implements Serializable, Copyable<GameState> {
         this.mageObjectAttribute = state.mageObjectAttribute;
         this.zoneChangeCounter = state.zoneChangeCounter;
         this.copiedCards = state.copiedCards;
-        this.persistentCardCopySources = state.persistentCardCopySources;
         this.permanentOrderNumber = state.permanentOrderNumber;
         this.applyEffectsCounter = state.applyEffectsCounter;
         state.usePowerInsteadOfToughnessForDamageLethalityFilters.forEach((uuid, filter)
                 -> this.usePowerInsteadOfToughnessForDamageLethalityFilters.put(uuid, filter.copy()));
         this.commandersToStay = state.commandersToStay;
+        this.activatingManaAbilities = state.activatingManaAbilities;
         this.hasDayNight = state.hasDayNight;
         this.isDaytime = state.isDaytime;
         this.reverseTurnOrder = state.reverseTurnOrder;
+        this.leftPlayersGames = state.leftPlayersGames;
+    }
+
+    public boolean hasLeftPlayerGame(UUID playerId) {
+        return leftPlayersGames.containsKey(playerId);
+    }
+
+    public Game getLeftPlayerGame(UUID playerId) {
+        return leftPlayersGames.get(playerId);
+    }
+
+    public void setLeftPlayerGame(UUID playerId, Game snapshot) {
+        leftPlayersGames.put(playerId, snapshot);
+    }
+
+    public void clearLeftPlayersGames() {
+        leftPlayersGames.clear();
     }
 
     @Override
@@ -1569,19 +1593,6 @@ public class GameState implements Serializable, Copyable<GameState> {
         return copiedCards.values();
     }
 
-    public void keepCardCopyWhileSourceExists(UUID cardId, UUID sourcePermanentId) {
-        // Some rules create persistent card copies that are exempt from the normal copy cleanup SBA.
-        persistentCardCopySources.put(cardId, sourcePermanentId);
-    }
-
-    public void stopKeepingCardCopy(UUID cardId) {
-        persistentCardCopySources.remove(cardId);
-    }
-
-    public UUID getPersistentCardCopySource(UUID cardId) {
-        return persistentCardCopySources.get(cardId);
-    }
-
     /**
      * Make full copy of the card and all of the card's parts and put to the
      * game.
@@ -1614,7 +1625,11 @@ public class GameState implements Serializable, Copyable<GameState> {
         return copiedCard;
     }
 
-    private Card copyCard(Card mainCardToCopy, UUID newController, Game game, Zone copyToZone) {
+    public Card copyCard(Card mainCardToCopy, UUID newController, Game game, Zone copyToZone) {
+        if (copyToZone == Zone.BATTLEFIELD) {
+            throw new UnsupportedOperationException("Cards cannot be copied to the Battlefield");
+        }
+
         // runtime check
         if (!mainCardToCopy.getId().equals(mainCardToCopy.getMainCard().getId())) {
             // copyCard allows for main card only, if you catch it then check your targeting code
@@ -1671,12 +1686,21 @@ public class GameState implements Serializable, Copyable<GameState> {
         // main part prepare (must be called after other parts cause it change ids for all)
         prepareCardForCopy(mainCardToCopy, copiedCard, newController);
 
-        // 707.12. An effect that instructs a player to cast a copy of an object (and not just copy a spell) follows the rules for casting spells, except that the copy is created in the same zone the object is in and then cast while another spell or ability is resolving.
+        // 707.12.
+        // An effect that instructs a player to cast a copy of an object (and not just copy a spell) 
+        // follows the rules for casting spells, except that the copy is created in the same zone the object 
+        // is in and then cast while another spell or ability is resolving.
+        //
         // add all parts to the game
         copiedParts.forEach(card -> {
             copiedCards.put(card.getId(), card);
             addCard(card, copyToZone);
         });
+
+        // double-faced cards put parts to different zone, so make decide and check it by itself by checkGoodZones
+        if (copiedCard instanceof DoubleFacedCard && copyToZone != null && copyToZone != Zone.STACK) {
+            copiedCard.setZone(copyToZone, game);
+        }
 
         // copied cards removes from game after battlefield/stack leaves, so remember it here as workaround to fix freeze, see https://github.com/magefree/mage/issues/5437
         // TODO: remove that workaround after LKI will be rewritten to support cross-steps/turns data transition and support copied cards
@@ -1760,5 +1784,28 @@ public class GameState implements Serializable, Copyable<GameState> {
 
     public boolean getReverseTurnOrder() {
         return this.reverseTurnOrder;
+    }
+
+    private String getActivatingManaAbilityKey(Ability ability) {
+        // Use sourceId + ZCC + originalId because granted abilities (e.g. Marvin, Murderous Mimic)
+        // get a new id on each applyEffects() while keeping the same originalId on the permanent.
+        return ability.getSourceId() + ":" + getZoneChangeCounter(ability.getSourceId()) + ":" + ability.getOriginalId();
+    }
+
+    public String startActivatingManaAbility(Ability ability) {
+        String key = getActivatingManaAbilityKey(ability);
+        activatingManaAbilities.add(key);
+        return key;
+    }
+
+    public void finishActivatingManaAbility(String key) {
+        activatingManaAbilities.remove(key);
+    }
+
+    public boolean isActivatingManaAbility(Ability ability) {
+        if (activatingManaAbilities.isEmpty()) {
+            return false;
+        }
+        return activatingManaAbilities.contains(getActivatingManaAbilityKey(ability));
     }
 }

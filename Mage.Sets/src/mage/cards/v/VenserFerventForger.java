@@ -7,34 +7,30 @@ import mage.abilities.common.EntersBattlefieldTriggeredAbility;
 import mage.abilities.effects.OneShotEffect;
 import mage.abilities.effects.common.CopyTargetStackObjectEffect;
 import mage.abilities.effects.common.CreateTokenCopyTargetEffect;
+import mage.abilities.effects.common.continuous.GainAbilityTargetEffect;
 import mage.abilities.keyword.FlashAbility;
+import mage.abilities.keyword.HasteAbility;
 import mage.cards.CardImpl;
 import mage.cards.CardSetInfo;
-import mage.constants.CardType;
-import mage.constants.Outcome;
-import mage.constants.SubType;
-import mage.constants.SuperType;
-import mage.constants.TargetController;
+import mage.constants.*;
 import mage.filter.FilterSpell;
 import mage.filter.StaticFilters;
-import mage.filter.predicate.Predicates;
+import mage.filter.common.FilterInstantOrSorcerySpell;
 import mage.game.Game;
-import mage.game.permanent.Permanent;
 import mage.target.TargetPermanent;
 import mage.target.TargetSpell;
-import mage.target.targetpointer.FixedTarget;
+import mage.target.targetpointer.FixedTargets;
 
 import java.util.UUID;
 
 /**
- * @author Claude
+ * @author DarioBarrabinoDev
  */
 public final class VenserFerventForger extends CardImpl {
 
-    private static final FilterSpell filter = new FilterSpell("instant or sorcery spell an opponent controls");
+    private static final FilterSpell filter = new FilterInstantOrSorcerySpell("instant or sorcery spell an opponent controls");
 
     static {
-        filter.add(Predicates.or(CardType.INSTANT.getPredicate(), CardType.SORCERY.getPredicate()));
         filter.add(TargetController.OPPONENT.getControllerPredicate());
     }
 
@@ -54,16 +50,12 @@ public final class VenserFerventForger extends CardImpl {
         // * Copy target instant or sorcery spell an opponent controls twice. You may choose new targets for the copies.
         Ability ability = new EntersBattlefieldTriggeredAbility(
                 new CopyTargetStackObjectEffect(false, false, true, 2, null)
-                        .setText("copy target instant or sorcery spell an opponent controls twice. "
-                                + "You may choose new targets for the copies")
         );
         ability.addTarget(new TargetSpell(filter));
 
-        // * Create two tokens that are copies of target permanent an opponent controls. They gain haste.
-        //   At the beginning of the next end step, sacrifice them.
-        Mode mode = new Mode(new VenserFerventForgerCopyEffect());
-        mode.addTarget(new TargetPermanent(StaticFilters.FILTER_OPPONENTS_PERMANENT));
-        ability.addMode(mode);
+        // * Create two tokens that are copies of target permanent an opponent controls. They gain haste. At the beginning of the next end step, sacrifice them.
+        ability.addMode(new Mode(new VenserFerventForgerEffect())
+                .addTarget(new TargetPermanent(StaticFilters.FILTER_OPPONENTS_PERMANENT)));
         this.addAbility(ability);
     }
 
@@ -77,32 +69,30 @@ public final class VenserFerventForger extends CardImpl {
     }
 }
 
-class VenserFerventForgerCopyEffect extends OneShotEffect {
+class VenserFerventForgerEffect extends OneShotEffect {
 
-    VenserFerventForgerCopyEffect() {
+    VenserFerventForgerEffect() {
         super(Outcome.PutCreatureInPlay);
-        staticText = "create two tokens that are copies of target permanent an opponent controls. "
-                + "They gain haste. At the beginning of the next end step, sacrifice them";
+        staticText = "create two tokens that are copies of target permanent an opponent controls. " +
+                "They gain haste. At the beginning of the next end step, sacrifice them";
     }
 
-    private VenserFerventForgerCopyEffect(final VenserFerventForgerCopyEffect effect) {
+    private VenserFerventForgerEffect(final VenserFerventForgerEffect effect) {
         super(effect);
     }
 
     @Override
-    public VenserFerventForgerCopyEffect copy() {
-        return new VenserFerventForgerCopyEffect(this);
+    public VenserFerventForgerEffect copy() {
+        return new VenserFerventForgerEffect(this);
     }
 
     @Override
     public boolean apply(Game game, Ability source) {
-        Permanent permanent = getTargetPointer().getFirstTargetPermanentOrLKI(game, source);
-        if (permanent == null) {
-            return false;
-        }
-        CreateTokenCopyTargetEffect effect = new CreateTokenCopyTargetEffect(source.getControllerId(), null, true, 2);
-        effect.setTargetPointer(new FixedTarget(permanent, game));
+        CreateTokenCopyTargetEffect effect = new CreateTokenCopyTargetEffect(null, null, false, 2);
         effect.apply(game, source);
+        game.addEffect(new GainAbilityTargetEffect(
+                HasteAbility.getInstance(), Duration.Custom
+        ).setTargetPointer(new FixedTargets(effect.getAddedPermanents(), game)), source);
         effect.sacrificeTokensCreatedAtNextEndStep(game, source);
         return true;
     }

@@ -2,10 +2,12 @@ package mage.cards.a;
 
 import mage.abilities.Ability;
 import mage.abilities.TriggeredAbilityImpl;
+import mage.abilities.dynamicvalue.common.StaticValue;
 import mage.abilities.effects.OneShotEffect;
 import mage.abilities.effects.common.AttachEffect;
 import mage.abilities.effects.common.DrawCardSourceControllerEffect;
 import mage.abilities.effects.common.GainLifeEffect;
+import mage.abilities.effects.common.LoseLifeTargetEffect;
 import mage.abilities.keyword.EnchantAbility;
 import mage.cards.CardImpl;
 import mage.cards.CardSetInfo;
@@ -23,9 +25,6 @@ import mage.target.targetpointer.FixedTarget;
 
 import java.util.UUID;
 
-/**
- * @author commander-lab
- */
 public final class Archnemesis extends CardImpl {
 
     public Archnemesis(UUID ownerId, CardSetInfo setInfo) {
@@ -40,10 +39,14 @@ public final class Archnemesis extends CardImpl {
         this.addAbility(new EnchantAbility(auraTarget));
 
         // Whenever you attack enchanted player, that player loses 2 life. You draw a card and gain 2 life.
-        this.addAbility(new ArchnemesisAttackTriggeredAbility());
+        Ability attackAbility = new ArchnemesisAttackTriggeredAbility();
+        attackAbility.addEffect(new LoseLifeTargetEffect(2));
+        attackAbility.addEffect(new DrawCardSourceControllerEffect(1, true));
+        attackAbility.addEffect(new GainLifeEffect(StaticValue.get(2), "and gain 2 life"));
+        this.addAbility(attackAbility);
 
         // Whenever a player attacks you, you may attach this Aura to that player.
-        this.addAbility(new ArchnemesisAttackedTriggeredAbility());
+        this.addAbility(new ArchnemesisReattachTriggeredAbility());
     }
 
     private Archnemesis(final Archnemesis card) {
@@ -59,19 +62,12 @@ public final class Archnemesis extends CardImpl {
 class ArchnemesisAttackTriggeredAbility extends TriggeredAbilityImpl {
 
     ArchnemesisAttackTriggeredAbility() {
-        super(Zone.BATTLEFIELD, new ArchnemesisLoseLifeEffect(), false);
-        addEffect(new DrawCardSourceControllerEffect(1).concatBy("You"));
-        addEffect(new GainLifeEffect(2).concatBy("and"));
+        super(Zone.BATTLEFIELD, null, false);
         setTriggerPhrase("Whenever you attack enchanted player, ");
     }
 
     private ArchnemesisAttackTriggeredAbility(final ArchnemesisAttackTriggeredAbility ability) {
         super(ability);
-    }
-
-    @Override
-    public ArchnemesisAttackTriggeredAbility copy() {
-        return new ArchnemesisAttackTriggeredAbility(this);
     }
 
     @Override
@@ -81,54 +77,32 @@ class ArchnemesisAttackTriggeredAbility extends TriggeredAbilityImpl {
 
     @Override
     public boolean checkTrigger(GameEvent event, Game game) {
-        Permanent enchantment = game.getPermanentOrLKIBattlefield(getSourceId());
-        if (enchantment == null || enchantment.getAttachedTo() == null
-                || !isControlledBy(game.getCombat().getAttackingPlayerId())
-                || !game.getCombat().getPlayerDefenders(game, false).contains(enchantment.getAttachedTo())) {
+        Permanent aura = game.getPermanentOrLKIBattlefield(getSourceId());
+        if (aura == null
+                || !getControllerId().equals(game.getCombat().getAttackingPlayerId())
+                || aura.getAttachedTo() == null
+                || !game.getCombat().getPlayerDefenders(game, false).contains(aura.getAttachedTo())) {
             return false;
         }
-        getEffects().setTargetPointer(new FixedTarget(enchantment.getAttachedTo()));
+        getEffects().setTargetPointer(new FixedTarget(aura.getAttachedTo()));
         return true;
     }
-}
-
-class ArchnemesisLoseLifeEffect extends OneShotEffect {
-
-    ArchnemesisLoseLifeEffect() {
-        super(Outcome.LoseLife);
-        staticText = "that player loses 2 life";
-    }
-
-    private ArchnemesisLoseLifeEffect(final ArchnemesisLoseLifeEffect effect) {
-        super(effect);
-    }
 
     @Override
-    public ArchnemesisLoseLifeEffect copy() {
-        return new ArchnemesisLoseLifeEffect(this);
-    }
-
-    @Override
-    public boolean apply(Game game, Ability source) {
-        Player player = game.getPlayer(getTargetPointer().getFirst(game, source));
-        return player != null && player.loseLife(2, game, source, false) > 0;
+    public ArchnemesisAttackTriggeredAbility copy() {
+        return new ArchnemesisAttackTriggeredAbility(this);
     }
 }
 
-class ArchnemesisAttackedTriggeredAbility extends TriggeredAbilityImpl {
+class ArchnemesisReattachTriggeredAbility extends TriggeredAbilityImpl {
 
-    ArchnemesisAttackedTriggeredAbility() {
-        super(Zone.BATTLEFIELD, new ArchnemesisAttachEffect(), true);
+    ArchnemesisReattachTriggeredAbility() {
+        super(Zone.BATTLEFIELD, new ArchnemesisReattachEffect(), true);
         setTriggerPhrase("Whenever a player attacks you, ");
     }
 
-    private ArchnemesisAttackedTriggeredAbility(final ArchnemesisAttackedTriggeredAbility ability) {
+    private ArchnemesisReattachTriggeredAbility(final ArchnemesisReattachTriggeredAbility ability) {
         super(ability);
-    }
-
-    @Override
-    public ArchnemesisAttackedTriggeredAbility copy() {
-        return new ArchnemesisAttackedTriggeredAbility(this);
     }
 
     @Override
@@ -139,45 +113,44 @@ class ArchnemesisAttackedTriggeredAbility extends TriggeredAbilityImpl {
     @Override
     public boolean checkTrigger(GameEvent event, Game game) {
         UUID attackingPlayerId = game.getCombat().getAttackingPlayerId();
-        if (attackingPlayerId == null || isControlledBy(attackingPlayerId)
+        if (attackingPlayerId == null
                 || !game.getCombat().getPlayerDefenders(game, false).contains(getControllerId())) {
             return false;
         }
         getEffects().setTargetPointer(new FixedTarget(attackingPlayerId));
         return true;
     }
+
+    @Override
+    public ArchnemesisReattachTriggeredAbility copy() {
+        return new ArchnemesisReattachTriggeredAbility(this);
+    }
 }
 
-class ArchnemesisAttachEffect extends OneShotEffect {
+class ArchnemesisReattachEffect extends OneShotEffect {
 
-    ArchnemesisAttachEffect() {
+    ArchnemesisReattachEffect() {
         super(Outcome.Benefit);
-        staticText = "attach this Aura to that player";
+        staticText = "attach {this} to that player";
     }
 
-    private ArchnemesisAttachEffect(final ArchnemesisAttachEffect effect) {
+    private ArchnemesisReattachEffect(final ArchnemesisReattachEffect effect) {
         super(effect);
     }
 
     @Override
-    public ArchnemesisAttachEffect copy() {
-        return new ArchnemesisAttachEffect(this);
+    public boolean apply(Game game, Ability source) {
+        Permanent permanent = source.getSourcePermanentIfItStillExists(game);
+        Player attackingPlayer = game.getPlayer(getTargetPointer().getFirst(game, source));
+        if (permanent == null || attackingPlayer == null || attackingPlayer.getId().equals(permanent.getAttachedTo())) {
+            return false;
+        }
+        // the aura leaves the old enchanted player in attachTo
+        return attackingPlayer.addAttachment(permanent.getId(), source, game);
     }
 
     @Override
-    public boolean apply(Game game, Ability source) {
-        Permanent aura = source.getSourcePermanentIfItStillExists(game);
-        Player newPlayer = game.getPlayer(getTargetPointer().getFirst(game, source));
-        if (aura == null || newPlayer == null || newPlayer.getId().equals(aura.getAttachedTo())
-                || !game.getOpponents(source.getControllerId()).contains(newPlayer.getId())) {
-            return false;
-        }
-        Player oldPlayer = game.getPlayer(aura.getAttachedTo());
-        if (oldPlayer != null) {
-            oldPlayer.removeAttachment(aura, source, game);
-        }
-        newPlayer.addAttachment(aura.getId(), source, game);
-        game.informPlayers(aura.getLogName() + " is now attached to " + newPlayer.getLogName() + ".");
-        return true;
+    public ArchnemesisReattachEffect copy() {
+        return new ArchnemesisReattachEffect(this);
     }
 }

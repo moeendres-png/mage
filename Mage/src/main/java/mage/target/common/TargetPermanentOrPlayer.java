@@ -64,11 +64,6 @@ public class TargetPermanentOrPlayer extends TargetImpl {
 
     @Override
     public boolean canTarget(UUID playerId, UUID id, Ability source, Game game) {
-        return canTarget(id, source, game);
-    }
-
-    @Override
-    public boolean canTarget(UUID id, Ability source, Game game) {
         Permanent permanent = game.getPermanent(id);
         Player player = game.getPlayer(id);
 
@@ -76,29 +71,34 @@ public class TargetPermanentOrPlayer extends TargetImpl {
             MageObject targetSource = game.getObject(source);
             if (permanent != null) {
                 if (!isNotTarget()) {
-                    if (!permanent.canBeTargetedBy(game.getObject(source.getId()), source.getControllerId(), source, game)
-                            || !permanent.canBeTargetedBy(game.getObject(source), source.getControllerId(), source, game)) {
+                    if (!permanent.canBeTargetedBy(game.getObject(source.getId()), playerId, source, game)
+                            || !permanent.canBeTargetedBy(targetSource, playerId, source, game)) {
                         return false;
                     }
                 }
-                return filter.match(permanent, source.getControllerId(), source, game);
+                return filter.match(permanent, playerId, source, game);
             }
             if (player != null) {
                 if (isNotTarget()) {
-                    return player.isInGame() && filter.match(player, source.getControllerId(), source, game);
+                    if (!player.isInGame()) {
+                        return false;
+                    }
+                } else {
+                    if (!player.canBeTargetedBy(targetSource, playerId, source, game)) {
+                        return false;
+                    }
                 }
-                if (!player.canBeTargetedBy(targetSource, source.getControllerId(), source, game)
-                        || !filter.match(player, source.getControllerId(), source, game)) {
-                    return false;
-                }
-                return filter.match(player, game);
+                return filter.match(player, playerId, source, game);
             }
         }
 
         if (permanent != null) {
-            return filter.match(permanent, game);
+            return playerId != null ? filter.match(permanent, playerId, null, game) : filter.match(permanent, game);
         }
-        return player != null && (!isNotTarget() || player.isInGame()) && filter.match(player, game);
+        if (player != null && (!isNotTarget() || player.isInGame())) {
+            return playerId != null ? filter.match(player, playerId, null, game) : filter.match(player, game);
+        }
+        return false;
     }
 
     /**
@@ -127,7 +127,7 @@ public class TargetPermanentOrPlayer extends TargetImpl {
                 }
             }
         }
-        for (Permanent permanent : game.getBattlefield().getActivePermanents(filter.getPermanentFilter(), sourceControllerId, game)) { // TODO: miss source?
+        for (Permanent permanent : game.getBattlefield().getActivePermanents(filter.getPermanentFilter(), sourceControllerId, source, game)) {
             if ((isNotTarget() || permanent.canBeTargetedBy(targetSource, sourceControllerId, source, game))
                     && filter.match(permanent, sourceControllerId, source, game)) {
                 count++;
@@ -154,9 +154,9 @@ public class TargetPermanentOrPlayer extends TargetImpl {
         int count = 0;
         for (UUID playerId : game.getState().getPlayersInRange(sourceControllerId, game)) {
             Player player = game.getPlayer(playerId);
-            if (player != null && (isNotTarget()
-                    ? player.isInGame() && filter.match(player, sourceControllerId, null, game)
-                    : filter.getPlayerFilter().match(player, game))) {
+            if (player != null
+                    && (!isNotTarget() || player.isInGame())
+                    && filter.match(player, sourceControllerId, null, game)) {
                 count++;
                 if (count >= this.minNumberOfTargets) {
                     return true;
@@ -185,7 +185,7 @@ public class TargetPermanentOrPlayer extends TargetImpl {
                 possibleTargets.add(playerId);
             }
         }
-        for (Permanent permanent : game.getBattlefield().getActivePermanents(filter.getPermanentFilter(), sourceControllerId, game)) {
+        for (Permanent permanent : game.getBattlefield().getActivePermanents(filter.getPermanentFilter(), sourceControllerId, source, game)) {
             if (filter.match(permanent, sourceControllerId, source, game)) {
                 possibleTargets.add(permanent.getId());
             }

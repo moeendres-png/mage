@@ -2,44 +2,35 @@ package mage.cards.l;
 
 import mage.MageInt;
 import mage.abilities.Ability;
-import mage.abilities.common.SpellCastControllerTriggeredAbility;
+import mage.abilities.TriggeredAbilityImpl;
 import mage.abilities.effects.OneShotEffect;
 import mage.cards.Card;
 import mage.cards.CardImpl;
 import mage.cards.CardSetInfo;
-import mage.cards.Cards;
-import mage.cards.CardsImpl;
-import mage.constants.*;
+import mage.constants.CardType;
+import mage.constants.Outcome;
+import mage.constants.SubType;
+import mage.constants.SuperType;
+import mage.constants.Zone;
 import mage.filter.FilterSpell;
 import mage.filter.predicate.Predicates;
 import mage.game.Game;
 import mage.game.events.GameEvent;
 import mage.game.stack.Spell;
-import mage.game.stack.StackObject;
 import mage.players.Player;
+import mage.target.targetpointer.FixedTarget;
 import mage.util.CardUtil;
-import mage.watchers.Watcher;
+import mage.watchers.common.SpellsCastWatcher;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
- * @author commander-lab
+ * @author DarioBarrabinoDev
  */
 public final class LadyLokiAgentOfChaos extends CardImpl {
-
-    private static final FilterSpell filter
-            = new FilterSpell("your first instant, sorcery, or Villain spell each turn");
-
-    static {
-        filter.add(Predicates.or(
-                CardType.INSTANT.getPredicate(),
-                CardType.SORCERY.getPredicate(),
-                SubType.VILLAIN.getPredicate()
-        ));
-        filter.add(LadyLokiAgentOfChaosWatcher::checkSpell);
-    }
 
     public LadyLokiAgentOfChaos(UUID ownerId, CardSetInfo setInfo) {
         super(ownerId, setInfo, new CardType[]{CardType.CREATURE}, "{5}{R}");
@@ -52,9 +43,7 @@ public final class LadyLokiAgentOfChaos extends CardImpl {
         this.toughness = new MageInt(5);
 
         // Whenever you cast your first instant, sorcery, or Villain spell each turn, exile it, then exile cards from the top of your library until you exile a nonland card. Lady Loki deals damage to each opponent equal to the difference between that spell's mana value and that nonland card's mana value. You may cast that card without paying its mana cost.
-        this.addAbility(new SpellCastControllerTriggeredAbility(
-                new LadyLokiAgentOfChaosEffect(), filter, false
-        ), new LadyLokiAgentOfChaosWatcher());
+        this.addAbility(new LadyLokiAgentOfChaosTriggeredAbility());
     }
 
     private LadyLokiAgentOfChaos(final LadyLokiAgentOfChaos card) {
@@ -67,10 +56,64 @@ public final class LadyLokiAgentOfChaos extends CardImpl {
     }
 }
 
+class LadyLokiAgentOfChaosTriggeredAbility extends TriggeredAbilityImpl {
+
+    private static final FilterSpell filter = new FilterSpell("an instant, sorcery, or Villain spell");
+
+    static {
+        filter.add(Predicates.or(
+                CardType.INSTANT.getPredicate(),
+                CardType.SORCERY.getPredicate(),
+                SubType.VILLAIN.getPredicate()
+        ));
+    }
+
+    LadyLokiAgentOfChaosTriggeredAbility() {
+        super(Zone.BATTLEFIELD, new LadyLokiAgentOfChaosEffect());
+        setTriggerPhrase("Whenever you cast your first instant, sorcery, or Villain spell each turn, ");
+    }
+
+    private LadyLokiAgentOfChaosTriggeredAbility(final LadyLokiAgentOfChaosTriggeredAbility ability) {
+        super(ability);
+    }
+
+    @Override
+    public LadyLokiAgentOfChaosTriggeredAbility copy() {
+        return new LadyLokiAgentOfChaosTriggeredAbility(this);
+    }
+
+    @Override
+    public boolean checkEventType(GameEvent event, Game game) {
+        return event.getType() == GameEvent.EventType.SPELL_CAST;
+    }
+
+    @Override
+    public boolean checkTrigger(GameEvent event, Game game) {
+        if (!event.getPlayerId().equals(this.getControllerId())) {
+            return false;
+        }
+        SpellsCastWatcher watcher = game.getState().getWatcher(SpellsCastWatcher.class);
+        if (watcher == null) {
+            return false;
+        }
+        List<Spell> spells = watcher
+                .getSpellsCastThisTurn(this.getControllerId())
+                .stream()
+                .filter(Objects::nonNull)
+                .filter(s -> filter.match(s, game))
+                .collect(Collectors.toList());
+        if (spells.size() != 1 || !spells.get(0).getId().equals(event.getTargetId())) {
+            return false;
+        }
+        this.getEffects().setTargetPointer(new FixedTarget(event.getTargetId()));
+        return true;
+    }
+}
+
 class LadyLokiAgentOfChaosEffect extends OneShotEffect {
 
     LadyLokiAgentOfChaosEffect() {
-        super(Outcome.Benefit);
+        super(Outcome.PlayForFree);
         staticText = "exile it, then exile cards from the top of your library until you exile a nonland card. "
                 + "{this} deals damage to each opponent equal to the difference between that spell's mana value "
                 + "and that nonland card's mana value. You may cast that card without paying its mana cost";
@@ -87,74 +130,47 @@ class LadyLokiAgentOfChaosEffect extends OneShotEffect {
 
     @Override
     public boolean apply(Game game, Ability source) {
-        Player controller = game.getPlayer(source.getControllerId());
-        Spell spell = (Spell) getValue("spellCast");
-        if (controller == null || spell == null) {
+        Player player = game.getPlayer(source.getControllerId());
+        if (player == null) {
             return false;
         }
-        int spellManaValue = spell.getManaValue();
-        Spell onStack = game.getSpell(spell.getId());
-        if (onStack != null && !onStack.isCopy()) {
-            controller.moveCards(onStack.getMainCard(), Zone.EXILED, source, game);
+        Spell spell = game.getStack().getSpell(getTargetPointer().getFirst(game, source));
+        boolean noLongerOnStack = false; // spell was countered or exiled already by another effect
+        if (spell == null) {
+            spell = ((Spell) game.getLastKnownInformation(getTargetPointer().getFirst(game, source), Zone.STACK));
+            noLongerOnStack = true;
         }
-        Card nonland = null;
-        Cards exiled = new CardsImpl();
-        for (Card card : controller.getLibrary().getCards(game)) {
-            exiled.add(card);
-            if (!card.isLand(game)) {
-                nonland = card;
-                break;
-            }
+        if (spell == null) {
+            return false;
         }
-        controller.moveCards(exiled, Zone.EXILED, source, game);
-        if (nonland == null) {
+        int manaValue = spell.getManaValue();
+        if (!noLongerOnStack) {
+            player.moveCards(spell, Zone.EXILED, source, game);
+        }
+        Card card = getCard(player, game, source);
+        if (card == null) {
             return true;
         }
-        int amount = Math.abs(spellManaValue - nonland.getManaValue());
-        if (amount > 0) {
-            for (UUID opponentId : game.getOpponents(source.getControllerId())) {
-                Player opponent = game.getPlayer(opponentId);
-                if (opponent != null) {
-                    opponent.damage(amount, source.getSourceId(), source, game);
-                }
+        int diff = Math.abs(manaValue - card.getManaValue());
+        for (UUID playerId : game.getOpponents(source.getControllerId())) {
+            Player opponent = game.getPlayer(playerId);
+            if (opponent == null) {
+                continue;
             }
+            opponent.damage(diff, source.getSourceId(), source, game);
         }
-        if (game.getState().getZone(nonland.getId()) == Zone.EXILED) {
-            CardUtil.castSpellWithAttributesForFree(controller, source, game, nonland);
-        }
+        CardUtil.castSpellWithAttributesForFree(player, source, game, card);
         return true;
     }
-}
 
-class LadyLokiAgentOfChaosWatcher extends Watcher {
-
-    private final Map<UUID, Integer> playerMap = new HashMap<>();
-
-    LadyLokiAgentOfChaosWatcher() {
-        super(WatcherScope.GAME);
-    }
-
-    @Override
-    public void watch(GameEvent event, Game game) {
-        if (event.getType() != GameEvent.EventType.SPELL_CAST) {
-            return;
+    private static Card getCard(Player player, Game game, Ability source) {
+        for (Card card : player.getLibrary().getCards(game)) {
+            player.moveCards(card, Zone.EXILED, source, game);
+            game.processAction();
+            if (!card.isLand(game)) {
+                return card;
+            }
         }
-        Spell spell = game.getSpell(event.getTargetId());
-        if (spell != null && (spell.isInstantOrSorcery(game) || spell.hasSubtype(SubType.VILLAIN, game))) {
-            playerMap.compute(spell.getControllerId(), CardUtil::setOrIncrementValue);
-        }
-    }
-
-    @Override
-    public void reset() {
-        super.reset();
-        playerMap.clear();
-    }
-
-    static boolean checkSpell(StackObject input, Game game) {
-        return game
-                .getState()
-                .getWatcher(LadyLokiAgentOfChaosWatcher.class).playerMap
-                .getOrDefault(input.getControllerId(), 0) < 2;
+        return null;
     }
 }

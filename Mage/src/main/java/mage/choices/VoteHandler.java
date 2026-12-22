@@ -28,7 +28,6 @@ public abstract class VoteHandler<T> {
         this.aiVoteHint = aiVoteHint;
         this.playerMap.clear();
         int stepCurrent = 0;
-        // A player who has left the game is no longer a participant in this vote.
         int stepTotal = game.getState().getPlayersInRange(source.getControllerId(), game, true).size();
         List<String> messages = new ArrayList<>();
         for (UUID playerId : game.getState().getPlayersInRange(source.getControllerId(), game, true)) {

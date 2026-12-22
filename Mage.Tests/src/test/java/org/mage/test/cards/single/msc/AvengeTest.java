@@ -6,40 +6,67 @@ import org.junit.Test;
 import org.mage.test.serverside.base.CardTestPlayerBase;
 
 /**
- * @author commander-lab
+ * @author DarioBarrabinoDev
  */
 public class AvengeTest extends CardTestPlayerBase {
 
-    @Test
-    public void testCostReductionAndWipe() {
-        setStrictChooseMode(true);
-        addCard(Zone.HAND, playerA, "Avenge");
-        addCard(Zone.BATTLEFIELD, playerA, "Plains", 4);
-        addCard(Zone.BATTLEFIELD, playerA, "Silvercoat Lion");
-        addCard(Zone.BATTLEFIELD, playerB, "Grizzly Bears");
+    // This spell costs {2} less to cast if a player attacked you during their last turn.
+    // Destroy all creatures. You gain 1 life for each creature destroyed this way.
+    private static final String avenge = "Avenge";
 
-        attack(2, playerB, "Grizzly Bears", playerA);
-        // only four lands: castable only with the {2} reduction
-        castSpell(3, PhaseStep.PRECOMBAT_MAIN, playerA, "Avenge");
+    private static final String lion = "Silvercoat Lion";
+    private static final String bear = "Grizzly Bears";
+
+    @Test
+    public void test_NoAttack_NoCostReduction() {
+        setStrictChooseMode(true);
+
+        addCard(Zone.HAND, playerA, avenge);
+        addCard(Zone.BATTLEFIELD, playerA, "Plains", 4);
+        addCard(Zone.BATTLEFIELD, playerB, bear);
+
+        checkPlayableAbility("no attack, full cost", 3, PhaseStep.PRECOMBAT_MAIN, playerA, "Cast " + avenge, false);
+
+        setStopAt(3, PhaseStep.END_TURN);
+        execute();
+    }
+
+    @Test
+    public void test_AttackedLastTurn_CostReducedAndGainLife() {
+        setStrictChooseMode(true);
+
+        addCard(Zone.HAND, playerA, avenge);
+        addCard(Zone.BATTLEFIELD, playerA, "Plains", 4);
+        addCard(Zone.BATTLEFIELD, playerA, lion);
+        addCard(Zone.BATTLEFIELD, playerB, bear);
+
+        attack(2, playerB, bear, playerA);
+
+        castSpell(3, PhaseStep.PRECOMBAT_MAIN, playerA, avenge);
 
         setStopAt(3, PhaseStep.END_TURN);
         execute();
 
-        assertGraveyardCount(playerA, "Avenge", 1);
-        assertPermanentCount(playerA, "Silvercoat Lion", 0);
-        assertPermanentCount(playerB, "Grizzly Bears", 0);
+        assertGraveyardCount(playerA, lion, 1);
+        assertGraveyardCount(playerB, bear, 1);
         assertLife(playerA, 20 - 2 + 2);
+        assertTappedCount("Plains", true, 4);
     }
 
     @Test
-    public void testNoReductionWithoutAttack() {
+    public void test_AttackedTwoTurnsAgo_NoCostReduction() {
         setStrictChooseMode(true);
-        addCard(Zone.HAND, playerA, "Avenge");
+
+        addCard(Zone.HAND, playerA, avenge);
         addCard(Zone.BATTLEFIELD, playerA, "Plains", 4);
+        addCard(Zone.BATTLEFIELD, playerB, bear);
 
-        checkPlayableAbility("not castable", 3, PhaseStep.PRECOMBAT_MAIN, playerA, "Cast Avenge", false);
+        // attack on turn 2, but on turn 4 (playerB's last turn before turn 5) there is no attack
+        attack(2, playerB, bear, playerA);
 
-        setStopAt(3, PhaseStep.END_TURN);
+        checkPlayableAbility("attack is too old", 5, PhaseStep.PRECOMBAT_MAIN, playerA, "Cast " + avenge, false);
+
+        setStopAt(5, PhaseStep.END_TURN);
         execute();
     }
 }

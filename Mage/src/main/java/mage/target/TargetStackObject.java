@@ -50,9 +50,9 @@ public class TargetStackObject extends TargetObject {
     }
 
     @Override
-    public boolean canTarget(UUID id, Ability source, Game game) {
+    public boolean canTarget(UUID playerId, UUID id, Ability source, Game game) {
         StackObject stackObject = game.getStack().getStackObject(id);
-        return filter.match(stackObject, source.getControllerId(), source, game);
+        return filter.match(stackObject, playerId, source, game);
     }
 
     @Override

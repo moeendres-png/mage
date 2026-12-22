@@ -1,6 +1,5 @@
 package mage.cards.i;
 
-import mage.MageObjectReference;
 import mage.abilities.Ability;
 import mage.abilities.effects.ContinuousEffect;
 import mage.abilities.effects.OneShotEffect;
@@ -9,37 +8,33 @@ import mage.abilities.effects.common.combat.GoadTargetEffect;
 import mage.cards.Card;
 import mage.cards.CardImpl;
 import mage.cards.CardSetInfo;
-import mage.constants.CardType;
-import mage.constants.Duration;
-import mage.constants.Outcome;
-import mage.constants.Zone;
+import mage.constants.*;
 import mage.counters.CounterType;
 import mage.counters.Counters;
 import mage.filter.common.FilterCreatureCard;
-import mage.target.targetpointer.FixedTarget;
 import mage.game.Game;
 import mage.game.permanent.Permanent;
 import mage.players.Player;
 import mage.target.common.TargetCardInOpponentsGraveyard;
+import mage.target.targetpointer.FixedTarget;
+import mage.util.CardUtil;
 
 import java.util.UUID;
 
 /**
- * Immortal Obligation {1}{W} instant
- * Return target creature card from an opponent's graveyard to the battlefield under their control with a duty
- * counter on it. For as long as that creature has a duty counter on it, it is goaded, can't attack you or a
- * permanent you control, and can't block creatures you control.
+ * @author brahle
  */
 public final class ImmortalObligation extends CardImpl {
+
+    private static final FilterCreatureCard filter = new FilterCreatureCard("creature card from an opponent's graveyard");
 
     public ImmortalObligation(UUID ownerId, CardSetInfo setInfo) {
         super(ownerId, setInfo, new CardType[]{CardType.INSTANT}, "{1}{W}");
 
         // Return target creature card from an opponent's graveyard to the battlefield under their control with a duty counter on it.
-        // For as long as that creature has a duty counter on it, it is goaded, can't attack you or a permanent you control,
-        // and can't block creatures you control.
+        // For as long as that creature has a duty counter on it, it is goaded, can't attack you or a permanent you control, and can't block creatures you control.
         this.getSpellAbility().addEffect(new ImmortalObligationEffect());
-        this.getSpellAbility().addTarget(new TargetCardInOpponentsGraveyard(new FilterCreatureCard("creature card from an opponent's graveyard")));
+        this.getSpellAbility().addTarget(new TargetCardInOpponentsGraveyard(filter));
     }
 
     private ImmortalObligation(final ImmortalObligation card) {
@@ -55,10 +50,9 @@ public final class ImmortalObligation extends CardImpl {
 class ImmortalObligationEffect extends OneShotEffect {
 
     ImmortalObligationEffect() {
-        super(Outcome.Detriment);
-        staticText = "return target creature card from an opponent's graveyard to the battlefield under their control "
-                + "with a duty counter on it. For as long as that creature has a duty counter on it, it is goaded, "
-                + "can't attack you or a permanent you control, and can't block creatures you control";
+        super(Outcome.PutCreatureInPlay);
+        staticText = "return target creature card from an opponent's graveyard to the battlefield under their control with a duty counter on it. " +
+                "For as long as that creature has a duty counter on it, it is goaded, can't attack you or a permanent you control, and can't block creatures you control";
     }
 
     private ImmortalObligationEffect(final ImmortalObligationEffect effect) {
@@ -72,42 +66,39 @@ class ImmortalObligationEffect extends OneShotEffect {
 
     @Override
     public boolean apply(Game game, Ability source) {
-        Card card = game.getCard(getTargetPointer().getFirst(game, source));
-        if (card == null || game.getState().getZone(card.getId()) != Zone.GRAVEYARD) {
+        Player controller = game.getPlayer(source.getControllerId());
+        Card card = game.getCard(source.getFirstTarget());
+        if (controller == null || card == null || game.getState().getZone(card.getId()) != Zone.GRAVEYARD) {
             return false;
         }
-        Player owner = game.getPlayer(card.getOwnerId());
-        if (owner == null) {
+
+        game.setEnterWithCounters(card.getId(), new Counters(CounterType.DUTY.createInstance()));
+        if (!controller.moveCards(card, Zone.BATTLEFIELD, source, game, false, false, true, null)) {
             return false;
         }
-        Counters counters = new Counters();
-        counters.addCounter(CounterType.DUTY.createInstance());
-        game.setEnterWithCounters(card.getId(), counters);
-        owner.moveCards(card, Zone.BATTLEFIELD, source, game);
-        Permanent permanent = game.getPermanent(card.getId());
-        if (permanent == null) {
-            return true;
+
+        Permanent permanent = CardUtil.getPermanentFromCardPutToBattlefield(card, game);
+        if (permanent != null) {
+            ContinuousEffect goadEffect = new ImmortalObligationGoadEffect();
+            goadEffect.setTargetPointer(new FixedTarget(permanent, game));
+            game.addEffect(goadEffect, source);
+
+            ContinuousEffect restrictEffect = new ImmortalObligationRestrictionEffect();
+            restrictEffect.setTargetPointer(new FixedTarget(permanent, game));
+            game.addEffect(restrictEffect, source);
         }
-        MageObjectReference duty = new MageObjectReference(permanent, game);
-        game.addEffect(new ImmortalObligationGoadEffect(duty), source);
-        game.addEffect(new ImmortalObligationRestrictionEffect(duty), source);
         return true;
     }
 }
 
 class ImmortalObligationGoadEffect extends GoadTargetEffect {
 
-    private final MageObjectReference duty;
-
-    ImmortalObligationGoadEffect(MageObjectReference duty) {
+    ImmortalObligationGoadEffect() {
         super(Duration.Custom);
-        this.duty = duty;
-        this.setTargetPointer(new FixedTarget(duty));
     }
 
     private ImmortalObligationGoadEffect(final ImmortalObligationGoadEffect effect) {
         super(effect);
-        this.duty = effect.duty;
     }
 
     @Override
@@ -116,24 +107,25 @@ class ImmortalObligationGoadEffect extends GoadTargetEffect {
     }
 
     @Override
-    public boolean isInactive(Ability source, Game game) {
-        return ImmortalObligationRestrictionEffect.dutyEnded(duty, game);
+    public boolean apply(Game game, Ability source) {
+        Permanent permanent = game.getPermanent(getTargetPointer().getFirst(game, source));
+        if (permanent == null || permanent.getCounters(game).getCount(CounterType.DUTY) < 1) {
+            discard();
+            return false;
+        }
+        return super.apply(game, source);
     }
 }
 
 class ImmortalObligationRestrictionEffect extends RestrictionEffect {
 
-    private final MageObjectReference duty;
-
-    ImmortalObligationRestrictionEffect(MageObjectReference duty) {
+    ImmortalObligationRestrictionEffect() {
         super(Duration.Custom);
-        this.duty = duty;
-        staticText = "it can't attack you or a permanent you control and can't block creatures you control";
+        staticText = "can't attack you or a permanent you control, and can't block creatures you control";
     }
 
     private ImmortalObligationRestrictionEffect(final ImmortalObligationRestrictionEffect effect) {
         super(effect);
-        this.duty = effect.duty;
     }
 
     @Override
@@ -141,19 +133,14 @@ class ImmortalObligationRestrictionEffect extends RestrictionEffect {
         return new ImmortalObligationRestrictionEffect(this);
     }
 
-    static boolean dutyEnded(MageObjectReference duty, Game game) {
-        Permanent permanent = duty.getPermanent(game);
-        return permanent == null || permanent.getCounters(game).getCount(CounterType.DUTY) == 0;
-    }
-
-    @Override
-    public boolean isInactive(Ability source, Game game) {
-        return dutyEnded(duty, game);
-    }
-
     @Override
     public boolean applies(Permanent permanent, Ability source, Game game) {
-        return duty.refersTo(permanent, game);
+        Permanent p = game.getPermanent(getTargetPointer().getFirst(game, source));
+        if (p == null || p.getCounters(game).getCount(CounterType.DUTY) < 1) {
+            discard();
+            return false;
+        }
+        return permanent.getId().equals(p.getId());
     }
 
     @Override
@@ -161,15 +148,18 @@ class ImmortalObligationRestrictionEffect extends RestrictionEffect {
         if (defenderId == null) {
             return true;
         }
-        if (defenderId.equals(source.getControllerId())) {
+        if (source.isControlledBy(defenderId)) {
             return false;
         }
-        Permanent defendingPermanent = game.getPermanent(defenderId);
-        return defendingPermanent == null || !defendingPermanent.isControlledBy(source.getControllerId());
+        Permanent permanent = game.getPermanent(defenderId);
+        return permanent == null || !permanent.isControlledBy(source.getControllerId());
     }
 
     @Override
     public boolean canBlock(Permanent attacker, Permanent blocker, Ability source, Game game, boolean canUseChooseDialogs) {
+        if (attacker == null) {
+            return true;
+        }
         return !attacker.isControlledBy(source.getControllerId());
     }
 }

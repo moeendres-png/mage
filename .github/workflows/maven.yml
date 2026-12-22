@@ -47,7 +47,7 @@ jobs:
         # build the exact head SHA rather than GitHub's synthetic merge ref.
         ref: ${{ github.event.pull_request.head.sha || github.sha }}
     - name: Setup JDK ${{ matrix.java }}
-      uses: actions/setup-java@v5
+      uses: actions/setup-java@v6
       with:
         java-version: ${{ matrix.java }}
         distribution: ${{ matrix.distribution }}

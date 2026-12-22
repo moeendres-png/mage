@@ -1,7 +1,7 @@
 package mage.cards.i;
 
 import mage.MageInt;
-import mage.abilities.common.ConnivesCreatureYouControlTriggeredAbility;
+import mage.abilities.common.CreatureConnivesTriggeredAbility;
 import mage.abilities.effects.common.counter.AddCountersAllEffect;
 import mage.abilities.keyword.FlyingAbility;
 import mage.cards.CardImpl;
@@ -15,7 +15,7 @@ import mage.filter.common.FilterControlledPermanent;
 import java.util.UUID;
 
 /**
- * @author commander-lab
+ * @author JayDi85
  */
 public final class IronMongerSadisticTycoon extends CardImpl {
 
@@ -25,8 +25,7 @@ public final class IronMongerSadisticTycoon extends CardImpl {
         super(ownerId, setInfo, new CardType[]{CardType.ARTIFACT, CardType.CREATURE}, "{2}{B}");
 
         this.supertype.add(SuperType.LEGENDARY);
-        this.subtype.add(SubType.HUMAN);
-        this.subtype.add(SubType.VILLAIN);
+        this.subtype.add(SubType.HUMAN, SubType.VILLAIN);
         this.power = new MageInt(2);
         this.toughness = new MageInt(2);
 
@@ -34,9 +33,7 @@ public final class IronMongerSadisticTycoon extends CardImpl {
         this.addAbility(FlyingAbility.getInstance());
 
         // Whenever a creature you control connives, put a +1/+1 counter on each Villain you control.
-        this.addAbility(new ConnivesCreatureYouControlTriggeredAbility(
-                new AddCountersAllEffect(CounterType.P1P1.createInstance(), filter), false, false
-        ));
+        this.addAbility(new CreatureConnivesTriggeredAbility(new AddCountersAllEffect(CounterType.P1P1.createInstance(), filter)));
     }
 
     private IronMongerSadisticTycoon(final IronMongerSadisticTycoon card) {

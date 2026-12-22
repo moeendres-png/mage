@@ -139,7 +139,7 @@ class DragonManReformedRobotGraveyardEffect extends AsThoughEffectImpl {
         }
         Costs<Cost> costs = new CostsImpl<>();
         costs.add(new DiscardCardCost());
-        controller.setCastSourceIdWithAlternateMana(objectId, sourceObject.getManaCost().copy(), costs,
+        controller.setCastSourceIdWithAlternateCosts(objectId, sourceObject.getManaCost().copy(), costs,
                 MageIdentifier.DragonManReformedRobotAlternateCast);
         return true;
     }
