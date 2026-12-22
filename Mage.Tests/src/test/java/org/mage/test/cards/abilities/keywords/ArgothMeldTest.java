@@ -40,13 +40,15 @@ public class ArgothMeldTest {
     }
 
     @Test
-    public void useOnlyAnUnambiguousResultInTheSameSet() {
+    public void theResultComesFromTheSameSetAndMatchesTheFrontsNumber() {
         Card sir = printing("SIR", "271").getMeldsToCard();
         assertNotNull(sir);
         assertEquals("SIR", sir.getExpansionSetCode());
         assertEquals("161b", sir.getCardNumber());
-        assertNull(printing("SLD", "1336").getMeldsToCard());
-        assertNull(printing("FIN", "99").getMeldsToCard());
+        // several printings of the result in one set: the front's own number decides
+        assertEquals("1336b", printing("SLD", "1336").getMeldsToCard().getCardNumber());
+        assertEquals("1388b", printing("SLD", "1388").getMeldsToCard().getCardNumber());
+        assertEquals("99b", printing("FIN", "99").getMeldsToCard().getCardNumber());
     }
 
     private Card printing(String code, String number) {
