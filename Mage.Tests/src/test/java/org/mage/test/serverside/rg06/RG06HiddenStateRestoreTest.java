@@ -52,7 +52,6 @@ public class RG06HiddenStateRestoreTest extends CardTestPlayerBase {
                 case DREW_CARD:
                 case SHUFFLE_LIBRARY:
                 case LIBRARY_SHUFFLED:
-                case MIRACLE_CARD_REVEALED:
                 case ZONE_CHANGE:
                     count++;
                     break;
