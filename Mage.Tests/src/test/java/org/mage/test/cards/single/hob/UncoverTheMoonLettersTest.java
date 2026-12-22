@@ -39,7 +39,7 @@ public class UncoverTheMoonLettersTest extends CardTestPlayerBase {
     @Test
     public void testDeclineAndCreatureSpell() {
         addCard(Zone.BATTLEFIELD, playerA, moonLetters);
-        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 1);
+        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 2); // one may pay for the Bears
         addCard(Zone.BATTLEFIELD, playerA, "Forest", 2);
         addCard(Zone.HAND, playerA, "Lightning Bolt");
         addCard(Zone.HAND, playerA, "Grizzly Bears");
