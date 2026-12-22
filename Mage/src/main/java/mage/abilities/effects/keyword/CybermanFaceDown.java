@@ -61,15 +61,13 @@ public final class CybermanFaceDown {
      * Turns a face-up permanent face down. It becomes a 2/2 Cyberman artifact creature.
      */
     public static boolean turnFaceDown(Game game, Ability source, Permanent permanent) {
-        if (permanent == null || permanent.isFaceDown(game)) {
-            return false;
-        }
-        if (!permanent.turnFaceDown(source, game, source.getControllerId())) {
+        if (!BecomesFaceDownCreatureEffect.canBeTurnedFaceDown(permanent, game)) {
             return false;
         }
         MageObjectReference reference = new MageObjectReference(permanent.getId(), permanent.getZoneChangeCounter(game), game);
+        // the face-down effect turns the permanent face down when it starts
         addEffects(game, source, reference);
-        return true;
+        return permanent.isFaceDown(game);
     }
 
     private static void addEffects(Game game, Ability source, MageObjectReference reference) {

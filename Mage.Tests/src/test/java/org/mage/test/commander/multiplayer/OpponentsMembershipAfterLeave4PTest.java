@@ -14,8 +14,8 @@ import org.mage.test.serverside.base.impl.CardTestPlayerAPIImpl;
 import java.io.FileNotFoundException;
 
 /**
- * F-23 API contract: current gameplay membership is explicit via getOpponentsInGame.
- * The legacy/default opponent query remains the turn-start range snapshot because trigger/history
+ * F-23 API contract: getOpponentsInGame and (since the 1.4.63 merge) the default query return only opponents
+ * still in the game. getOpponents(id, false) keeps the turn-start range snapshot, because trigger/history
  * semantics can intentionally need a player who left during the turn.
  */
 public class OpponentsMembershipAfterLeave4PTest extends CardTestPlayerAPIImpl {
@@ -32,15 +32,15 @@ public class OpponentsMembershipAfterLeave4PTest extends CardTestPlayerAPIImpl {
     }
 
     @Test
-    public void explicitInGameOpponentQueryExcludesDepartedPlayerWhileSnapshotRetainsIt() {
+    public void defaultOpponentQueryExcludesDepartedPlayerWhileSnapshotRetainsIt() {
         concede(1, PhaseStep.UPKEEP, playerC);
         runCode("opponent membership after leave", 1, PhaseStep.PRECOMBAT_MAIN, playerA, (info, player, game) -> {
             Assert.assertFalse("explicit in-game opponent primitive excludes a player who left",
                     game.getOpponentsInGame(playerA.getId()).contains(playerC.getId()));
-            Assert.assertTrue("default query retains the turn-start snapshot",
-                    game.getOpponents(playerA.getId()).contains(playerC.getId()));
-            Assert.assertEquals("default query remains the explicit snapshot overload",
-                    game.getOpponents(playerA.getId(), false), game.getOpponents(playerA.getId()));
+            Assert.assertTrue("explicit snapshot query retains the departed player",
+                    game.getOpponents(playerA.getId(), false).contains(playerC.getId()));
+            Assert.assertEquals("default query is the in-game query",
+                    game.getOpponentsInGame(playerA.getId()), game.getOpponents(playerA.getId()));
             Assert.assertTrue(game.getOpponentsInGame(playerA.getId()).contains(playerB.getId()));
             Assert.assertTrue(game.getOpponentsInGame(playerA.getId()).contains(playerD.getId()));
         });

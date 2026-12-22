@@ -5,7 +5,6 @@ import mage.constants.Zone;
 import mage.counters.CounterType;
 import org.junit.Assert;
 import org.junit.Test;
-import org.mage.test.player.TestPlayer;
 import org.mage.test.serverside.base.CardTestPlayerBase;
 
 /**
@@ -60,6 +59,7 @@ public class HeartShapedHerbForkTest extends CardTestPlayerBase {
         addCard(Zone.BATTLEFIELD, playerA, "Forest", 2);
 
         activateAbility(1, PhaseStep.PRECOMBAT_MAIN, playerA, "{2}, {T}, Sacrifice {this}");
+        setChoice(playerA, true); // sacrifice a creature?
         setChoice(playerA, "Grizzly Bears");
 
         setStopAt(1, PhaseStep.BEGIN_COMBAT);
@@ -80,7 +80,7 @@ public class HeartShapedHerbForkTest extends CardTestPlayerBase {
         addCard(Zone.BATTLEFIELD, playerA, "Forest", 2);
 
         activateAbility(1, PhaseStep.PRECOMBAT_MAIN, playerA, "{2}, {T}, Sacrifice {this}");
-        setChoice(playerA, TestPlayer.CHOICE_SKIP); // decline the "may sacrifice"
+        setChoice(playerA, false); // decline the "may sacrifice"
 
         setStopAt(1, PhaseStep.BEGIN_COMBAT);
         execute();

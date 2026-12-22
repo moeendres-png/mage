@@ -201,7 +201,7 @@ public interface Game extends MageItem, Serializable, Copyable<Game> {
     PlayerList getPlayerList();
 
     /**
-     * Returns the turn-start opponent/range snapshot for the given playerId.
+     * Returns opponents currently in the game and in range for the given playerId.
      * <p>
      * Leaved players are excluded. For stats about players actions (e.g. watchers for this turn) and opponent's turn
      * checks use excludeLeavedPlayers = false
@@ -211,8 +211,8 @@ public interface Game extends MageItem, Serializable, Copyable<Game> {
     }
 
     /**
-     * Returns opponents currently in the game and in range for the given playerId.
-     * This explicit semantic primitive is also used as the successor runtime fingerprint.
+     * Same as getOpponents(playerId), with the "still in the game" part in its name.
+     * Lab bridges use this method as a runtime fingerprint of the fork.
      */
     default Set<UUID> getOpponentsInGame(UUID playerId) {
         return getOpponents(playerId, true);

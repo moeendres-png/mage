@@ -95,9 +95,9 @@ public class RandomTest {
         List<Card> cards = Arrays.asList(islandWithHash(ownerId, 1), islandWithHash(ownerId, 0));
         game.loadCards(new LinkedHashSet<>(cards), ownerId);
 
-        RandomUtil.setSeed(123);
-        int index = RandomUtil.nextInt(cards.size());
-        RandomUtil.setSeed(123);
+        game.setRulesSeed(123); // the pick comes from the game's own rules RNG
+        int index = game.getRulesRandom().nextInt(cards.size());
+        game.setRulesSeed(123);
         Assert.assertSame(cards.get(index), new CardsImpl(cards).getRandom(game));
     }
 

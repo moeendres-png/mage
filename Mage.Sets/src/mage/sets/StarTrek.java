@@ -1,12 +1,8 @@
 package mage.sets;
 
-import mage.cards.Card;
 import mage.cards.ExpansionSet;
 import mage.constants.Rarity;
 import mage.constants.SetType;
-import mage.util.RandomUtil;
-
-import java.util.List;
 
 /**
  * @author muz
@@ -24,9 +20,7 @@ public final class StarTrek extends ExpansionSet {
         this.blockName = "Star Trek"; // for sorting in GUI
         this.hasBasicLands = true;
 
-        // TRK base cards end at 306; the dedicated land sheet also includes 307-326.
-        this.enablePlayBooster(326);
-        this.ratioBoosterSpecialLand = 2; // keep common dual lands out of generic common pools
+        this.enablePlayBooster(306);
 
         cards.add(new SetCardInfo("70,000 Light-Years from Home", 1, Rarity.UNCOMMON, mage.cards.s.SeventyThousandLightYearsFromHome.class));
         cards.add(new SetCardInfo("A Good Day to Die", 111, Rarity.COMMON, mage.cards.a.AGoodDayToDie.class, NON_FULL_USE_VARIOUS));
@@ -511,10 +505,5 @@ public final class StarTrek extends ExpansionSet {
         cards.add(new SetCardInfo("Xindi Surveyors", 225, Rarity.COMMON, mage.cards.x.XindiSurveyors.class));
         cards.add(new SetCardInfo("Year of Hell", 257, Rarity.RARE, mage.cards.y.YearOfHell.class));
         cards.add(new SetCardInfo("Zero, Incorporeal Sensate", 258, Rarity.UNCOMMON, mage.cards.z.ZeroIncorporealSensate.class));
-    }
-
-    @Override
-    public List<Card> createBooster() {
-        return StarTrekPlayBooster.create(getSetCardInfo(), Stardates.getInstance().getSetCardInfo(), RandomUtil.getRandom());
     }
 }

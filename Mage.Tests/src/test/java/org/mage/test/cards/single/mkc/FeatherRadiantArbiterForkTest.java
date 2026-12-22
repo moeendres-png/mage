@@ -31,7 +31,7 @@ public class FeatherRadiantArbiterForkTest extends CardTestPlayerBase {
         addCard(Zone.HAND, playerA, growth);
 
         castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, growth, feather);
-        setChoice(playerA, bears + "^" + lions);
+        addTarget(playerA, bears + "^" + lions);
         setChoice(playerA, TestPlayer.CHOICE_SKIP); // any order of the copies on the stack
         setStrictChooseMode(true);
         setStopAt(1, PhaseStep.BEGIN_COMBAT);
@@ -53,8 +53,8 @@ public class FeatherRadiantArbiterForkTest extends CardTestPlayerBase {
         addCard(Zone.HAND, playerA, growth);
 
         castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, growth, feather);
-        setChoice(playerA, bears);
-        setChoice(playerA, TestPlayer.CHOICE_SKIP); // done choosing
+        addTarget(playerA, bears);
+        addTarget(playerA, TestPlayer.TARGET_SKIP); // done choosing
         setStrictChooseMode(true);
         setStopAt(1, PhaseStep.BEGIN_COMBAT);
         execute();
@@ -75,7 +75,7 @@ public class FeatherRadiantArbiterForkTest extends CardTestPlayerBase {
         addCard(Zone.HAND, playerA, growth);
 
         castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, growth, feather);
-        setChoice(playerA, bears + "^" + lions);
+        addTarget(playerA, bears + "^" + lions);
         setStrictChooseMode(true);
         setStopAt(1, PhaseStep.BEGIN_COMBAT);
         execute();

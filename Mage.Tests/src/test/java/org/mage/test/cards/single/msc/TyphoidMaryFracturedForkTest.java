@@ -20,7 +20,7 @@ public class TyphoidMaryFracturedForkTest extends CardTestPlayerBase {
 
         castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Faithless Looting");
         attack(1, playerA, "Typhoid Mary, Fractured", playerB);
-        setChoice(playerA, "Bloody Mary — Each opponent loses 2 life and you gain 2 life.");
+        setModeChoice(playerA, "3"); // Bloody Mary
 
         setStopAt(1, PhaseStep.END_TURN);
         execute();

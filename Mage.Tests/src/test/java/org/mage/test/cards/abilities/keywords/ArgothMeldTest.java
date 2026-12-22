@@ -32,7 +32,7 @@ public class ArgothMeldTest {
     @Test
     public void hanweirStillResolvesToItsOwnTownship() {
         Card battlements = printing("EMN", "204");
-        Card garrison = printing("EMN", "130a");
+        Card garrison = printing("EMN", "130");
         assertTrue(battlements.meldsWith(garrison));
         assertFalse(battlements.meldsWith(printing("BRO", "256")));
         assertEquals("Hanweir, the Writhing Township", battlements.getMeldsToCard().getName());

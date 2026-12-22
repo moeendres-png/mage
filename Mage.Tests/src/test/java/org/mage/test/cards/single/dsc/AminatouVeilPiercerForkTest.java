@@ -30,7 +30,8 @@ public class AminatouVeilPiercerForkTest extends CardTestPlayerBase {
         addTarget(playerA, TestPlayer.TARGET_SKIP);
         setChoice(playerA, "Island");
         // turn 3 draw: Glorious Anthem is the first card drawn
-        setChoice(playerA, true); // reveal it and cast it for its miracle cost
+        setChoice(playerA, true); // reveal it as it is drawn
+        setChoice(playerA, true); // cast it for its miracle cost
         skipInitShuffling();
         setStrictChooseMode(true);
         setStopAt(3, PhaseStep.PRECOMBAT_MAIN);

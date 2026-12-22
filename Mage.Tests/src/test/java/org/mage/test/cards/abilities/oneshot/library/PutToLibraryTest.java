@@ -9,7 +9,6 @@ import mage.cards.Card;
 import mage.cards.CardsImpl;
 import mage.constants.PhaseStep;
 import mage.constants.Zone;
-import mage.util.RandomUtil;
 import org.junit.Assert;
 import org.junit.Test;
 import org.mage.test.serverside.base.CardTestPlayerBase;
@@ -32,17 +31,17 @@ public class PutToLibraryTest extends CardTestPlayerBase {
         Collections.shuffle(expected, reference);
         int nextValue = reference.nextInt();
 
-        RandomUtil.setSeed(123);
+        currentGame.setRulesSeed(123); // the order comes from the game's own rules RNG
         playerA.putCardsOnBottomOfLibrary(cards, currentGame, null, false);
         List<UUID> library = playerA.getLibrary().getCardList();
         Assert.assertEquals(expected, library.subList(library.size() - cards.size(), library.size()));
-        Assert.assertEquals(nextValue, RandomUtil.nextInt());
+        Assert.assertEquals(nextValue, currentGame.getRulesRandom().nextInt());
 
-        RandomUtil.setSeed(123);
+        currentGame.setRulesSeed(123); // the order comes from the game's own rules RNG
         playerA.putCardsOnTopOfLibrary(cards, currentGame, null, false);
         Collections.reverse(expected);
         Assert.assertEquals(expected, playerA.getLibrary().getCardList().subList(0, cards.size()));
-        Assert.assertEquals(nextValue, RandomUtil.nextInt());
+        Assert.assertEquals(nextValue, currentGame.getRulesRandom().nextInt());
     }
 
     @Test
