@@ -75,7 +75,7 @@ public class UncoverTheMoonLettersTest extends CardTestPlayerBase {
     }
 
     @Test
-    public void testNoDiscardWhenNothingWasDrawn() {
+    public void testCantChooseToDrawWhenPlayerCantDraw() {
         // Each opponent can't draw more than one card each turn.
         addCard(Zone.BATTLEFIELD, playerB, "Narset, Parter of Veils");
         addCard(Zone.BATTLEFIELD, playerA, moonLetters);
@@ -83,9 +83,8 @@ public class UncoverTheMoonLettersTest extends CardTestPlayerBase {
         addCard(Zone.HAND, playerA, "Lightning Bolt");
         addCard(Zone.HAND, playerA, "Swamp", 2);
 
-        // turn 3: the draw step uses up the only draw
+        // turn 3: the draw step uses up the only draw, so there is no choice
         castSpell(3, PhaseStep.PRECOMBAT_MAIN, playerA, "Lightning Bolt", playerB);
-        setChoice(playerA, true); // choose to draw
 
         setStrictChooseMode(true);
         setStopAt(3, PhaseStep.BEGIN_COMBAT);
@@ -93,6 +92,35 @@ public class UncoverTheMoonLettersTest extends CardTestPlayerBase {
 
         assertHandCount(playerA, 2 + 1);
         assertGraveyardCount(playerA, "Swamp", 0);
+        assertLife(playerB, 20 - 3);
+    }
+
+    @Test
+    public void testDiscardsAfterReplacedDraw() {
+        skipInitShuffling();
+        removeAllCardsFromLibrary(playerA);
+        addCard(Zone.LIBRARY, playerA, "Swamp", 10);
+        // If you would draw a card, instead look at the top three cards of your library,
+        // then put one into your hand and the rest into your graveyard.
+        addCard(Zone.BATTLEFIELD, playerA, "Underrealm Lich");
+        addCard(Zone.BATTLEFIELD, playerA, moonLetters);
+        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 1);
+        addCard(Zone.HAND, playerA, "Lightning Bolt");
+        addCard(Zone.HAND, playerA, "Forest", 2);
+
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Lightning Bolt", playerB);
+        setChoice(playerA, true); // choose to draw
+        addTarget(playerA, "Swamp"); // the Lich's pick
+        setChoice(playerA, "Forest^Forest"); // discard
+
+        setStrictChooseMode(true);
+        setStopAt(1, PhaseStep.BEGIN_COMBAT);
+        execute();
+
+        assertHandCount(playerA, "Swamp", 1);
+        assertHandCount(playerA, 1);
+        assertGraveyardCount(playerA, "Forest", 2);
+        assertGraveyardCount(playerA, "Swamp", 2);
         assertLife(playerB, 20 - 3);
     }
 }

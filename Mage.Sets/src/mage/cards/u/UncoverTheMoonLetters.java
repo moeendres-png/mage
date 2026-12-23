@@ -10,6 +10,7 @@ import mage.constants.Outcome;
 import mage.constants.SetTargetPointer;
 import mage.filter.StaticFilters;
 import mage.game.Game;
+import mage.game.events.DrawCardEvent;
 import mage.game.stack.Spell;
 import mage.players.Player;
 import mage.watchers.common.ManaPaidSourceWatcher;
@@ -66,15 +67,21 @@ class UncoverTheMoonLettersEffect extends OneShotEffect {
             return false;
         }
         int amount = ManaPaidSourceWatcher.getTotalPaid(spell.getId(), game);
-        // drawing zero cards is no draw, so there is nothing to choose and nothing to discard for
-        if (amount < 1 || !player.chooseUse(
+        // drawing zero cards is no draw, so there is nothing to choose and nothing to discard for,
+        // and a player who can't draw can't choose to draw
+        // TODO: 121.2b, with one draw left this turn the player can't choose to draw two or more either
+        if (amount < 1 || game.getContinuousEffects().preventedByRuleModification(
+                new DrawCardEvent(player.getId(), source, null), null, game, true
+        )) {
+            return false;
+        }
+        if (!player.chooseUse(
                 outcome, "Draw " + amount + " card" + (amount > 1 ? "s" : "") + ", then discard two cards?", source, game
         )) {
             return false;
         }
-        if (player.drawCards(amount, source, game) < 1) {
-            return false;
-        }
+        // "if you do" asks for the choice, so the discard also follows draws that were replaced or an empty library
+        player.drawCards(amount, source, game);
         player.discard(2, false, false, source, game);
         return true;
     }
