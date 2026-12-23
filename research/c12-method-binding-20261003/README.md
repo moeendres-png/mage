@@ -14,8 +14,8 @@ The third open P1, "Reject malformed counters before aggregating them" (`witness
   - It ran in a local container: the trusted side as root, the existing unprivileged account `nobody` as the candidate account, offline Maven.
   - It did **not** run in GitHub Actions. The hosted run on the PR head is still required.
 - `CTRL-66-mutation-fail-before.json`: with only the fix reverted, CTRL-66 observes **PASS**, so the forged bytecode was credited. With the fix it observes FAIL.
-- CTRL-56 fail-before is the earlier reproduction in `research/c12-independent-review-20261003/within-class-shrink` (Git history, `16dc17ea75`): ten methods cut to one received PASS.
-- `counter-fixture-*` and `counter-fixture.bundle`: the counter-contract positive witness, regenerated through the full pipeline by `regenerate_counter_fixture.py` because the earlier fixture predates method binding. The earlier fixture is in the Git history (`research/c12-independent-review-20261003`, last on `16dc17ea75`).
+- CTRL-56 fail-before is the earlier reproduction in `../c12-independent-review-20261003/within-class-shrink`: ten methods cut to one received PASS.
+- `counter-fixture-*` and `counter-fixture.bundle`: the counter-contract positive witness, regenerated through the full pipeline by `regenerate_counter_fixture.py` because the earlier fixture predates method binding. The earlier fixture remains in `../c12-independent-review-20261003`.
 
 ## Coverage on Mage master `6a2422d7`
 
