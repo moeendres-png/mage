@@ -49,4 +49,15 @@ class ActivatedAbilityManaCondition extends ManaCondition implements Condition {
     public boolean apply(Game game, Ability source, UUID originalId, Cost costsToPay) {
         return apply(game, source);
     }
+
+    @Override
+    public boolean equals(Object obj) {
+        // no state, so every instance is the same restriction
+        return obj != null && getClass() == obj.getClass();
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().getName().hashCode();
+    }
 }

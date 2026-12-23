@@ -670,14 +670,28 @@ public class ManaOptionsTest extends CardTestPlayerBase {
         setChoice(playerA, type2);
     }
 
-    @Test
-    public void testDifferentRestrictionsStayApart() {
-        playPillars("Goblin", "Elf");
+    private void assertPillarsStayApart(String type1, String type2) {
+        playPillars(type1, type2);
         checkPlayableAbility("only one Goblin mana", 1, PhaseStep.POSTCOMBAT_MAIN, playerA, "Cast Goblin Piker", false);
 
         setStrictChooseMode(true);
         setStopAt(1, PhaseStep.END_TURN);
         execute();
+
+        // first pillar, second pillar, both with both restrictions
+        ManaOptions manaOptions = playerA.getAvailableManaTest(currentGame);
+        Assert.assertEquals("mana variations don't fit: " + manaOptions, 3, manaOptions.size());
+    }
+
+    // both orders, because an option takes over the restriction of the newest source first
+    @Test
+    public void testDifferentRestrictionsStayApart1() {
+        assertPillarsStayApart("Goblin", "Elf");
+    }
+
+    @Test
+    public void testDifferentRestrictionsStayApart2() {
+        assertPillarsStayApart("Elf", "Goblin");
     }
 
     @Test

@@ -70,6 +70,10 @@ public class ConditionalMana extends Mana implements Serializable, Emptiable {
         this.scope = scope;
     }
 
+    public Filter.ComparisonScope getComparisonScope() {
+        return scope;
+    }
+
     public List<Condition> getConditions() {
         return conditions;
     }

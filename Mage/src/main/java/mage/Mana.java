@@ -1361,7 +1361,8 @@ public class Mana implements Comparable<Mana>, Serializable, Copyable<Mana> {
         if (mana1IsConditional) {
             List<Condition> conditions1 = ((ConditionalMana) mana1).getConditions();
             List<Condition> conditions2 = ((ConditionalMana) mana2).getConditions();
-            if (!Objects.equals(conditions1, conditions2)) {
+            if (((ConditionalMana) mana1).getComparisonScope() != ((ConditionalMana) mana2).getComparisonScope()
+                    || !Objects.equals(conditions1, conditions2)) {
                 return null;
             }
         }
