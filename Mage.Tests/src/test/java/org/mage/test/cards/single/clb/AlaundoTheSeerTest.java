@@ -74,4 +74,52 @@ public class AlaundoTheSeerTest extends CardTestPlayerBase {
         assertGraveyardCount(playerA, "Rift Bolt", 1);
         assertLife(playerB, 20 - 3);
     }
+
+    @Test
+    public void testTransformingCardIsCastWithHaste() {
+        prepare();
+        addCard(Zone.HAND, playerA, "Delver of Secrets"); // mana value 1
+        addCard(Zone.HAND, playerA, "Swamp");
+
+        activateAbility(1, PhaseStep.PRECOMBAT_MAIN, playerA, "{T}: Draw a card");
+        setChoice(playerA, "Delver of Secrets");
+        checkExileCount("exiled", 1, PhaseStep.BEGIN_COMBAT, playerA, "Delver of Secrets", 1);
+
+        activateAbility(3, PhaseStep.PRECOMBAT_MAIN, playerA, "{T}: Draw a card");
+        setChoice(playerA, "Swamp");
+        setChoice(playerA, true); // cast it
+        attack(3, playerA, "Delver of Secrets");
+
+        setStrictChooseMode(true);
+        setStopAt(3, PhaseStep.POSTCOMBAT_MAIN);
+        execute();
+
+        assertPermanentCount(playerA, "Delver of Secrets", 1);
+        assertExileCount(playerA, "Delver of Secrets", 0);
+        assertLife(playerB, 20 - 1);
+    }
+
+    @Test
+    public void testModalDoubleFacedCardIsCastWithHaste() {
+        prepare();
+        addCard(Zone.HAND, playerA, "Kazandu Mammoth"); // mana value 3, back face is a land
+        addCard(Zone.HAND, playerA, "Swamp", 3);
+
+        activateAbility(1, PhaseStep.PRECOMBAT_MAIN, playerA, "{T}: Draw a card");
+        setChoice(playerA, "Kazandu Mammoth");
+        for (int turn = 3; turn <= 7; turn += 2) {
+            checkExileCount("counters left " + turn, turn, PhaseStep.UPKEEP, playerA, "Kazandu Mammoth", 1);
+            activateAbility(turn, PhaseStep.PRECOMBAT_MAIN, playerA, "{T}: Draw a card");
+            setChoice(playerA, "Swamp");
+        }
+        setChoice(playerA, true); // cast it
+        attack(7, playerA, "Kazandu Mammoth");
+
+        setStrictChooseMode(true);
+        setStopAt(7, PhaseStep.POSTCOMBAT_MAIN);
+        execute();
+
+        assertPermanentCount(playerA, "Kazandu Mammoth", 1);
+        assertLife(playerB, 20 - 3);
+    }
 }

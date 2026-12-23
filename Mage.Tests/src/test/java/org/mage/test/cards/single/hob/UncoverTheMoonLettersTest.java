@@ -73,4 +73,26 @@ public class UncoverTheMoonLettersTest extends CardTestPlayerBase {
         assertHandCount(playerA, 1);
         assertPermanentCount(playerA, "Mox Ruby", 1);
     }
+
+    @Test
+    public void testNoDiscardWhenNothingWasDrawn() {
+        // Each opponent can't draw more than one card each turn.
+        addCard(Zone.BATTLEFIELD, playerB, "Narset, Parter of Veils");
+        addCard(Zone.BATTLEFIELD, playerA, moonLetters);
+        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 1);
+        addCard(Zone.HAND, playerA, "Lightning Bolt");
+        addCard(Zone.HAND, playerA, "Swamp", 2);
+
+        // turn 3: the draw step uses up the only draw
+        castSpell(3, PhaseStep.PRECOMBAT_MAIN, playerA, "Lightning Bolt", playerB);
+        setChoice(playerA, true); // choose to draw
+
+        setStrictChooseMode(true);
+        setStopAt(3, PhaseStep.BEGIN_COMBAT);
+        execute();
+
+        assertHandCount(playerA, 2 + 1);
+        assertGraveyardCount(playerA, "Swamp", 0);
+        assertLife(playerB, 20 - 3);
+    }
 }

@@ -54,4 +54,26 @@ public class SilverSurferCosmicVoyagerTest extends CardTestPlayerBase {
         assertPermanentCount(playerA, surfer, 1);
         assertPermanentCount(playerA, "Island", 6);
     }
+
+    @Test
+    public void testDoubleFacedLandsReturnTapped() {
+        addCard(Zone.BATTLEFIELD, playerA, "Island", 6);
+        addCard(Zone.BATTLEFIELD, playerA, "Branchloft Pathway"); // modal
+        addCard(Zone.BATTLEFIELD, playerA, "Westvale Abbey"); // transforming
+        addCard(Zone.BATTLEFIELD, playerA, "Delver of Secrets");
+        addCard(Zone.HAND, playerA, surfer);
+
+        setChoice(playerA, false); // Delver: do not reveal
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, surfer);
+        addTarget(playerA, "Branchloft Pathway^Westvale Abbey^Delver of Secrets");
+        addTarget(playerA, TestPlayer.TARGET_SKIP);
+
+        setStrictChooseMode(true);
+        setStopAt(2, PhaseStep.UPKEEP);
+        execute();
+
+        assertTapped("Branchloft Pathway", true);
+        assertTapped("Westvale Abbey", true);
+        assertTapped("Delver of Secrets", false);
+    }
 }

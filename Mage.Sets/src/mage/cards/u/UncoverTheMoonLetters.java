@@ -72,7 +72,9 @@ class UncoverTheMoonLettersEffect extends OneShotEffect {
         )) {
             return false;
         }
-        player.drawCards(amount, source, game);
+        if (player.drawCards(amount, source, game) < 1) {
+            return false;
+        }
         player.discard(2, false, false, source, game);
         return true;
     }

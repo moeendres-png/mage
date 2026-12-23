@@ -120,16 +120,18 @@ class AlaundoTheSeerEffect extends OneShotEffect {
 class AlaundoTheSeerGainAbilityEffect extends ContinuousEffectImpl {
 
     private final MageObjectReference mor;
-    private final Ability ability = new AlaundoTheSeerTriggeredAbility();
+    private final Ability ability;
 
     AlaundoTheSeerGainAbilityEffect(MageObjectReference mor) {
         super(Duration.Custom, Layer.AbilityAddingRemovingEffects_6, SubLayer.NA, Outcome.AddAbility);
         this.mor = mor;
+        this.ability = new AlaundoTheSeerTriggeredAbility();
     }
 
     private AlaundoTheSeerGainAbilityEffect(final AlaundoTheSeerGainAbilityEffect effect) {
         super(effect);
         this.mor = effect.mor;
+        this.ability = effect.ability.copy();
     }
 
     @Override
@@ -171,11 +173,14 @@ class AlaundoTheSeerTriggeredAbility extends TriggeredAbilityImpl {
 
     @Override
     public boolean checkTrigger(GameEvent event, Game game) {
-        if (!event.getTargetId().equals(getSourceId()) || !CounterType.TIME.getName().equals(event.getData())) {
+        if (!CounterType.TIME.getName().equals(event.getData())) {
             return false;
         }
+        // counters of a double-faced card are kept and reported by its left half
         Card card = game.getCard(getSourceId());
-        return card != null && card.getCounters(game).getCount(CounterType.TIME) == 0;
+        return card != null
+                && card.getMainCard().getId().equals(CardUtil.getMainCardId(game, event.getTargetId()))
+                && card.getCounters(game).getCount(CounterType.TIME) == 0;
     }
 
     @Override
@@ -231,10 +236,19 @@ class AlaundoTheSeerTracker implements CardUtil.SpellCastTracker {
 
     @Override
     public void addCard(Card card, Ability source, Game game) {
-        Spell spell = game.getSpell(card.getId());
+        // a double-faced card is cast as one of its faces, so the spell is found by its main card
+        Spell spell = game.getStack()
+                .stream()
+                .filter(Spell.class::isInstance)
+                .map(Spell.class::cast)
+                .filter(stackSpell -> !stackSpell.isCopy())
+                .filter(stackSpell -> stackSpell.getMainCard().getId().equals(card.getMainCard().getId()))
+                .findFirst()
+                .orElse(null);
         if (spell != null && spell.isCreature(game)) {
             ContinuousEffect effect = new AlaundoTheSeerHasteEffect();
-            effect.setTargetPointer(new FixedTarget(card.getId(), card.getZoneChangeCounter(game) + 1));
+            // the spell knows which face was cast, and the permanent takes the id of that face
+            effect.setTargetPointer(new FixedTarget(spell.getSourceId(), spell.getZoneChangeCounter(game) + 1));
             game.addEffect(effect, source);
         }
     }

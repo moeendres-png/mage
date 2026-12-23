@@ -165,11 +165,12 @@ class SilverSurferCosmicVoyagerTappedEffect extends ReplacementEffectImpl {
 
     @Override
     public boolean applies(GameEvent event, Ability source, Game game) {
-        // the fixed targets are bound to the exiled objects, so a later entry of the same card does not match
+        // the fixed targets are bound to the exiled objects, so a later entry of the same card does not match;
+        // they hold the main card of a double-faced card, which enters with the id of a half
         Permanent permanent = ((EntersTheBattlefieldEvent) event).getTarget();
         return permanent != null
                 && permanent.isLand(game)
-                && getTargetPointer().getTargets(game, source).contains(event.getTargetId());
+                && getTargetPointer().getTargets(game, source).contains(CardUtil.getMainCardId(game, event.getTargetId()));
     }
 
     @Override
