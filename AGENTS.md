@@ -20,7 +20,8 @@ of history.
 - **Correct rules before speed.** Behaviour follows the current Comprehensive Rules, Oracle text and
   rulings. An optimization never skips a rule, a trigger, a replacement effect or a state-based
   action.
-- **Seeded randomness.** Rules randomness comes only from the game's own seeded source. A new
+- **Seeded randomness.** On the pin line, rules randomness comes only from `game.getRulesRandom()`
+  (`master` does not have it yet). A new
   `Math.random()`, `new Random()` or `Collections.shuffle(list)` in rules code breaks replays.
 - **Stable order.** Anything a player or a log can see must not depend on `HashMap` or `HashSet`
   order. Use `LinkedHashMap`, `LinkedHashSet` or an explicit sort.
@@ -36,7 +37,7 @@ of history.
 ```bash
 mvn -B -ntp -DskipTests install -T 3                              # all modules
 mvn -B -ntp -pl Mage.Tests test -Dtest=NameOfTest                 # one test class, after an install
-VERIFY_CHECK_SET_CODES=CMM make test-verify-cards                 # card data of one set
+VERIFY_CHECK_SET_CODES=CMM make test-verify-cards                 # card data of one set, after an install
 ```
 
 - A rules fix comes with a test in `Mage.Tests` that fails without it. Compiling is not a test, and
