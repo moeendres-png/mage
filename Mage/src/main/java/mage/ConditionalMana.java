@@ -184,7 +184,11 @@ public class ConditionalMana extends Mana implements Serializable, Emptiable {
     public void add(Mana mana) {
         if (mana instanceof ConditionalMana) {
             for (Condition condition : ((ConditionalMana) mana).getConditions()) {
-                addCondition(condition);
+                // the same restriction from another source changes nothing, but would make every
+                // number of used sources look like a different mana option
+                if (!conditions.contains(condition)) {
+                    addCondition(condition);
+                }
             }
         }
         super.add(mana);

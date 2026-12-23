@@ -4,6 +4,7 @@ import mage.abilities.mana.ManaOptions;
 import mage.constants.PhaseStep;
 import mage.constants.Zone;
 import mage.counters.CounterType;
+import mage.game.permanent.token.PowerstoneToken;
 import org.junit.Assert;
 import org.junit.Ignore;
 import org.junit.Test;
@@ -625,5 +626,86 @@ public class ManaOptionsTest extends CardTestPlayerBase {
         execute();
 
         ManaOptions manaOptions = playerA.getAvailableManaTest(currentGame);
+    }
+
+    // Powerstone: {T}: Add {C}. This mana can't be spent to cast a nonartifact spell.
+    // Each source with the same restriction must add options, not double them.
+    @Test
+    public void testManySourcesWithSameRestriction() {
+        int powerstones = 14;
+        addCard(Zone.BATTLEFIELD, playerA, "Forest", 2);
+        runCode("powerstones", 1, PhaseStep.UPKEEP, playerA, (info, player, game) -> {
+            for (int i = 0; i < powerstones; i++) {
+                new PowerstoneToken().putOntoBattlefield(1, game, null, player.getId());
+            }
+        });
+
+        setStopAt(1, PhaseStep.PRECOMBAT_MAIN);
+        execute();
+
+        assertPermanentCount(playerA, "Powerstone Token", powerstones);
+        ManaOptions manaOptions = playerA.getAvailableManaTest(currentGame);
+
+        // all of it with the restriction, or the forests alone without it
+        Assert.assertEquals("mana variations don't fit: " + manaOptions, 2, manaOptions.size());
+        assertManaOptions("{G}{G}", manaOptions);
+        StringBuilder all = new StringBuilder();
+        for (int i = 0; i < powerstones; i++) {
+            all.append("{C}");
+        }
+        assertManaOptions(all + "{G}{G}[{PowerstoneTokenManaCondition}]", manaOptions);
+    }
+
+    // Pillar of Origins
+    // {T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type.
+    private void playPillars(String type1, String type2) {
+        addCard(Zone.BATTLEFIELD, playerA, "Wastes", 4);
+        addCard(Zone.HAND, playerA, "Pillar of Origins", 2); // {2}
+        addCard(Zone.HAND, playerA, "Goblin Piker", 1); // {1}{R}
+
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Pillar of Origins");
+        setChoice(playerA, type1);
+        waitStackResolved(1, PhaseStep.PRECOMBAT_MAIN);
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Pillar of Origins");
+        setChoice(playerA, type2);
+    }
+
+    @Test
+    public void testDifferentRestrictionsStayApart() {
+        playPillars("Goblin", "Elf");
+        checkPlayableAbility("only one Goblin mana", 1, PhaseStep.POSTCOMBAT_MAIN, playerA, "Cast Goblin Piker", false);
+
+        setStrictChooseMode(true);
+        setStopAt(1, PhaseStep.END_TURN);
+        execute();
+    }
+
+    @Test
+    public void testSameChosenTypeAddsUp() {
+        playPillars("Goblin", "Goblin");
+        checkPlayableAbility("two Goblin mana", 1, PhaseStep.POSTCOMBAT_MAIN, playerA, "Cast Goblin Piker", true);
+
+        setStrictChooseMode(true);
+        setStopAt(1, PhaseStep.END_TURN);
+        execute();
+    }
+
+    @Test
+    public void testSameRestrictionStillLimitsSpells() {
+        addCard(Zone.HAND, playerA, "Ornithopter of Paradise", 1); // artifact, {2}
+        addCard(Zone.HAND, playerA, "Grizzly Bears", 1); // {1}{G}
+        addCard(Zone.BATTLEFIELD, playerA, "Forest", 1);
+        runCode("powerstones", 1, PhaseStep.UPKEEP, playerA, (info, player, game) -> {
+            for (int i = 0; i < 3; i++) {
+                new PowerstoneToken().putOntoBattlefield(1, game, null, player.getId());
+            }
+        });
+
+        checkPlayableAbility("artifact", 1, PhaseStep.PRECOMBAT_MAIN, playerA, "Cast Ornithopter of Paradise", true);
+        checkPlayableAbility("nonartifact", 1, PhaseStep.PRECOMBAT_MAIN, playerA, "Cast Grizzly Bears", false);
+
+        setStrictChooseMode(true);
+        setStopAt(1, PhaseStep.BEGIN_COMBAT);
+        execute();
     }
 }

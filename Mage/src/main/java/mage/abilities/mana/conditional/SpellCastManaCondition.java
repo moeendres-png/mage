@@ -60,4 +60,15 @@ public class SpellCastManaCondition extends ManaCondition implements Condition {
     public boolean apply(Game game, Ability source, UUID originalId, Cost costToPay) {
         return apply(game, source);
     }
+
+    @Override
+    public boolean equals(Object obj) {
+        // filters have no reliable equals, so only a shared filter is the same restriction
+        return obj != null && getClass() == obj.getClass() && filter == ((SpellCastManaCondition) obj).filter;
+    }
+
+    @Override
+    public int hashCode() {
+        return System.identityHashCode(filter);
+    }
 }

@@ -27,4 +27,15 @@ public class CreatureCastManaCondition extends ManaCondition implements Conditio
     public boolean apply(Game game, Ability source, UUID originalId, Cost costToPay) {
         return apply(game, source);
     }
+
+    @Override
+    public boolean equals(Object obj) {
+        // no state here, so every instance is the same restriction; subclasses can have a state (a chosen type)
+        return this == obj || (obj != null && getClass() == CreatureCastManaCondition.class && obj.getClass() == CreatureCastManaCondition.class);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass() == CreatureCastManaCondition.class ? CreatureCastManaCondition.class.getName().hashCode() : System.identityHashCode(this);
+    }
 }

@@ -33,4 +33,15 @@ public class XCostManaCondition extends ManaCondition {
         }
         return result;
     }
+
+    @Override
+    public boolean equals(Object obj) {
+        // no state here, so every instance is the same restriction; subclasses can have a state (a chosen type)
+        return this == obj || (obj != null && getClass() == XCostManaCondition.class && obj.getClass() == XCostManaCondition.class);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass() == XCostManaCondition.class ? XCostManaCondition.class.getName().hashCode() : System.identityHashCode(this);
+    }
 }
