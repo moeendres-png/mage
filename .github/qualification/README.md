@@ -315,6 +315,6 @@ The regenerated baseline still protects all 1997 classes and 6835 enabled method
 changed. The current qualification engine pin is unaffected. Exact-head hosted
 controls and a post-merge live qualification remain mandatory before runtime PASS.
 
-Historical diagnostic evidence remains under `research/c12-log-safety-20261004/`.
+Historical diagnostic evidence is in the Git history (`research/c12-log-safety-20261004/`).
 Candidate diagnostic text is ASCII JSON-escaped and raw JSON artifacts retain the original
 values; that historical evidence is bounded to its own source epoch.

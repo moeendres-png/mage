@@ -17,7 +17,7 @@ spec = importlib.util.spec_from_file_location("qualify", QUAL / "qualify.py")
 qualify = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(qualify)
 # Regenerated through the full pipeline once the corpus became method-bound; the
-# earlier corpus-policy/1 witness stays in research/c12-independent-review-20261003.
+# earlier corpus-policy/1 witness is in the Git history (research/c12-independent-review-20261003).
 FIXTURE = ROOT / "research/c12-method-binding-20261003"
 LOCK = json.loads((FIXTURE / "counter-fixture-SOURCE_LOCK.json").read_text())
 RETAINED_WITNESS = json.loads((FIXTURE / "counter-fixture-TRUSTED_WITNESS.json").read_text())
