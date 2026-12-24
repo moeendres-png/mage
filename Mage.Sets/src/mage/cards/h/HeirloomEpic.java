@@ -69,6 +69,7 @@ public final class HeirloomEpic extends CardImpl {
  * else by being tapped. Known limits, where the ability can be offered and the payment then rolls back:
  * mana from outlets that use up another creature (Phyrexian Altar, Springleaf Drum) counts that creature
  * twice, as with convoke; so does a creature whose mana ability itself costs mana and can be paid.
+ * Restricted mana of a creature with several {T} mana abilities is counted as unrestricted by the engine.
  * One limit the other way: if the cost has colored mana (only through a cost increase) that the mana
  * creatures can't produce, tapping them for it isn't counted.
  */
@@ -146,8 +147,8 @@ class HeirloomEpicAbility extends ActivateAsSorceryActivatedAbility implements A
         List<ActivatedManaAbilityImpl> abilities = creature
                 .getAbilities(game)
                 .getAvailableActivatedManaAbilities(Zone.BATTLEFIELD, playerId, game);
-        // ManaOptions drops the condition if there is a choice between abilities, so that mana is always counted
-        boolean conditionDropped = abilities.size() > 1;
+        // ManaOptions drops the condition if there is a choice between {T} abilities, so that mana is always counted
+        boolean conditionDropped = abilities.stream().filter(ActivatedManaAbilityImpl::hasTapCost).count() > 1;
         return abilities
                 .stream()
                 .filter(ability -> ability.getManaCosts().isEmpty())
