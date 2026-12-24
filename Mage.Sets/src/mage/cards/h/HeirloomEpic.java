@@ -13,6 +13,7 @@ import mage.abilities.costs.mana.GenericManaCost;
 import mage.abilities.costs.mana.ManaCost;
 import mage.abilities.effects.OneShotEffect;
 import mage.abilities.effects.common.DrawCardSourceControllerEffect;
+import mage.abilities.mana.ActivatedManaAbilityImpl;
 import mage.abilities.mana.ManaOptions;
 import mage.cards.CardImpl;
 import mage.cards.CardSetInfo;
@@ -32,6 +33,7 @@ import mage.players.Player;
 import mage.target.common.TargetControlledPermanent;
 import mage.util.ManaUtil;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -117,7 +119,7 @@ class HeirloomEpicAbility extends ActivateAsSorceryActivatedAbility implements A
     @Override
     public ManaOptions getManaOptions(UUID playerId, Ability source, Game game, ManaCost unpaid) {
         ManaOptions options = new ManaOptions();
-        if (isPaymentFor(source)) {
+        if (isPaymentFor(source) && game.getBattlefield().contains(filter, playerId, source, game, 1)) {
             // net mana is asked on a copy, as in the calculation of available mana
             Game simulation = game.createSimulationForPlayableCalc();
             int count = (int) simulation
@@ -138,17 +140,23 @@ class HeirloomEpicAbility extends ActivateAsSorceryActivatedAbility implements A
      * Whether the available mana already has mana from an ability that uses this creature up.
      */
     private static boolean paysWithOwnMana(Permanent creature, UUID playerId, Ability paying, ManaCost unpaid, Game game) {
-        return creature.canUseActivatedAbilities(game)
-                && creature
+        if (!creature.canUseActivatedAbilities(game)) {
+            return false;
+        }
+        List<ActivatedManaAbilityImpl> abilities = creature
                 .getAbilities(game)
-                .getAvailableActivatedManaAbilities(Zone.BATTLEFIELD, playerId, game)
+                .getAvailableActivatedManaAbilities(Zone.BATTLEFIELD, playerId, game);
+        // ManaOptions drops the condition if there is a choice between abilities, so that mana is always counted
+        boolean conditionDropped = abilities.size() > 1;
+        return abilities
                 .stream()
                 .filter(ability -> ability.getManaCosts().isEmpty())
                 .filter(ability -> ability.hasTapCost()
                         || ability.getCosts().stream().anyMatch(SacrificeSourceCost.class::isInstance))
                 .flatMap(ability -> ability.getNetMana(game).stream())
                 .anyMatch(mana -> mana.count() > 0
-                        && (!(mana instanceof ConditionalMana)
+                        && (conditionDropped
+                        || !(mana instanceof ConditionalMana)
                         || ((ConditionalMana) mana).apply(paying, game, creature.getId(), unpaid)));
     }
 

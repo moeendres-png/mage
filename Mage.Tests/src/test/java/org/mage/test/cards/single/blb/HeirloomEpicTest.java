@@ -288,6 +288,16 @@ public class HeirloomEpicTest extends CardTestPlayerBase {
     }
 
     @Test
+    public void testManaCreatureWithTwoRestrictedAbilitiesIsNotCountedTwice() {
+        addCard(Zone.BATTLEFIELD, playerA, epic);
+        // {T}: Add {U} or {1}{U}. Spend this mana only to pay cumulative upkeep costs.
+        addCard(Zone.BATTLEFIELD, playerA, "Adarkar Unicorn");
+        addCard(Zone.BATTLEFIELD, playerA, bears);
+
+        checkOffered(false);
+    }
+
+    @Test
     public void testManaCreatureWithUsableRestrictedManaIsNotCountedTwice() {
         addCard(Zone.BATTLEFIELD, playerA, epic);
         // {T}: Add {C}{C}. Spend this mana only to activate abilities of artifacts.
