@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
  */
 public class DefenderAttackedEvent extends GameEvent {
 
-    private final Set<MageObjectReference> morSet = new HashSet<>();
+    private final Set<MageObjectReference> morSet = new LinkedHashSet<>();
 
     public DefenderAttackedEvent(UUID targetId, UUID playerId) {
         super(EventType.DEFENDER_ATTACKED, targetId, (Ability) null, playerId);

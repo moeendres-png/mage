@@ -1,6 +1,6 @@
 package mage.game.events;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
  */
 public abstract class BatchEvent<T extends GameEvent> extends GameEvent {
 
-    private final Set<T> events = new HashSet<>();
+    private final Set<T> events = new LinkedHashSet<>();
     private final boolean singleTargetId;
     private final boolean singleSourceId;
     private final boolean singlePlayerId;
@@ -79,21 +79,21 @@ public abstract class BatchEvent<T extends GameEvent> extends GameEvent {
         return events.stream()
                 .map(GameEvent::getTargetId)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     public Set<UUID> getSourceIds() {
         return events.stream()
                 .map(GameEvent::getSourceId)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     public Set<UUID> getPlayerIds() {
         return events.stream()
                 .map(GameEvent::getPlayerId)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     @Override
