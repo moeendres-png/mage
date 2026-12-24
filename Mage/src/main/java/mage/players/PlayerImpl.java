@@ -4192,6 +4192,12 @@ public abstract class PlayerImpl implements Player, Serializable {
                 ManaOptions manaSpecial = altAbility.getManaOptions(this.getId(), ability, game, ability.getManaCostsToPay());
                 manaFull.addMana(manaSpecial);
             }
+        } else if (ability instanceof AlternateManaPaymentAbility) {
+            // an activated ability whose own activation cost can be paid in another way (Heirloom Epic)
+            // conditional mana can leave no option without it, it must not hide the other payment
+            manaFull.add(new Mana());
+            manaFull.addMana(((AlternateManaPaymentAbility) ability)
+                    .getManaOptions(this.getId(), ability, game, ability.getManaCostsToPay()));
         }
 
         // replace alternative abilities by real play abilities (e.g. morph/facedown static ability by play land)

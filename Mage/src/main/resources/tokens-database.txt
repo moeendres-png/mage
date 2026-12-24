@@ -3142,6 +3142,9 @@
 |TOK:FRC|Warrior||WarriorToken|
 |TOK:FRC|Zombie Army||ZombieArmyToken|
 
+# MBC
+|TOK:MBC|Lord of the Pit||LordOfThePitToken|
+
 # TRK
 |TOK:TRK|Borg|1|BorgToken|
 |TOK:TRK|Borg|2|BorgToken|

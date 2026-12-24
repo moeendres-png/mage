@@ -233,6 +233,7 @@ public final class StarTrek extends ExpansionSet {
         cards.add(new SetCardInfo("Island", 320, Rarity.LAND, mage.cards.basiclands.Island.class, NON_FULL_USE_VARIOUS));
         cards.add(new SetCardInfo("Island", 561, Rarity.LAND, mage.cards.basiclands.Island.class, NON_FULL_USE_VARIOUS));
         cards.add(new SetCardInfo("Island", 562, Rarity.LAND, mage.cards.basiclands.Island.class, NON_FULL_USE_VARIOUS));
+        cards.add(new SetCardInfo("Jadzia Dax, Living Legacy", 204, Rarity.MYTHIC, mage.cards.j.JadziaDaxLivingLegacy.class));
         cards.add(new SetCardInfo("Jake Sisko, War Correspondent", 205, Rarity.UNCOMMON, mage.cards.j.JakeSiskoWarCorrespondent.class));
         cards.add(new SetCardInfo("Jett Reno, Problem Solver", 67, Rarity.UNCOMMON, mage.cards.j.JettRenoProblemSolver.class));
         cards.add(new SetCardInfo("Khaaaaaaaaaaaannn!", 154, Rarity.UNCOMMON, mage.cards.k.Khaaaaaaaaaaaannn.class));
@@ -307,6 +308,7 @@ public final class StarTrek extends ExpansionSet {
         cards.add(new SetCardInfo("Pah-Wraith", 160, Rarity.RARE, mage.cards.p.PahWraith.class, NON_FULL_USE_VARIOUS));
         cards.add(new SetCardInfo("Pah-Wraith", 465, Rarity.RARE, mage.cards.p.PahWraith.class, NON_FULL_USE_VARIOUS));
         cards.add(new SetCardInfo("Pattern Buffer Preservation", 123, Rarity.COMMON, mage.cards.p.PatternBufferPreservation.class));
+        cards.add(new SetCardInfo("Peace in Our Time", 27, Rarity.RARE, mage.cards.p.PeaceInOurTime.class));
         cards.add(new SetCardInfo("Perils of the Past", 161, Rarity.COMMON, mage.cards.p.PerilsOfThePast.class));
         cards.add(new SetCardInfo("Pet Sehlat", 28, Rarity.COMMON, mage.cards.p.PetSehlat.class));
         cards.add(new SetCardInfo("Phlox, Unorthodox Doctor", 250, Rarity.UNCOMMON, mage.cards.p.PhloxUnorthodoxDoctor.class));
