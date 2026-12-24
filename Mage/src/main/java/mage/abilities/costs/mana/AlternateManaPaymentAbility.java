@@ -8,6 +8,7 @@ import java.util.UUID;
 
 /**
  * Interface for abilities that allow the player to pay mana costs of a spell in alternate ways.
+ * An activated ability can implement it for its own activation cost.
  * For the payment SpecialActions are used.
  * <p>
  * Example of such an alternate payment ability: {@link mage.abilities.keyword.DelveAbility}
