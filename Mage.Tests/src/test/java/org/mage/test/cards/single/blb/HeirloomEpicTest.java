@@ -203,6 +203,119 @@ public class HeirloomEpicTest extends CardTestPlayerBase {
         assertHandCount(playerA, 1);
         assertTapped("Raging Goblin", true);
     }
+
+    // a creature pays one mana: by its own mana ability or by being tapped, never both
+
+    private void checkOffered(boolean expected) {
+        checkPlayableAbility("draw", 1, PhaseStep.PRECOMBAT_MAIN, playerA, draw, expected);
+        setStrictChooseMode(true);
+        setStopAt(1, PhaseStep.BEGIN_COMBAT);
+        execute();
+    }
+
+    @Test
+    public void testManaCreatureIsNotCountedTwice() {
+        addCard(Zone.BATTLEFIELD, playerA, epic);
+        addCard(Zone.BATTLEFIELD, playerA, "Forest", 2);
+        addCard(Zone.BATTLEFIELD, playerA, "Llanowar Elves");
+
+        checkOffered(false);
+    }
+
+    @Test
+    public void testManaCreaturesOnlyAreNotCountedTwice() {
+        addCard(Zone.BATTLEFIELD, playerA, epic);
+        addCard(Zone.BATTLEFIELD, playerA, "Llanowar Elves", 2);
+
+        checkOffered(false);
+    }
+
+    @Test
+    public void testManaCreatureStillCountsOnce() {
+        addCard(Zone.BATTLEFIELD, playerA, epic);
+        addCard(Zone.BATTLEFIELD, playerA, "Forest", 3);
+        addCard(Zone.BATTLEFIELD, playerA, "Llanowar Elves");
+
+        checkOffered(true);
+    }
+
+    @Test
+    public void testSummoningSickManaCreatureCanBeTapped() {
+        addCard(Zone.BATTLEFIELD, playerA, epic);
+        addCard(Zone.BATTLEFIELD, playerA, "Forest", 3);
+        addCard(Zone.BATTLEFIELD, playerA, giant);
+        addCard(Zone.HAND, playerA, "Llanowar Elves");
+
+        activateManaAbility(1, PhaseStep.PRECOMBAT_MAIN, playerA, "{T}: Add {G}");
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Llanowar Elves", true);
+        checkPlayableAbility("two mana, two creatures", 1, PhaseStep.PRECOMBAT_MAIN, playerA, draw, true);
+        activateManaAbility(1, PhaseStep.PRECOMBAT_MAIN, playerA, "{T}: Add {G}", 2);
+        activateAbility(1, PhaseStep.PRECOMBAT_MAIN, playerA, draw);
+        // manual payment for the whole game: first the Elves' {G}, then the floating {G}{G}
+        setChoice(playerA, "Green", 3);
+        payWithCreatures("Llanowar Elves^" + giant);
+
+        setStrictChooseMode(true);
+        setStopAt(1, PhaseStep.BEGIN_COMBAT);
+        execute();
+
+        assertHandCount(playerA, 1);
+        assertTapped("Llanowar Elves", true);
+    }
+
+    @Test
+    public void testManaCreatureProducingNothingCanBeTapped() {
+        addCard(Zone.BATTLEFIELD, playerA, epic);
+        // {T}: Add {G} for each Forest you control.
+        addCard(Zone.BATTLEFIELD, playerA, "Rofellos, Llanowar Emissary");
+        addCard(Zone.BATTLEFIELD, playerA, bears);
+        addCard(Zone.BATTLEFIELD, playerA, giant);
+        addCard(Zone.BATTLEFIELD, playerA, lion);
+
+        checkOffered(true);
+    }
+
+    @Test
+    public void testManaCreatureWithUnusableManaCanBeTapped() {
+        addCard(Zone.BATTLEFIELD, playerA, epic);
+        // {T}: Add one mana of any color. Spend this mana only to cast creature spells.
+        addCard(Zone.BATTLEFIELD, playerA, "Beastcaller Savant");
+        addCard(Zone.BATTLEFIELD, playerA, bears);
+        addCard(Zone.BATTLEFIELD, playerA, giant);
+        addCard(Zone.BATTLEFIELD, playerA, lion);
+
+        checkOffered(true);
+    }
+
+    @Test
+    public void testManaCreatureWithUsableRestrictedManaIsNotCountedTwice() {
+        addCard(Zone.BATTLEFIELD, playerA, epic);
+        // {T}: Add {C}{C}. Spend this mana only to activate abilities of artifacts.
+        addCard(Zone.BATTLEFIELD, playerA, "Soldevi Machinist");
+        addCard(Zone.BATTLEFIELD, playerA, bears);
+
+        checkOffered(false);
+    }
+
+    @Test
+    public void testManaCreatureWithUsableRestrictedMana() {
+        addCard(Zone.BATTLEFIELD, playerA, epic);
+        addCard(Zone.BATTLEFIELD, playerA, "Soldevi Machinist");
+        addCard(Zone.BATTLEFIELD, playerA, bears);
+        addCard(Zone.BATTLEFIELD, playerA, giant);
+
+        checkOffered(true);
+    }
+
+    @Test
+    public void testLandsAndManaCreatureWithUnusableMana() {
+        addCard(Zone.BATTLEFIELD, playerA, epic);
+        addCard(Zone.BATTLEFIELD, playerA, "Forest", 2);
+        addCard(Zone.BATTLEFIELD, playerA, "Beastcaller Savant");
+        addCard(Zone.BATTLEFIELD, playerA, bears);
+
+        checkOffered(true);
+    }
 }
 
 class BlueTaxEffect extends CostModificationEffectImpl {

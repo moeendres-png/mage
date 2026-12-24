@@ -6,6 +6,7 @@ import mage.constants.PhaseStep;
 import mage.constants.Zone;
 import mage.counters.CounterType;
 import mage.deck.Commander;
+import mage.game.permanent.Permanent;
 import org.junit.Assert;
 import org.junit.Test;
 import org.mage.test.player.TestPlayer;
@@ -199,6 +200,98 @@ public class VenserVisionaryTravelerTest extends CardTestPlayerBase {
 
         assertCounterCount(playerA, venser, CounterType.LOYALTY, 5);
         assertPermanentCount(playerA, venser, 1);
+    }
+
+    private void assertFaceDownCounters(int count) {
+        Permanent faceDown = currentGame
+                .getBattlefield()
+                .getAllActivePermanents(playerA.getId())
+                .stream()
+                .filter(permanent -> permanent.isFaceDown(currentGame))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("no face-down permanent"));
+        Assert.assertEquals(count, faceDown.getCounters(currentGame).getCount(CounterType.P1P1));
+    }
+
+    @Test
+    public void testManifestedCreatureGetsCounters() {
+        addCard(Zone.BATTLEFIELD, playerA, venser);
+        addCard(Zone.BATTLEFIELD, playerA, "Plains", 2);
+        addCard(Zone.HAND, playerA, "Soul Summons"); // manifest the top card of your library
+
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Soul Summons");
+
+        setStrictChooseMode(true);
+        setStopAt(1, PhaseStep.BEGIN_COMBAT);
+        execute();
+
+        assertFaceDownCounters(2);
+    }
+
+    @Test
+    public void testMorphCastFromHandGetsNoCounters() {
+        addCard(Zone.BATTLEFIELD, playerA, venser);
+        addCard(Zone.BATTLEFIELD, playerA, "Island", 3);
+        addCard(Zone.HAND, playerA, "Willbender");
+
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Willbender using Morph");
+
+        setStrictChooseMode(true);
+        setStopAt(1, PhaseStep.BEGIN_COMBAT);
+        execute();
+
+        assertFaceDownCounters(0);
+    }
+
+    @Test
+    public void testCopyOfCreatureSpellBecomesTokenWithoutCounters() {
+        addCard(Zone.BATTLEFIELD, playerA, venser);
+        addCard(Zone.BATTLEFIELD, playerA, "Tropical Island", 4);
+        addCard(Zone.HAND, playerA, bears);
+        addCard(Zone.HAND, playerA, "Double Major"); // copy target creature spell you control
+
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, bears);
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Double Major", bears, bears);
+
+        setStrictChooseMode(true);
+        setStopAt(1, PhaseStep.BEGIN_COMBAT);
+        execute();
+
+        assertPermanentCount(playerA, bears, 2);
+        currentGame.getBattlefield().getAllActivePermanents(playerA.getId()).forEach(permanent ->
+                Assert.assertEquals(0, permanent.getCounters(currentGame).getCount(CounterType.P1P1)));
+    }
+
+    @Test
+    public void testAdventurerCastFromHandGetsNoCounters() {
+        addCard(Zone.BATTLEFIELD, playerA, venser);
+        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 3);
+        addCard(Zone.HAND, playerA, "Bonecrusher Giant");
+
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Bonecrusher Giant");
+
+        setStrictChooseMode(true);
+        setStopAt(1, PhaseStep.BEGIN_COMBAT);
+        execute();
+
+        assertCounterCount(playerA, "Bonecrusher Giant", CounterType.P1P1, 0);
+    }
+
+    @Test
+    public void testAdventurerCastFromExileGetsCounters() {
+        addCard(Zone.BATTLEFIELD, playerA, venser);
+        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 5);
+        addCard(Zone.HAND, playerA, "Bonecrusher Giant");
+
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Stomp", playerB);
+        waitStackResolved(1, PhaseStep.PRECOMBAT_MAIN);
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Bonecrusher Giant");
+
+        setStrictChooseMode(true);
+        setStopAt(1, PhaseStep.BEGIN_COMBAT);
+        execute();
+
+        assertCounterCount(playerA, "Bonecrusher Giant", CounterType.P1P1, 2);
     }
 
     @Test

@@ -40,4 +40,19 @@ public class VenserVisionaryTravelerMultiplayerTest extends CardTestCommander4Pl
         assertPermanentCount(playerB, "Grizzly Bears", 1);
         assertPermanentCount(playerA, "Silvercoat Lion", 1);
     }
+
+    @Test
+    public void testCommanderCastFromCommandZoneGetsCounters() {
+        addCard(Zone.COMMAND, playerA, "Isamaru, Hound of Konda");
+        addCard(Zone.BATTLEFIELD, playerA, venser);
+        addCard(Zone.BATTLEFIELD, playerA, "Plains");
+
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Isamaru, Hound of Konda");
+
+        setStrictChooseMode(true);
+        setStopAt(1, PhaseStep.BEGIN_COMBAT);
+        execute();
+
+        assertCounterCount(playerA, "Isamaru, Hound of Konda", CounterType.P1P1, 2);
+    }
 }

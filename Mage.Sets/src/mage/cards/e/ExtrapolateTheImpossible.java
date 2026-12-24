@@ -23,6 +23,9 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
+ * In the Commander game types the sideboard is not reachable: every card in it except a companion
+ * becomes a commander when the game starts. So there the spell normally finds nothing.
+ *
  * @author xmage-fork
  */
 public final class ExtrapolateTheImpossible extends CardImpl {

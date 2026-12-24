@@ -4194,6 +4194,8 @@ public abstract class PlayerImpl implements Player, Serializable {
             }
         } else if (ability instanceof AlternateManaPaymentAbility) {
             // an activated ability whose own activation cost can be paid in another way (Heirloom Epic)
+            // conditional mana can leave no option without it, it must not hide the other payment
+            manaFull.add(new Mana());
             manaFull.addMana(((AlternateManaPaymentAbility) ability)
                     .getManaOptions(this.getId(), ability, game, ability.getManaCostsToPay()));
         }

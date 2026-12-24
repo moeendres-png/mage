@@ -1,9 +1,11 @@
 package mage.cards.h;
 
+import mage.ConditionalMana;
 import mage.Mana;
 import mage.abilities.Ability;
 import mage.abilities.SpecialAction;
 import mage.abilities.common.ActivateAsSorceryActivatedAbility;
+import mage.abilities.costs.common.SacrificeSourceCost;
 import mage.abilities.costs.common.TapSourceCost;
 import mage.abilities.costs.mana.ActivationManaAbilityStep;
 import mage.abilities.costs.mana.AlternateManaPaymentAbility;
@@ -60,6 +62,13 @@ public final class HeirloomEpic extends CardImpl {
 /**
  * The payment with creatures covers whatever is still unpaid after the mana abilities: 601.2g comes before
  * 601.2h, so no mana ability may follow it (e.g. to sacrifice a creature that was just tapped to pay).
+ * <p>
+ * The playability check counts a creature once: by its own mana if that is usable for this ability,
+ * else by being tapped. Known limits, where the ability can be offered and the payment then rolls back:
+ * mana from outlets that use up another creature (Phyrexian Altar, Springleaf Drum) counts that creature
+ * twice, as with convoke; so does a creature whose mana ability itself costs mana and can be paid.
+ * One limit the other way: if the cost has colored mana (only through a cost increase) that the mana
+ * creatures can't produce, tapping them for it isn't counted.
  */
 class HeirloomEpicAbility extends ActivateAsSorceryActivatedAbility implements AlternateManaPaymentAbility {
 
@@ -109,13 +118,38 @@ class HeirloomEpicAbility extends ActivateAsSorceryActivatedAbility implements A
     public ManaOptions getManaOptions(UUID playerId, Ability source, Game game, ManaCost unpaid) {
         ManaOptions options = new ManaOptions();
         if (isPaymentFor(source)) {
-            int count = game.getBattlefield().count(filter, playerId, source, game);
+            // net mana is asked on a copy, as in the calculation of available mana
+            Game simulation = game.createSimulationForPlayableCalc();
+            int count = (int) simulation
+                    .getBattlefield()
+                    .getActivePermanents(filter, playerId, source, simulation)
+                    .stream()
+                    .filter(creature -> !paysWithOwnMana(creature, playerId, source, unpaid, simulation))
+                    .count();
             if (count > 0) {
                 // any type: an increased cost can have colored mana
                 options.addMana(Mana.AnyMana(count));
             }
         }
         return options;
+    }
+
+    /**
+     * Whether the available mana already has mana from an ability that uses this creature up.
+     */
+    private static boolean paysWithOwnMana(Permanent creature, UUID playerId, Ability paying, ManaCost unpaid, Game game) {
+        return creature.canUseActivatedAbilities(game)
+                && creature
+                .getAbilities(game)
+                .getAvailableActivatedManaAbilities(Zone.BATTLEFIELD, playerId, game)
+                .stream()
+                .filter(ability -> ability.getManaCosts().isEmpty())
+                .filter(ability -> ability.hasTapCost()
+                        || ability.getCosts().stream().anyMatch(SacrificeSourceCost.class::isInstance))
+                .flatMap(ability -> ability.getNetMana(game).stream())
+                .anyMatch(mana -> mana.count() > 0
+                        && (!(mana instanceof ConditionalMana)
+                        || ((ConditionalMana) mana).apply(paying, game, creature.getId(), unpaid)));
     }
 
     @Override
