@@ -318,7 +318,7 @@ public class CombatGroup implements Serializable, Copyable<CombatGroup> {
                     }
                 }
             }
-            Map<UUID, Integer> assigned = new HashMap<>();
+            Map<UUID, Integer> assigned = new LinkedHashMap<>();
             List<MultiAmountMessage> damageDivision = new ArrayList<>();
             if (blocked) {
                 int remainingDamage = damage;
@@ -461,7 +461,7 @@ public class CombatGroup implements Serializable, Copyable<CombatGroup> {
                         }
                     }
                 }
-                Map<UUID, Integer> assigned = new HashMap<>();
+                Map<UUID, Integer> assigned = new LinkedHashMap<>();
                 for (Permanent defendingCreature : game.getBattlefield().getAllActivePermanents(StaticFilters.FILTER_PERMANENT_CREATURE, defendingPlayerId, game)) {
                     if (defendingCreature != null) {
                         if (!(damage > 0)) {
@@ -556,7 +556,7 @@ public class CombatGroup implements Serializable, Copyable<CombatGroup> {
         MageObjectReference blockerReference = new MageObjectReference(blocker, game);
 
         if (dealsDamageThisStep(blocker, first, game)) {
-            Map<UUID, Integer> assigned = new HashMap<>();
+            Map<UUID, Integer> assigned = new LinkedHashMap<>();
             List<MultiAmountMessage> damageDivision = new ArrayList<>();
             int remainingDamage = damage;
             for (UUID attackerId : attackers) {

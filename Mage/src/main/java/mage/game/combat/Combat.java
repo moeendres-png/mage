@@ -1377,7 +1377,8 @@ public class Combat implements Serializable, Copyable<Combat> {
             boolean blockIsValid = true;
             Permanent creatureForcedToBlock = game.getPermanent(entry.getKey());
             if (creatureForcedToBlock == null) {
-                break;
+                // it left the battlefield; the requirements of the other creatures still stand (CR 509.1c)
+                continue;
             }
             if (!creatureForcedToBlock.isControlledBy(player.getId())) {
                 // ignore creatures controlled by other players
@@ -1960,8 +1961,7 @@ public class Combat implements Serializable, Copyable<Combat> {
 
     /**
      * The defending players in APNAP order (802.4: "each defending player in APNAP order declares blockers").
-     * getPlayerDefenders is a hash set of player ids, so iterating it made the block declaration order
-     * arbitrary, and different between otherwise identical games (F-29). Defending players missing from the
+     * getPlayerDefenders follows the order of the combat groups, not APNAP (F-29). Defending players missing from the
      * APNAP enumeration (left the game) keep their place after the others, in turn order.
      */
     private List<UUID> getPlayerDefendersInApnapOrder(Game game) {

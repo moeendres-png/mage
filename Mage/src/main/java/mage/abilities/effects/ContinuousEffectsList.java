@@ -224,7 +224,7 @@ public class ContinuousEffectsList<T extends ContinuousEffect> extends ArrayList
      * @param source - connected ability
      */
     public void addEffect(T effect, Ability source) {
-        Set<Ability> set = effectAbilityMap.computeIfAbsent(effect.getId(), x -> new HashSet<>());
+        Set<Ability> set = effectAbilityMap.computeIfAbsent(effect.getId(), x -> new LinkedHashSet<>());
         if (set.stream()
                 .filter(ability -> ability.getSourceId().equals(source.getSourceId()))
                 .map(Ability::getId)
@@ -236,7 +236,7 @@ public class ContinuousEffectsList<T extends ContinuousEffect> extends ArrayList
     }
 
     public Set<Ability> getAbility(UUID effectId) {
-        return effectAbilityMap.computeIfAbsent(effectId, x -> new HashSet<>());
+        return effectAbilityMap.computeIfAbsent(effectId, x -> new LinkedHashSet<>());
     }
 
     public void removeTemporaryEffects() {
