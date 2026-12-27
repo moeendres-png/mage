@@ -1,12 +1,20 @@
 package org.mage.test.multiplayer;
 
+import mage.abilities.Ability;
+import mage.abilities.common.SimpleActivatedAbility;
+import mage.abilities.costs.mana.GenericManaCost;
+import mage.abilities.effects.ContinuousRuleModifyingEffectImpl;
+import mage.abilities.effects.common.InfoEffect;
+import mage.constants.Duration;
 import mage.constants.MultiplayerAttackOption;
+import mage.constants.Outcome;
 import mage.constants.PhaseStep;
 import mage.constants.RangeOfInfluence;
 import mage.constants.Zone;
 import mage.game.FreeForAll;
 import mage.game.Game;
 import mage.game.GameException;
+import mage.game.events.GameEvent;
 import mage.game.mulligan.MulliganType;
 import org.junit.Assert;
 import org.junit.Test;
@@ -50,6 +58,73 @@ public class DesignationHolderLeavesTest extends CardTestPlayerAPIImpl {
 
     private String nameOf(UUID playerId) {
         return playerId == null ? null : currentGame.getPlayer(playerId).getName();
+    }
+
+    /** CR 726.4: a player who can't become the monarch is passed over, the next one in turn order gets it. */
+    @Test
+    public void test_ActivePlayerCantBecomeMonarch() {
+        addCard(Zone.BATTLEFIELD, playerA, "Mountain");
+        addCard(Zone.BATTLEFIELD, playerA, "Forest");
+        addCard(Zone.BATTLEFIELD, playerA, "Plains");
+        addCard(Zone.HAND, playerA, "Jared Carthalion, True Heir");
+
+        // C becomes the monarch, A can't this turn
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Jared Carthalion, True Heir");
+        addTarget(playerA, playerC);
+        concede(1, PhaseStep.POSTCOMBAT_MAIN, playerC);
+        setStopAt(1, PhaseStep.END_TURN);
+        execute();
+
+        Assert.assertEquals("PlayerD", nameOf(currentGame.getMonarchId()));
+    }
+
+    /** Nobody can take it over: there is no monarch, and a later one draws one card, not two. */
+    @Test
+    public void test_NobodyCanBecomeMonarch() {
+        runCode("monarch", 1, PhaseStep.UPKEEP, playerA, (info, player, game) -> {
+            game.setMonarchId(null, playerC.getId());
+            Ability source = new SimpleActivatedAbility(new InfoEffect("nobody"), new GenericManaCost(0));
+            source.setSourceId(UUID.randomUUID());
+            source.setControllerId(playerA.getId());
+            game.addEffect(new NoNewMonarchEffect(), source);
+        });
+        concede(1, PhaseStep.PRECOMBAT_MAIN, playerC);
+        runCode("no monarch", 1, PhaseStep.BEGIN_COMBAT, playerA, (info, player, game) ->
+                Assert.assertNull(game.getMonarchId()));
+        // the effect is over, D (who skips no draw) becomes the monarch in the own turn
+        runCode("monarch again", 2, PhaseStep.PRECOMBAT_MAIN, playerD, (info, player, game) ->
+                game.setMonarchId(null, playerD.getId()));
+        setStopAt(3, PhaseStep.UPKEEP);
+        execute();
+
+        Assert.assertEquals("PlayerD", nameOf(currentGame.getMonarchId()));
+        assertHandCount(playerD, 2); // turn draw and monarch draw
+    }
+
+    private static final class NoNewMonarchEffect extends ContinuousRuleModifyingEffectImpl {
+
+        NoNewMonarchEffect() {
+            super(Duration.EndOfTurn, Outcome.Detriment, false, false);
+        }
+
+        private NoNewMonarchEffect(final NoNewMonarchEffect effect) {
+            super(effect);
+        }
+
+        @Override
+        public NoNewMonarchEffect copy() {
+            return new NoNewMonarchEffect(this);
+        }
+
+        @Override
+        public boolean checksEventType(GameEvent event, Game game) {
+            return event.getType() == GameEvent.EventType.BECOME_MONARCH;
+        }
+
+        @Override
+        public boolean applies(GameEvent event, Ability source, Game game) {
+            return true;
+        }
     }
 
     /** The active player and the holder die to the same spell. */
