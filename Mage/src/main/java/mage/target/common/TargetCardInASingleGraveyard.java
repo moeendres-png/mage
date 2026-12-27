@@ -32,7 +32,12 @@ public class TargetCardInASingleGraveyard extends TargetCard {
     public Set<UUID> possibleTargets(UUID sourceControllerId, Ability source, Game game) {
         Set<UUID> possibleTargets = new LinkedHashSet<>(); // WS54: flow order (was HashSet)
 
-        Card firstTarget = game.getCard(source.getFirstTarget());
+        // a cost (e.g. Night Soil) keeps the chosen cards in its own target, not among the targets of the ability
+        UUID firstTargetId = this.getFirstTarget();
+        if (firstTargetId == null && !this.isNotTarget()) {
+            firstTargetId = source.getFirstTarget();
+        }
+        Card firstTarget = game.getCard(firstTargetId);
 
         for (UUID playerId : game.getState().getPlayersInRange(sourceControllerId, game)) {
             Player player = game.getPlayer(playerId);
@@ -51,7 +56,11 @@ public class TargetCardInASingleGraveyard extends TargetCard {
                 }
             }
 
-            for (Card card : player.getGraveyard().getCards(filter, sourceControllerId, source, game)) {
+            Set<Card> cards = player.getGraveyard().getCards(filter, sourceControllerId, source, game);
+            if (cards.size() < this.getMinNumberOfTargets()) {
+                continue; // the cards of several graveyards can't be added up
+            }
+            for (Card card : cards) {
                 possibleTargets.add(card.getId());
             }
         }
