@@ -93,6 +93,27 @@ public class DoomsdayConfluenceApnapTest extends CardTestPlayerAPIImpl {
         assertHandCount(playerC, 1);
     }
 
+    /**
+     * Turn order A -> C -> B. APNAP order starts with the active player, not with the caster.
+     */
+    @Test
+    public void test_DiscardInAnOpponentsTurn() {
+        for (TestPlayer player : Arrays.asList(playerB, playerC)) {
+            addCard(Zone.HAND, player, "Grizzly Bears");
+            addCard(Zone.HAND, player, "Hill Giant");
+        }
+        addCard(Zone.BATTLEFIELD, playerA, "Leyline of Anticipation");
+        addCard(Zone.BATTLEFIELD, playerA, "Swamp", 3);
+        addCard(Zone.HAND, playerA, CONFLUENCE);
+        castSpell(3, PhaseStep.PRECOMBAT_MAIN, playerA, CONFLUENCE); // PlayerB's turn
+        setChoice(playerA, "X=1");
+        setChoice(playerA, "Each opponent discards a card");
+        setStopAt(3, PhaseStep.BEGIN_COMBAT);
+        execute();
+
+        Assert.assertEquals(Arrays.asList("PlayerB: 0", "PlayerC: 0"), asked);
+    }
+
     static final class RecordingPlayer extends TestPlayer {
 
         private final List<String> asked;

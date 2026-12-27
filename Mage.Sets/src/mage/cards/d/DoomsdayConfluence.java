@@ -11,7 +11,6 @@ import mage.choices.Choice;
 import mage.choices.ChoiceImpl;
 import mage.constants.CardType;
 import mage.constants.Outcome;
-import mage.constants.TargetController;
 import mage.filter.common.FilterCreaturePermanent;
 import mage.filter.predicate.Predicates;
 import mage.game.Game;
@@ -19,7 +18,9 @@ import mage.game.permanent.token.DalekToken;
 import mage.players.Player;
 import mage.util.CardUtil;
 
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -164,7 +165,11 @@ class DoomsdayConfluenceEffect extends OneShotEffect {
             new DalekToken().putOntoBattlefield(dalek, game, source);
         }
         for (int i = 0; i < discard; i++) {
-            DiscardEachPlayerEffect.doDiscard(game, source, TargetController.OPPONENT, 1);
+            Map<UUID, Integer> discarding = new LinkedHashMap<>();
+            for (UUID opponentId : game.getOpponentsInApnapOrder(controller.getId())) {
+                discarding.put(opponentId, 1);
+            }
+            DiscardEachPlayerEffect.doDiscard(game, source, discarding, false);
         }
         return true;
     }
