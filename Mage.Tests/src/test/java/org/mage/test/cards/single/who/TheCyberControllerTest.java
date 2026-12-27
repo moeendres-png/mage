@@ -1,5 +1,7 @@
 package org.mage.test.cards.single.who;
 
+import java.util.Arrays;
+import org.junit.Assert;
 import mage.constants.PhaseStep;
 import mage.constants.Zone;
 import org.junit.Test;
@@ -84,5 +86,33 @@ public class TheCyberControllerTest extends CardTestPlayerBase {
 
         CybermanAssert.assertCybermen(currentGame, playerA, 0);
         assertGraveyardCount(playerB, "Island", 2);
+    }
+
+    /**
+     * The same seed has to give the same game: the Cybermen enter in the order of the cards, not in the order of a hash set.
+     */
+    @Test
+    public void testTheCybermenEnterInTheOrderOfTheMilledCards() {
+        String[] creatures = { // from the top
+                "Grizzly Bears", "Silvercoat Lion", "Hill Giant", "Goblin Piker",
+                "Pillarfield Ox", "Coral Merfolk", "Walking Corpse", "Runeclaw Bear"
+        };
+        removeAllCardsFromLibrary(playerB);
+        skipInitShuffling();
+        addCard(Zone.LIBRARY, playerB, "Mountain", 5);
+        for (int i = creatures.length - 1; i >= 0; i--) {
+            addCard(Zone.LIBRARY, playerB, creatures[i]);
+        }
+        addCard(Zone.BATTLEFIELD, playerA, "Island", 2);
+        addCard(Zone.BATTLEFIELD, playerA, "Swamp", 9);
+        addCard(Zone.HAND, playerA, controller);
+
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, controller);
+        setChoice(playerA, "X=8");
+        setStrictChooseMode(true);
+        setStopAt(1, PhaseStep.BEGIN_COMBAT);
+        execute();
+
+        Assert.assertEquals(Arrays.asList(creatures), CybermanAssert.cardNames(currentGame, playerA));
     }
 }

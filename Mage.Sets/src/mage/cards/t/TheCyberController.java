@@ -22,7 +22,7 @@ import mage.filter.predicate.mageobject.AnotherPredicate;
 import mage.game.Game;
 import mage.players.Player;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -88,7 +88,7 @@ class TheCyberControllerEffect extends OneShotEffect {
             return false;
         }
         int xValue = GetXValue.instance.calculate(game, source, this);
-        Set<Card> creatures = new HashSet<>();
+        Set<Card> creatures = new LinkedHashSet<>();
         for (UUID opponentId : game.getOpponents(source.getControllerId())) {
             Player opponent = game.getPlayer(opponentId);
             if (opponent == null) {
