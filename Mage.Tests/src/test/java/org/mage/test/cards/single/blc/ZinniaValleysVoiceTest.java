@@ -104,4 +104,32 @@ public class ZinniaValleysVoiceTest extends CardTestPlayerBase {
         assertGraveyardCount(playerA, "Giant Growth", 1);
         assertTokenCount(playerA, bears, 0);
     }
+
+    /**
+     * A creature card that comes back to the hand and is cast again is a new object (CR 400.7): the additional
+     * cost of offspring (CR 702.175a, 601.2b) is offered again.
+     */
+    @Test
+    public void testOffspringIsOfferedAgainForTheSameCard() {
+        addCard(Zone.BATTLEFIELD, playerA, zinnia);
+        addCard(Zone.BATTLEFIELD, playerA, "Forest", 6);
+        addCard(Zone.BATTLEFIELD, playerA, "Island", 1);
+        addCard(Zone.HAND, playerA, bears);
+        addCard(Zone.HAND, playerA, "Unsummon");
+
+        setChoice(playerA, false);
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, bears);
+        waitStackResolved(1, PhaseStep.PRECOMBAT_MAIN);
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Unsummon", bears);
+        waitStackResolved(1, PhaseStep.PRECOMBAT_MAIN);
+        setChoice(playerA, true);
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, bears);
+
+        setStrictChooseMode(true);
+        setStopAt(1, PhaseStep.BEGIN_COMBAT);
+        execute();
+
+        assertPermanentCount(playerA, bears, 2);
+        assertTokenCount(playerA, bears, 1);
+    }
 }
