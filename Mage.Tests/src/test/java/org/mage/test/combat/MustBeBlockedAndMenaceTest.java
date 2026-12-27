@@ -2,12 +2,14 @@ package org.mage.test.combat;
 
 import mage.abilities.Ability;
 import mage.abilities.common.SimpleStaticAbility;
+import mage.abilities.effects.common.combat.CantBeBlockedByMoreThanOneAllEffect;
 import mage.abilities.effects.common.continuous.GainAbilityAllEffect;
 import mage.abilities.keyword.MenaceAbility;
 import mage.constants.Duration;
 import mage.constants.PhaseStep;
 import mage.constants.RangeOfInfluence;
 import mage.constants.Zone;
+import mage.filter.StaticFilters;
 import mage.filter.common.FilterCreaturePermanent;
 import mage.filter.predicate.mageobject.NamePredicate;
 import mage.game.Game;
@@ -175,6 +177,62 @@ public class MustBeBlockedAndMenaceTest extends CardTestPlayerBase {
         Assert.assertEquals("one requirement is all that two creatures can obey", 1, declare(
                 Arrays.asList(X, Y), Arrays.asList("Gorm the Great", PLAIN),
                 new String[][]{{X, "Gorm the Great", Y, "Gorm the Great"}}));
+    }
+
+    private int declareAgainst(List<String> blockers, List<String> attackers, String[]... declarations) {
+        return declare(blockers, attackers, declarations) - 1;
+    }
+
+    private void addCantBeBlockedByMoreThanOne() {
+        addCustomCardWithAbility("max one", playerA, new SimpleStaticAbility(
+                new CantBeBlockedByMoreThanOneAllEffect(StaticFilters.FILTER_PERMANENT_CREATURES)));
+    }
+
+    /** CR 509.1c: nobody has to pay a cost to obey a requirement. */
+    @Test
+    public void test_BlockThatCostsManaIsNotRequired() {
+        Assert.assertEquals("no block is legal", 0, declareAgainst(
+                Arrays.asList(X), Arrays.asList(PLAIN, "Archangel of Tithes"), new String[][]{NONE}));
+    }
+
+    /** Menace and "can't be blocked by more than one" leave no legal block. */
+    @Test
+    public void test_MaximumBelowMenaceMakesTheRequirementImpossible() {
+        addCantBeBlockedByMoreThanOne();
+        Assert.assertEquals("no block is legal", 0, declareAgainst(
+                Arrays.asList(X, Y), Arrays.asList(MENACE), new String[][]{NONE}));
+    }
+
+    /** Gorm has two requirements: with at most one blocker "blocked if able" can still be obeyed. */
+    @Test
+    public void test_MaximumOfOneLimitsGormToOneBlocker() {
+        addCantBeBlockedByMoreThanOne();
+        Assert.assertEquals("refused declarations", 1, declareAgainst(
+                Arrays.asList(X, Y), Arrays.asList("Gorm the Great"),
+                NONE, new String[]{X, "Gorm the Great"}));
+    }
+
+    @Test
+    public void test_CreatureThatCantBlockAloneIsNotRequiredAlone() {
+        Assert.assertEquals("no block is legal", 0, declareAgainst(
+                Arrays.asList("Mogg Flunkies"), Arrays.asList(PLAIN), new String[][]{NONE}));
+    }
+
+    /** The other creature can block the attacker instead of the one that can't block alone. */
+    @Test
+    public void test_AnotherCreatureTakesThePlaceOfTheOneThatCantBlockAlone() {
+        Assert.assertEquals("refused declarations", 1, declareAgainst(
+                Arrays.asList("Mogg Flunkies", X), Arrays.asList(PLAIN),
+                NONE, new String[]{X, PLAIN}));
+    }
+
+    /** Together they obey both requirements, so both have to block. */
+    @Test
+    public void test_CreatureThatCantBlockAloneBlocksWithAnother() {
+        Assert.assertEquals("refused declarations", 1, declareAgainst(
+                Arrays.asList("Mogg Flunkies", X), Arrays.asList(PLAIN, "Vinebred Brawler"),
+                new String[]{X, PLAIN},
+                new String[]{X, PLAIN, "Mogg Flunkies", "Vinebred Brawler"}));
     }
 
     private void assertBlocking(String name, int amount) {

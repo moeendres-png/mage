@@ -1291,19 +1291,27 @@ public class Combat implements Serializable, Copyable<Combat> {
             }
         }
 
+        // CR 509.1c: nobody has to pay a cost to obey a requirement
+        mustBeBlockedByAtLeastX.forEach((attackerId, blockers) -> blockers.removeIf(blockerId ->
+                !findGroup(attackerId).getBlockers().contains(blockerId)
+                        && game.getContinuousEffects().checkIfThereArePayCostToAttackBlockEffects(
+                        new DeclareBlockerEvent(attackerId, blockerId, player.getId()), game)));
+
         // APPLY potential blockers to attackers with "must be blocked" effects
         for (UUID toBeBlockedCreatureId : mustBeBlockedByAtLeastX.keySet()) {
             for (CombatGroup combatGroup : game.getCombat().getGroups()) {
                 if (combatGroup.getAttackers().contains(toBeBlockedCreatureId)) {
-                    boolean requirementFulfilled = isMustBeBlockedObeyed(toBeBlockedCreatureId, mustBeBlockedByAtLeastX, minNumberOfBlockersMap);
+                    boolean requirementFulfilled = isMustBeBlockedObeyed(toBeBlockedCreatureId, mustBeBlockedByAtLeastX,
+                            minNumberOfBlockersMap, minPossibleBlockersMap, game);
                     // Neyith of the Dire Hunt: If the target creature has menace, two creatures must block it if able.
                     // (2020-06-23)
                     // CR 509.1c: the declaration is illegal only if more requirements could be obeyed
-                    if (!requirementFulfilled && !canObeyMoreMustBeBlocked(toBeBlockedCreatureId, mustBeBlockedByAtLeastX,
-                            minNumberOfBlockersMap, minPossibleBlockersMap, game)) {
-                        continue;
-                    }
                     if (!requirementFulfilled) {
+                        Set<UUID> obeyable = findMoreObeyableMustBeBlocked(player.getId(), mustBeBlockedByAtLeastX,
+                                minNumberOfBlockersMap, minPossibleBlockersMap, game);
+                        if (!obeyable.contains(toBeBlockedCreatureId)) {
+                            continue;
+                        }
                         // creature is not blocked but has possible blockers
                         if (controller.isHuman()) {
                             // HUMAN logic - send warning about wrong blocker config and repeat declare
@@ -1341,8 +1349,10 @@ public class Combat implements Serializable, Copyable<Combat> {
                                         }
                                         defender.declareBlocker(defender.getId(), possibleBlockerId, toBeBlockedCreatureId, game);
                                     }
-                                    if (combatGroup.getBlockers().size() >= Math.max(
-                                            minNumberOfBlockersMap.get(toBeBlockedCreatureId), minPossibleBlockersMap.get(toBeBlockedCreatureId))) {
+                                    if (combatGroup.getBlockers().size() >= getBlockersToObey(game.getPermanent(toBeBlockedCreatureId),
+                                            mustBeBlockedByAtLeastX.get(toBeBlockedCreatureId).size(),
+                                            minNumberOfBlockersMap.get(toBeBlockedCreatureId),
+                                            minPossibleBlockersMap.get(toBeBlockedCreatureId))) {
                                         break;
                                     }
                                 }
@@ -1428,26 +1438,44 @@ public class Combat implements Serializable, Copyable<Combat> {
     }
 
     /**
+     * How many blockers the attacker needs so that its "must be blocked if able" requirement counts as obeyed.
+     * A requirement to be blocked by more creatures gives way to "can't be blocked by more than N" (Gorm the
+     * Great can still be blocked if able), menace does not.
+     */
+    private int getBlockersToObey(Permanent attacker, int possibleCount, int minNumberOfBlockers, int minBlockedBy) {
+        int needed = Math.max(Math.max(1, minBlockedBy), Math.min(minNumberOfBlockers, possibleCount));
+        int max = attacker == null ? 0 : attacker.getMaxBlockedBy();
+        return max > 0 && needed > max ? Math.max(max, minBlockedBy) : needed;
+    }
+
+    /**
      * Is the attacker that must be blocked if able blocked by enough of its possible blockers?
      */
-    private boolean isMustBeBlockedObeyed(UUID attackerId, Map<UUID, Set<UUID>> mustBeBlocked, Map<UUID, Integer> minNumberOfBlockers) {
+    private boolean isMustBeBlockedObeyed(UUID attackerId, Map<UUID, Set<UUID>> mustBeBlocked, Map<UUID, Integer> minNumberOfBlockers,
+                                          Map<UUID, Integer> minPossibleBlockers, Game game) {
         CombatGroup group = findGroup(attackerId);
         Set<UUID> possibleBlockers = mustBeBlocked.get(attackerId);
         return group != null
                 && group.getBlockers().stream().anyMatch(possibleBlockers::contains)
-                && group.getBlockers().size() >= Math.min(minNumberOfBlockers.get(attackerId), possibleBlockers.size());
+                && group.getBlockers().size() >= getBlockersToObey(game.getPermanent(attackerId), possibleBlockers.size(),
+                minNumberOfBlockers.get(attackerId), minPossibleBlockers.get(attackerId));
     }
 
     /**
-     * CR 509.1c: could the defending player obey more "must be blocked if able" requirements than the
-     * current declaration does, the one of this attacker among them, without disobeying a restriction?
+     * CR 509.1c: the most "must be blocked if able" requirements one declaration can obey without disobeying a
+     * restriction, returned as the attackers it blocks. Empty if that is not more than the current declaration
+     * obeys.
      * <p>
-     * Attackers that need several blockers (menace) are tried in every combination, the others take what is
-     * left (bipartite matching). The result is played through on the combat groups, so restrictions that
-     * depend on the blockers already declared (Silent Arbiter) are seen; the groups are restored.
+     * Attackers that need several blockers (menace) are tried in every combination, the others take what is left
+     * (bipartite matching). Each result is played through on the combat groups, so restrictions that depend on
+     * the other blocks (Silent Arbiter, can't block alone) are seen; the groups are restored.
+     * <p>
+     * Limit: only the first ten attackers that need several blockers are tried. With more, a declaration that
+     * obeys fewer requirements than possible can be accepted; a legal one is never refused, because a refusal
+     * always rests on a declaration that was found.
      */
-    private boolean canObeyMoreMustBeBlocked(UUID attackerId, Map<UUID, Set<UUID>> mustBeBlocked, Map<UUID, Integer> minNumberOfBlockers,
-                                             Map<UUID, Integer> minPossibleBlockers, Game game) {
+    private Set<UUID> findMoreObeyableMustBeBlocked(UUID defenderId, Map<UUID, Set<UUID>> mustBeBlocked, Map<UUID, Integer> minNumberOfBlockers,
+                                                    Map<UUID, Integer> minPossibleBlockers, Game game) {
         Map<UUID, Integer> needed = new LinkedHashMap<>();
         Map<UUID, Set<UUID>> possible = new LinkedHashMap<>();
         List<UUID> several = new ArrayList<>();
@@ -1455,48 +1483,85 @@ public class Combat implements Serializable, Copyable<Combat> {
         int obeyed = 0;
         for (Map.Entry<UUID, Set<UUID>> entry : mustBeBlocked.entrySet()) {
             UUID id = entry.getKey();
-            if (isMustBeBlockedObeyed(id, mustBeBlocked, minNumberOfBlockers)) {
+            if (isMustBeBlockedObeyed(id, mustBeBlocked, minNumberOfBlockers, minPossibleBlockers, game)) {
                 obeyed++;
             }
-            needed.put(id, Math.max(Math.max(1, minPossibleBlockers.get(id)), Math.min(minNumberOfBlockers.get(id), entry.getValue().size())));
-            (needed.get(id) > 1 ? several : single).add(id);
             CombatGroup group = findGroup(id);
             Set<UUID> blockers = new LinkedHashSet<>(entry.getValue());
             // a creature that blocks as another requirement forces it to is bound to that attacker
             blockers.removeIf(blockerId -> creatureMustBlockAttackers.containsKey(blockerId)
                     && findGroupOfBlocker(blockerId) != null
                     && !group.getBlockers().contains(blockerId));
+            Permanent attacker = game.getPermanent(id);
+            needed.put(id, getBlockersToObey(attacker, entry.getValue().size(), minNumberOfBlockers.get(id), minPossibleBlockers.get(id)));
+            if (blockers.isEmpty() || attacker != null && attacker.getMaxBlockedBy() > 0 && attacker.getMaxBlockedBy() < needed.get(id)) {
+                continue;
+            }
             possible.put(id, blockers);
+            (needed.get(id) > 1 ? several : single).add(id);
         }
-        // this attacker first, the others can't take its place later
-        if (single.remove(attackerId)) {
-            single.add(0, attackerId);
-        }
-
+        Set<UUID> best = new LinkedHashSet<>();
+        int bestCount = obeyed;
         int combinations = 1 << Math.min(several.size(), 10);
         for (int mask = 0; mask < combinations; mask++) {
-            Map<UUID, Set<UUID>> blocks = new LinkedHashMap<>();
-            boolean enough = true;
-            for (int i = 0; enough && (1 << i) < combinations; i++) {
+            List<UUID> chosen = new ArrayList<>();
+            for (int i = 0; (1 << i) < combinations; i++) {
                 if ((mask & (1 << i)) != 0) {
-                    UUID id = several.get(i);
-                    for (int count = 0; enough && count < needed.get(id); count++) {
-                        enough = assignBlocker(id, possible, blocks, new HashSet<>(), game);
+                    chosen.add(several.get(i));
+                }
+            }
+            Map<UUID, Set<UUID>> allowed = new LinkedHashMap<>();
+            possible.forEach((id, blockers) -> allowed.put(id, new LinkedHashSet<>(blockers)));
+            boolean retry = true;
+            while (retry) {
+                retry = false;
+                Map<UUID, Set<UUID>> blocks = assignBlockers(chosen, single, needed, allowed, game);
+                if (blocks == null || blocks.entrySet().stream()
+                        .filter(entry -> entry.getValue().size() >= needed.get(entry.getKey()))
+                        .count() <= bestCount) {
+                    break;
+                }
+                Set<UUID> disobeyingBlockers = new HashSet<>();
+                Set<UUID> disobeyingAttackers = new HashSet<>();
+                Set<UUID> obeyable = getObeyableBlocks(defenderId, blocks, needed, disobeyingBlockers, disobeyingAttackers, game);
+                if (disobeyingBlockers.isEmpty() && disobeyingAttackers.isEmpty()) {
+                    if (obeyable.size() > bestCount) {
+                        best = obeyable;
+                        bestCount = obeyable.size();
+                    }
+                } else {
+                    // try again without what a restriction forbids
+                    for (Map.Entry<UUID, Set<UUID>> entry : allowed.entrySet()) {
+                        retry |= entry.getValue().removeAll(disobeyingBlockers);
+                        if (disobeyingAttackers.contains(entry.getKey()) && !entry.getValue().isEmpty()) {
+                            entry.getValue().clear();
+                            retry = true;
+                        }
                     }
                 }
             }
-            if (!enough) {
-                continue;
-            }
-            for (UUID id : single) {
-                assignBlocker(id, possible, blocks, new HashSet<>(), game);
-            }
-            Set<UUID> obeyable = getObeyableBlocks(blocks, needed, game);
-            if (obeyable.contains(attackerId) && obeyable.size() > obeyed) {
-                return true;
+        }
+        return best;
+    }
+
+    /**
+     * Give every chosen attacker the blockers it needs and as many of the others one blocker as possible.
+     * Null if the chosen ones can't all get theirs.
+     */
+    private Map<UUID, Set<UUID>> assignBlockers(List<UUID> chosen, List<UUID> single, Map<UUID, Integer> needed,
+                                                Map<UUID, Set<UUID>> possible, Game game) {
+        Map<UUID, Set<UUID>> blocks = new LinkedHashMap<>();
+        for (UUID id : chosen) {
+            for (int count = 0; count < needed.get(id); count++) {
+                if (!assignBlocker(id, possible, blocks, new HashSet<>(), game)) {
+                    return null;
+                }
             }
         }
-        return false;
+        for (UUID id : single) {
+            assignBlocker(id, possible, blocks, new HashSet<>(), game);
+        }
+        return blocks;
     }
 
     /**
@@ -1529,25 +1594,60 @@ public class Combat implements Serializable, Copyable<Combat> {
     }
 
     /**
-     * Declare the blocks one after another on the emptied combat groups and return the attackers that get enough blockers.
+     * Declare the blocks one after another in place of the defending player's current ones and return the
+     * attackers that get enough blockers. Creatures whose block and attackers whose being blocked a restriction
+     * forbids once all blocks are declared are added to the disobeying sets.
      */
-    private Set<UUID> getObeyableBlocks(Map<UUID, Set<UUID>> blocks, Map<UUID, Integer> needed, Game game) {
+    private Set<UUID> getObeyableBlocks(UUID defenderId, Map<UUID, Set<UUID>> blocks, Map<UUID, Integer> needed,
+                                        Set<UUID> disobeyingBlockers, Set<UUID> disobeyingAttackers, Game game) {
         Map<CombatGroup, List<UUID>> declared = new LinkedHashMap<>();
+        Map<Permanent, Integer> blocking = new LinkedHashMap<>();
         for (CombatGroup group : groups) {
             declared.put(group, new ArrayList<>(group.blockers));
-            group.blockers.clear();
+            if (group.getDefendingPlayerId().equals(defenderId)) {
+                for (UUID blockerId : group.blockers) {
+                    Permanent blocker = game.getPermanent(blockerId);
+                    if (blocker != null) {
+                        blocking.putIfAbsent(blocker, blocker.getBlocking());
+                        blocker.setBlocking(0);
+                    }
+                }
+                group.blockers.clear();
+            }
         }
         Set<UUID> obeyable = new LinkedHashSet<>();
         try {
             for (Map.Entry<UUID, Set<UUID>> entry : blocks.entrySet()) {
                 CombatGroup group = findGroup(entry.getKey());
                 for (UUID blockerId : entry.getValue()) {
-                    if (group.canBlock(game.getPermanent(blockerId), game)) {
+                    Permanent blocker = game.getPermanent(blockerId);
+                    if (group.canBlock(blocker, game)) {
                         group.blockers.add(blockerId);
+                        blocking.putIfAbsent(blocker, blocker.getBlocking());
+                        blocker.setBlocking(blocker.getBlocking() + 1);
                     }
                 }
                 if (group.blockers.size() >= needed.get(entry.getKey())) {
                     obeyable.add(entry.getKey());
+                }
+            }
+            for (Map.Entry<UUID, Set<UUID>> entry : blocks.entrySet()) {
+                CombatGroup group = findGroup(entry.getKey());
+                for (UUID blockerId : group.blockers) {
+                    Permanent blocker = game.getPermanent(blockerId);
+                    game.getContinuousEffects().getApplicableRestrictionEffects(blocker, game).forEach((effect, abilities) -> {
+                        if (abilities.stream().anyMatch(ability -> !effect.canBlockCheckAfter(ability, game, false))) {
+                            disobeyingBlockers.add(blockerId);
+                        }
+                    });
+                }
+                Permanent attacker = game.getPermanent(entry.getKey());
+                if (attacker != null && !group.blockers.isEmpty()) {
+                    game.getContinuousEffects().getApplicableRestrictionEffects(attacker, game).forEach((effect, abilities) -> {
+                        if (abilities.stream().anyMatch(ability -> !effect.canBeBlockedCheckAfter(attacker, ability, game, false))) {
+                            disobeyingAttackers.add(entry.getKey());
+                        }
+                    });
                 }
             }
         } finally {
@@ -1555,6 +1655,7 @@ public class Combat implements Serializable, Copyable<Combat> {
                 group.blockers.clear();
                 group.blockers.addAll(blockers);
             });
+            blocking.forEach(Permanent::setBlocking);
         }
         return obeyable;
     }
