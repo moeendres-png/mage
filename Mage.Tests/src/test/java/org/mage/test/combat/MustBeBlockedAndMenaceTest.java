@@ -2,6 +2,7 @@ package org.mage.test.combat;
 
 import mage.abilities.Ability;
 import mage.abilities.common.SimpleStaticAbility;
+import mage.abilities.effects.common.combat.AttacksIfAbleAllEffect;
 import mage.abilities.effects.common.combat.CantBeBlockedByMoreThanOneAllEffect;
 import mage.abilities.effects.common.continuous.GainAbilityAllEffect;
 import mage.abilities.keyword.MenaceAbility;
@@ -235,6 +236,42 @@ public class MustBeBlockedAndMenaceTest extends CardTestPlayerBase {
                 new String[]{X, PLAIN, "Mogg Flunkies", "Vinebred Brawler"}));
     }
 
+    /** Many attackers with the requirement: the search for the maximum stays quick. */
+    @Test
+    public void test_ManyRequirements() {
+        addAllAttack();
+        addCard(Zone.BATTLEFIELD, playerA, PLAIN, 30);
+        addCard(Zone.BATTLEFIELD, playerA, MENACE, 10);
+        addCard(Zone.BATTLEFIELD, playerB, X, 30);
+        List<String> legal = new ArrayList<>();
+        for (int i = 0; i < 30; i++) {
+            legal.add(X + '#' + i);
+            legal.add(PLAIN + '#' + i);
+        }
+        Assert.assertEquals("refused declarations", 1, declareAgainst(
+                Arrays.asList(), Arrays.asList(), NONE, legal.toArray(new String[0])));
+    }
+
+    /** Only ten menace attackers are combined; a declaration that obeys more is still accepted. */
+    @Test
+    public void test_MoreThanTenMenaceAttackers() {
+        addAllAttack();
+        addCard(Zone.BATTLEFIELD, playerA, MENACE, 11);
+        addCard(Zone.BATTLEFIELD, playerB, X, 22);
+        List<String> legal = new ArrayList<>();
+        for (int i = 0; i < 22; i++) {
+            legal.add(X + '#' + i);
+            legal.add(MENACE + '#' + (i / 2));
+        }
+        Assert.assertEquals("refused declarations", 1, declareAgainst(
+                Arrays.asList(), Arrays.asList(), NONE, legal.toArray(new String[0])));
+    }
+
+    private void addAllAttack() {
+        addCustomCardWithAbility("all attack", playerA, new SimpleStaticAbility(
+                new AttacksIfAbleAllEffect(StaticFilters.FILTER_PERMANENT_CREATURES)));
+    }
+
     private void assertBlocking(String name, int amount) {
         Assert.assertEquals(name + " blocking", amount, getPermanent(name, playerB).getBlocking());
     }
@@ -284,12 +321,17 @@ public class MustBeBlockedAndMenaceTest extends CardTestPlayerBase {
             }
         }
 
-        private static UUID find(String name, Game game) {
+        /**
+         * "Name#2" is the third permanent of that name.
+         */
+        private static UUID find(String description, Game game) {
+            String[] parts = description.split("#");
             return game.getBattlefield().getAllActivePermanents().stream()
-                    .filter(permanent -> permanent.getName().equals(name))
+                    .filter(permanent -> permanent.getName().equals(parts[0]))
+                    .skip(parts.length > 1 ? Integer.parseInt(parts[1]) : 0)
                     .findFirst()
                     .map(Permanent::getId)
-                    .orElseThrow(() -> new AssertionError("no permanent " + name));
+                    .orElseThrow(() -> new AssertionError("no permanent " + description));
         }
     }
 }

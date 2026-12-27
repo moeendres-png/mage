@@ -1298,6 +1298,8 @@ public class Combat implements Serializable, Copyable<Combat> {
                         new DeclareBlockerEvent(attackerId, blockerId, player.getId()), game)));
 
         // APPLY potential blockers to attackers with "must be blocked" effects
+        // the attackers of a declaration that obeys more requirements, searched once per declaration
+        Set<UUID> obeyable = null;
         for (UUID toBeBlockedCreatureId : mustBeBlockedByAtLeastX.keySet()) {
             for (CombatGroup combatGroup : game.getCombat().getGroups()) {
                 if (combatGroup.getAttackers().contains(toBeBlockedCreatureId)) {
@@ -1307,8 +1309,10 @@ public class Combat implements Serializable, Copyable<Combat> {
                     // (2020-06-23)
                     // CR 509.1c: the declaration is illegal only if more requirements could be obeyed
                     if (!requirementFulfilled) {
-                        Set<UUID> obeyable = findMoreObeyableMustBeBlocked(player.getId(), mustBeBlockedByAtLeastX,
-                                minNumberOfBlockersMap, minPossibleBlockersMap, game);
+                        if (obeyable == null) {
+                            obeyable = findMoreObeyableMustBeBlocked(player.getId(), mustBeBlockedByAtLeastX,
+                                    minNumberOfBlockersMap, minPossibleBlockersMap, game);
+                        }
                         if (!obeyable.contains(toBeBlockedCreatureId)) {
                             continue;
                         }
@@ -1349,6 +1353,8 @@ public class Combat implements Serializable, Copyable<Combat> {
                                         }
                                         defender.declareBlocker(defender.getId(), possibleBlockerId, toBeBlockedCreatureId, game);
                                     }
+                                    // the next attacker sees another declaration
+                                    obeyable = null;
                                     if (combatGroup.getBlockers().size() >= getBlockersToObey(game.getPermanent(toBeBlockedCreatureId),
                                             mustBeBlockedByAtLeastX.get(toBeBlockedCreatureId).size(),
                                             minNumberOfBlockersMap.get(toBeBlockedCreatureId),
@@ -1480,6 +1486,7 @@ public class Combat implements Serializable, Copyable<Combat> {
         Map<UUID, Set<UUID>> possible = new LinkedHashMap<>();
         List<UUID> several = new ArrayList<>();
         List<UUID> single = new ArrayList<>();
+        Set<UUID> allBlockers = new LinkedHashSet<>();
         int obeyed = 0;
         for (Map.Entry<UUID, Set<UUID>> entry : mustBeBlocked.entrySet()) {
             UUID id = entry.getKey();
@@ -1498,17 +1505,32 @@ public class Combat implements Serializable, Copyable<Combat> {
                 continue;
             }
             possible.put(id, blockers);
+            allBlockers.addAll(blockers);
             (needed.get(id) > 1 ? several : single).add(id);
         }
+        // how many blocks the possible blockers can make altogether
+        int capacity = 0;
+        for (UUID blockerId : allBlockers) {
+            Permanent blocker = game.getPermanent(blockerId);
+            if (blocker != null) {
+                capacity += blocker.getMaxBlocks() == 0 ? possible.size() : blocker.getMaxBlocks(); // 0 = any number
+            }
+        }
+
         Set<UUID> best = new LinkedHashSet<>();
         int bestCount = obeyed;
         int combinations = 1 << Math.min(several.size(), 10);
         for (int mask = 0; mask < combinations; mask++) {
             List<UUID> chosen = new ArrayList<>();
+            int chosenNeed = 0;
             for (int i = 0; (1 << i) < combinations; i++) {
                 if ((mask & (1 << i)) != 0) {
                     chosen.add(several.get(i));
+                    chosenNeed += needed.get(several.get(i));
                 }
+            }
+            if (chosenNeed > capacity || chosen.size() + Math.min(single.size(), capacity - chosenNeed) <= bestCount) {
+                continue;
             }
             Map<UUID, Set<UUID>> allowed = new LinkedHashMap<>();
             possible.forEach((id, blockers) -> allowed.put(id, new LinkedHashSet<>(blockers)));
