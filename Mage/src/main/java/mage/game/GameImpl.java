@@ -2675,6 +2675,35 @@ public abstract class GameImpl implements Game {
     }
 
     /**
+     * All players in APNAP order (rule 101.4): the active player first, then the others in turn order,
+     * following the game's own static turn-order list (including reversed turn order). Players that
+     * already left the game are kept in their turn-order position, so callers see the same players as a
+     * plain iteration over all players, only in rules order.
+     */
+    private List<Player> getPlayersInApnapOrderIncludingLeft() {
+        List<Player> ordered = new ArrayList<>();
+        PlayerList turnOrder = state.getPlayerList().copy();
+        if (turnOrder.isEmpty()) {
+            return ordered;
+        }
+        turnOrder.setCurrent(state.getActivePlayerId());
+        UUID playerId = turnOrder.get();
+        for (int index = 0; index < turnOrder.size(); index++) {
+            Player player = getPlayer(playerId);
+            if (player != null) {
+                ordered.add(player);
+            }
+            playerId = isTurnOrderReversed() ? turnOrder.getPrevious() : turnOrder.getNext();
+        }
+        for (Player player : state.getPlayers().values()) {
+            if (!ordered.contains(player)) {
+                ordered.add(player);
+            }
+        }
+        return ordered;
+    }
+
+    /**
      * 117.5. Each time a player would get priority, the game first performs all
      * applicable state-based actions as a single event (see rule 704,
      * “State-Based Actions”), then repeats this process until no state-based
@@ -2757,35 +2786,6 @@ public abstract class GameImpl implements Game {
      * until no further state-based actions are performed and no abilities
      * trigger. Then the player who would have received priority does so.
      */
-    /**
-     * All players in APNAP order (rule 101.4): the active player first, then the others in turn order,
-     * following the game's own static turn-order list (including reversed turn order). Players that
-     * already left the game are kept in their turn-order position, so callers see the same players as a
-     * plain iteration over all players, only in rules order.
-     */
-    private List<Player> getPlayersInApnapOrderIncludingLeft() {
-        List<Player> ordered = new ArrayList<>();
-        PlayerList turnOrder = state.getPlayerList().copy();
-        if (turnOrder.isEmpty()) {
-            return ordered;
-        }
-        turnOrder.setCurrent(state.getActivePlayerId());
-        UUID playerId = turnOrder.get();
-        for (int index = 0; index < turnOrder.size(); index++) {
-            Player player = getPlayer(playerId);
-            if (player != null) {
-                ordered.add(player);
-            }
-            playerId = isTurnOrderReversed() ? turnOrder.getPrevious() : turnOrder.getNext();
-        }
-        for (Player player : state.getPlayers().values()) {
-            if (!ordered.contains(player)) {
-                ordered.add(player);
-            }
-        }
-        return ordered;
-    }
-
     protected boolean checkStateBasedActions() {
         AtomicBoolean somethingHappened = new AtomicBoolean(false);
 
