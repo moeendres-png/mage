@@ -320,6 +320,8 @@ public class CombatGroup implements Serializable, Copyable<CombatGroup> {
             }
             Map<UUID, Integer> assigned = new LinkedHashMap<>();
             List<MultiAmountMessage> damageDivision = new ArrayList<>();
+            // the creatures of damageDivision: one of them may leave the game while the damage is assigned (CR 800.4a)
+            List<UUID> assignedBlockerIds = new ArrayList<>();
             if (blocked) {
                 int remainingDamage = damage;
                 for (UUID blockerId : blockers) {
@@ -332,6 +334,7 @@ public class CombatGroup implements Serializable, Copyable<CombatGroup> {
                                 blocker.getPower().getValue(),
                                 blocker.getToughness().getValue());
                         damageDivision.add(new MultiAmountMessage(message, 0, damage, defaultDamage));
+                        assignedBlockerIds.add(blockerId);
                     }
                 }
                 List<Integer> amounts;
@@ -345,7 +348,7 @@ public class CombatGroup implements Serializable, Copyable<CombatGroup> {
                         // trample-through distribution must be rejected/re-requested here
                         // and can never be executed merely because it was returned.
                         amounts = requestLegalTrampleBlockerAssignment(
-                                player, attackerReference, attackerControllerId, attacker, blockers, damageDivision,
+                                player, attackerReference, attackerControllerId, attacker, assignedBlockerIds, damageDivision,
                                 damage - remainingDamage, damage, dialogue, game
                         );
                         if (amounts == null) {
@@ -402,13 +405,7 @@ public class CombatGroup implements Serializable, Copyable<CombatGroup> {
                     }
                 }
                 if (!damageDivision.isEmpty() && amounts.size() == damageDivision.size()){
-                    List<UUID> assignedBlockerIds = new ArrayList<>();
-                    for (UUID blockerId : blockers) {
-                        if (game.getPermanent(blockerId) != null) {
-                            assignedBlockerIds.add(blockerId);
-                        }
-                    }
-                    for (int i = 0; i < assignedBlockerIds.size() && i < amounts.size(); i++) {
+                    for (int i = 0; i < assignedBlockerIds.size(); i++) {
                         assigned.put(assignedBlockerIds.get(i), amounts.get(i));
                     }
                 }
@@ -558,6 +555,8 @@ public class CombatGroup implements Serializable, Copyable<CombatGroup> {
         if (dealsDamageThisStep(blocker, first, game)) {
             Map<UUID, Integer> assigned = new LinkedHashMap<>();
             List<MultiAmountMessage> damageDivision = new ArrayList<>();
+            // the creatures of damageDivision: one of them may leave the game while the damage is assigned (CR 800.4a)
+            List<UUID> assignedAttackerIds = new ArrayList<>();
             int remainingDamage = damage;
             for (UUID attackerId : attackers) {
                 Permanent attacker = game.getPermanent(attackerId);
@@ -569,6 +568,7 @@ public class CombatGroup implements Serializable, Copyable<CombatGroup> {
                             attacker.getPower().getValue(),
                             attacker.getToughness().getValue());
                     damageDivision.add(new MultiAmountMessage(message, 0, damage, defaultDamage));
+                    assignedAttackerIds.add(attackerId);
                 }
             }
             List<Integer> amounts;
@@ -599,13 +599,7 @@ public class CombatGroup implements Serializable, Copyable<CombatGroup> {
                 return;
             }
             if (!damageDivision.isEmpty() && amounts.size() == damageDivision.size()){
-                List<UUID> assignedAttackerIds = new ArrayList<>();
-                for (UUID attackerId : attackers) {
-                    if (game.getPermanent(attackerId) != null) {
-                        assignedAttackerIds.add(attackerId);
-                    }
-                }
-                for (int i = 0; i < assignedAttackerIds.size() && i < amounts.size(); i++) {
+                for (int i = 0; i < assignedAttackerIds.size(); i++) {
                     assigned.put(assignedAttackerIds.get(i), amounts.get(i));
                 }
             }
@@ -1072,13 +1066,7 @@ public class CombatGroup implements Serializable, Copyable<CombatGroup> {
         if (!MultiAmountType.isGoodValues(amounts, damageDivision, totalMin, totalMax)) {
             return false;
         }
-        List<UUID> assignedBlockerIds = new ArrayList<>();
-        for (UUID blockerId : blockerIds) {
-            if (game.getPermanent(blockerId) != null) {
-                assignedBlockerIds.add(blockerId);
-            }
-        }
-        if (amounts.size() != damageDivision.size() || amounts.size() != assignedBlockerIds.size()) {
+        if (amounts.size() != damageDivision.size() || amounts.size() != blockerIds.size()) {
             return false;
         }
         int assignedToBlockers = amounts.stream().mapToInt(x -> x).sum();
@@ -1089,8 +1077,8 @@ public class CombatGroup implements Serializable, Copyable<CombatGroup> {
         if (throughDamage == 0) {
             return true;
         }
-        for (int i = 0; i < assignedBlockerIds.size(); i++) {
-            Permanent blocker = game.getPermanent(assignedBlockerIds.get(i));
+        for (int i = 0; i < blockerIds.size(); i++) {
+            Permanent blocker = game.getPermanent(blockerIds.get(i));
             if (blocker == null) {
                 continue;
             }
