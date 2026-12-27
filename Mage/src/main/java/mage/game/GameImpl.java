@@ -4770,7 +4770,7 @@ public abstract class GameImpl implements Game {
 
     protected final Set<UUID> filterCommandersBySearchZone(Set<UUID> commanderMainCards, boolean returnAllCardParts) {
         // filter by zone search (example: if you search commanders on battlefield then must see all sides of mdf cards)
-        Set<UUID> filteredCards = new HashSet<>();
+        Set<UUID> filteredCards = new LinkedHashSet<>(); // keep the order of the commanders
         if (returnAllCardParts) {
             // need all card parts
             commanderMainCards.stream()
