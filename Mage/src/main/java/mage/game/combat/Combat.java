@@ -570,28 +570,17 @@ public class Combat implements Serializable, Copyable<Combat> {
                     boolean effectApplies = true;
                     for (Ability ability : entry.getValue()) {
                         Set<UUID> requiredDefenders = effect.mustAttackDefenders(ability, game);
-                        if (requiredDefenders.size() > 1) {
-                            // must attack one of several defenders (still in the game)
-                            boolean anyLeft = false;
-                            for (UUID defenderId : requiredDefenders) {
-                                Player defendingPlayer = game.getPlayer(defenderId);
-                                if (defenders.contains(defenderId) && (defendingPlayer == null || !defendingPlayer.hasLost())) {
-                                    defendersForcedToAttack.add(defenderId);
-                                    anyLeft = true;
-                                }
-                            }
-                            effectApplies = anyLeft;
-                            break;
-                        }
                         if (requiredDefenders.isEmpty()) {
                             mustAttackAnyDefender = true;
+                            break;
                         }
+                        // attacking any one of the returned defenders, still in the game, obeys the requirement
+                        effectApplies = false;
                         for (UUID defenderId : requiredDefenders) {
-                            // creature is not forced to attack players that are no longer in the game
-                            if (game.getPermanentOrLKIBattlefield(defenderId) == null && game.getPlayer(defenderId).hasLost()) {
-                                effectApplies = false;
-                            } else if (defenders.contains(defenderId)) {
+                            Player defendingPlayer = game.getPlayer(defenderId);
+                            if (defenders.contains(defenderId) && (defendingPlayer == null || !defendingPlayer.hasLost())) {
                                 defendersForcedToAttack.add(defenderId);
+                                effectApplies = true;
                             }
                         }
                         break;

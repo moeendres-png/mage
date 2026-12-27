@@ -33,8 +33,6 @@ public final class GameRandom extends Random {
 
     private long state;
     private long callsCount;
-    private double nextNextGaussian;
-    private boolean haveNextNextGaussian;
 
     public GameRandom(long seed) {
         super(0L); // super state unused; this class owns `state` directly
@@ -42,15 +40,14 @@ public final class GameRandom extends Random {
     }
 
     /**
-     * Resets the stream to an explicit seed (replay identity). Clears the gaussian
-     * cache and the consumption counter, exactly like a fresh instance.
+     * Resets the stream to an explicit seed (replay identity) and clears the consumption counter.
+     * <p>Not covered: {@link Random#nextGaussian()} keeps a second value in a private cache of Random, which is
+     * neither cleared here nor copied by {@link #copy()}. Rules code must not use nextGaussian.</p>
      */
     @Override
     public synchronized void setSeed(long seed) {
         this.state = (seed ^ MULTIPLIER) & MASK;
         this.callsCount = 0;
-        this.haveNextNextGaussian = false;
-        this.nextNextGaussian = 0.0d;
     }
 
     /**
@@ -75,8 +72,6 @@ public final class GameRandom extends Random {
         GameRandom child = new GameRandom(0L);
         child.state = this.state;
         child.callsCount = this.callsCount;
-        child.nextNextGaussian = this.nextNextGaussian;
-        child.haveNextNextGaussian = this.haveNextNextGaussian;
         return child;
     }
 

@@ -1121,10 +1121,8 @@ public class CombatGroup implements Serializable, Copyable<CombatGroup> {
                     && candidate.size() == damageDivision.size()) {
                 return candidate;
             }
-            if (player != null) {
-                game.informPlayer(player, "Illegal combat damage assignment (must total "
-                        + damage + "). Please assign again.");
-            }
+            game.informPlayer(player, "Illegal combat damage assignment (must total "
+                    + damage + "). Please assign again.");
         }
         List<Integer> fallback = new ArrayList<>();
         for (MultiAmountMessage message : damageDivision) {
