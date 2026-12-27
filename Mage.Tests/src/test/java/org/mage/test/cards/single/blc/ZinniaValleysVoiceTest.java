@@ -113,7 +113,7 @@ public class ZinniaValleysVoiceTest extends CardTestPlayerBase {
     public void testOffspringIsOfferedAgainForTheSameCard() {
         addCard(Zone.BATTLEFIELD, playerA, zinnia);
         addCard(Zone.BATTLEFIELD, playerA, "Forest", 6);
-        addCard(Zone.BATTLEFIELD, playerA, "Island", 1);
+        addCard(Zone.BATTLEFIELD, playerA, "Island", 2); // one may pay generic mana
         addCard(Zone.HAND, playerA, bears);
         addCard(Zone.HAND, playerA, "Unsummon");
 
