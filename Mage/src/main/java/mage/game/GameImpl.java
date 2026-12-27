@@ -3966,34 +3966,19 @@ public abstract class GameImpl implements Game {
         }
         // Make sure effects of no longer existing objects are removed
         getContinuousEffects().removeInactiveEffects(this);
-        // If the current monarch leaves the game. When that happens, the player whose turn it is becomes the monarch.
-        // If the monarch leaves the game on their turn, the next player in turn order becomes the monarch.
+        // CR 726.4, 727.4: if the monarch or the player who has the initiative leaves the game, the active player
+        // gets it at the same time. If the active player is leaving the game or if there is no active player,
+        // the next player in turn order gets it.
         if (playerId.equals(getMonarchId())) {
-            if (!isActivePlayer(playerId) && getActivePlayerId() != null) {
-                setMonarchId(null, getActivePlayerId());
+            UUID newMonarchId = getNextDesignationHolder(playerId);
+            if (newMonarchId != null) {
+                setMonarchId(null, newMonarchId);
             } else {
-                Player nextPlayer = getPlayerList().getNext(this, true);
-                if (nextPlayer != null) {
-                    setMonarchId(null, nextPlayer.getId());
-                }
+                getState().setMonarchId(null);
             }
         }
-        // If the player who has the initiative leaves the game, the active player takes the initiative
-        // at the same time that player leaves the game. If the active player is leaving the game or if there
-        // is no active player, the next player in turn order takes the initiative.
         if (playerId.equals(getInitiativeId())) {
-            UUID newHolderId = null;
-            if (!isActivePlayer(playerId) && getActivePlayerId() != null) {
-                newHolderId = getActivePlayerId();
-            } else {
-                // use a copy: the game's own player list tracks the current turn
-                PlayerList turnOrder = getPlayerList().copy();
-                turnOrder.setCurrent(playerId);
-                Player nextPlayer = turnOrder.getNext(this, false);
-                if (nextPlayer != null && !nextPlayer.getId().equals(playerId)) {
-                    newHolderId = nextPlayer.getId();
-                }
-            }
+            UUID newHolderId = getNextDesignationHolder(playerId);
             if (newHolderId != null) {
                 takeInitiative(null, newHolderId);
             } else {
@@ -4002,6 +3987,23 @@ public abstract class GameImpl implements Game {
         }
         // 801.2c The particular players within each player‘s range of influence are determined as each turn begins.
         // So no update of range if influence yet
+    }
+
+    /**
+     * The player who gets the monarch or the initiative from a player who leaves the game (CR 726.4, 727.4).
+     *
+     * @return null if no player is left in the game
+     */
+    private UUID getNextDesignationHolder(UUID leavingPlayerId) {
+        Player activePlayer = getPlayer(getActivePlayerId());
+        if (activePlayer != null && activePlayer.isInGame() && !activePlayer.getId().equals(leavingPlayerId)) {
+            return activePlayer.getId();
+        }
+        // use a copy: the game's own player list tracks the current turn
+        PlayerList turnOrder = getPlayerList().copy();
+        turnOrder.setCurrent(leavingPlayerId);
+        Player nextPlayer = turnOrder.getNext(this, false);
+        return nextPlayer == null || nextPlayer.getId().equals(leavingPlayerId) ? null : nextPlayer.getId();
     }
 
     @Override
