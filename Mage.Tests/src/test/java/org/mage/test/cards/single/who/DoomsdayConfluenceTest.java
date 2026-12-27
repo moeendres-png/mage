@@ -51,6 +51,7 @@ public class DoomsdayConfluenceTest extends CardTestPlayerBase {
         setChoice(playerA, sacrifice);
         setChoice(playerA, "Grizzly Bears"); // own sacrifice
         setChoice(playerB, "Savannah Lions"); // the opponent's sacrifice
+        addTarget(playerB, "Island"); // the opponent's discard
         setStrictChooseMode(true);
         setStopAt(1, PhaseStep.BEGIN_COMBAT);
         execute();
