@@ -16,7 +16,7 @@ import mage.constants.SubType;
 import mage.game.Game;
 import mage.players.Player;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -76,7 +76,7 @@ class CybershipEffect extends OneShotEffect {
         if (controller == null || damaged == null) {
             return false;
         }
-        Set<Card> cards = new HashSet<>(damaged.getLibrary().getTopCards(game, 2));
+        Set<Card> cards = new LinkedHashSet<>(damaged.getLibrary().getTopCards(game, 2));
         return !CybermanFaceDown.putOntoBattlefield(game, source, controller, cards, false).isEmpty();
     }
 }

@@ -45,10 +45,8 @@ public abstract class MatchImpl implements Match {
     protected boolean replayAvailable;
 
     // WS54: match-scoped setup RNG for seating order (shufflePlayers). Never shared
-    // with any game's Rules stream; default is a recorded non-credited seed.
+    // with any game's Rules stream.
     protected GameRandom matchRandom;
-    protected long matchSeed;
-    protected boolean matchSeedExplicit;
 
     public MatchImpl(MatchOptions options) {
         this.options = options;
@@ -56,26 +54,7 @@ public abstract class MatchImpl implements Match {
         replayAvailable = false;
         draws = 0;
         UUID defaultSeedSource = UUID.randomUUID();
-        this.matchSeed = defaultSeedSource.getMostSignificantBits() ^ defaultSeedSource.getLeastSignificantBits();
-        this.matchRandom = new GameRandom(this.matchSeed);
-        this.matchSeedExplicit = false;
-    }
-
-    @Override
-    public void setMatchSeed(long seed) {
-        this.matchSeed = seed;
-        this.matchRandom = new GameRandom(seed);
-        this.matchSeedExplicit = true;
-    }
-
-    @Override
-    public long getMatchSeed() {
-        return matchSeed;
-    }
-
-    @Override
-    public boolean isMatchSeedExplicit() {
-        return matchSeedExplicit;
+        this.matchRandom = new GameRandom(defaultSeedSource.getMostSignificantBits() ^ defaultSeedSource.getLeastSignificantBits());
     }
 
     @Override

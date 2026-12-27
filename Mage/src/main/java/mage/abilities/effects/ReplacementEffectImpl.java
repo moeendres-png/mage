@@ -21,8 +21,7 @@ public abstract class ReplacementEffectImpl extends ContinuousEffectImpl impleme
     // permanent's own static abilities that would apply to it once it's on the battlefield, and
     // continuous effects that already exist and would apply to the permanent.
     // (ContinuousEffects establishes self-scope entering applicability on this basis
-    // for the bounded layer-6 ability-removal subset; see
-    // CR61412_LAYER6_ABILITY_REMOVAL_SUPPORT. Full general future-state projection
+    // for the bounded layer-6 ability-removal subset. Full general future-state projection
     // is explicitly out of scope.)
     protected boolean selfScope;
 

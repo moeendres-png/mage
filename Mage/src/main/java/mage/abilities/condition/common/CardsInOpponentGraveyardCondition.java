@@ -33,7 +33,7 @@ public enum CardsInOpponentGraveyardCondition implements Condition {
     @Override
     public boolean apply(Game game, Ability source) {
         return game
-                .getOpponentsInGame(source.getControllerId())
+                .getOpponents(source.getControllerId())
                 .stream()
                 .map(game::getPlayer)
                 .filter(Objects::nonNull)
@@ -66,7 +66,7 @@ public enum CardsInOpponentGraveyardCondition implements Condition {
         @Override
         public String getText(Game game, Ability ability) {
             int maxGraveSize = game
-                    .getOpponentsInGame(ability.getControllerId())
+                    .getOpponents(ability.getControllerId())
                     .stream()
                     .map(game::getPlayer)
                     .filter(Objects::nonNull)

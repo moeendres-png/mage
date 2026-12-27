@@ -103,7 +103,7 @@ public abstract class PlayerImpl implements Player, Serializable {
     protected Cards sideboard;
     protected Cards hand;
     protected Graveyard graveyard;
-    protected Set<UUID> commandersIds = new HashSet<>();
+    protected Set<UUID> commandersIds = new LinkedHashSet<>();
 
     protected Abilities<Ability> abilities;
     protected Counters counters;
@@ -338,7 +338,7 @@ public abstract class PlayerImpl implements Player, Serializable {
         this.graveyard = player.getGraveyard().copy();
 
         //noinspection deprecation - it's ok to use it in inner methods
-        this.commandersIds = new HashSet<>(player.getCommandersIds());
+        this.commandersIds = new LinkedHashSet<>(player.getCommandersIds());
 
         this.abilities = player.getAbilities().copy();
         this.counters = player.getCountersAsCopy();

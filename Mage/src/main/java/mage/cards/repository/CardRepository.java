@@ -837,9 +837,6 @@ public enum CardRepository {
     }
 
     /**
-     * Exec any SQL query and return result table as string values
-     */
-    /**
      * Keys (see {@link #setCodeAndCardNumberKey}) of every stored card, day and night sides,
      * read in one query. Lets the card scanner test which set cards are already stored
      * without one database query per set card. Null if the database can't be read.
@@ -865,6 +862,9 @@ public enum CardRepository {
         return setCode + '\u0000' + cardNumber;
     }
 
+    /**
+     * Exec any SQL query and return result table as string values
+     */
     public List<List<String>> querySQL(String sql) {
         try {
             GenericRawResults<String[]> query = cardsDao.queryRaw(sql);

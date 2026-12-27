@@ -44,15 +44,13 @@ public final class InfernalSpawnOfEvil extends CardImpl {
         // 1B, Reveal Infernal Spawn of Evil from your hand, Say "It's coming!":
         // Infernal Spawn of Evil deals 1 damage to target opponent or planeswalker.
         // Activate this ability only during your upkeep and only once each turn.
+        // the mana cost is the ability's own, only that one is checked against the available mana
         Ability ability = new LimitedTimesPerTurnActivatedAbility(Zone.HAND, new DamageTargetEffect(1),
-                new CompositeCost(
-                        new ManaCostsImpl<>("{1}{B}"),
-                        new CompositeCost(
-                                new RevealSourceFromYourHandCost(),
-                                new SayCost("It's coming!"),
-                                "Reveal {this} from your hand, Say \"It's coming!\""),
-                        "{1}{B}, Reveal {this} from your hand, Say \"It's coming!\""),
-                1, IsStepCondition.getMyUpkeep());
+                new ManaCostsImpl<>("{1}{B}"), 1, IsStepCondition.getMyUpkeep());
+        ability.addCost(new CompositeCost(
+                new RevealSourceFromYourHandCost(),
+                new SayCost("It's coming!"),
+                "Reveal {this} from your hand, Say \"It's coming!\""));
         ability.addTarget(new TargetOpponentOrPlaneswalker());
         this.addAbility(ability);
     }
@@ -92,6 +90,7 @@ class SayCost extends CostImpl {
             return false;
         }
         game.informPlayers(controller.getLogName() + ": " + message);
+        paid = true;
         return true;
     }
 

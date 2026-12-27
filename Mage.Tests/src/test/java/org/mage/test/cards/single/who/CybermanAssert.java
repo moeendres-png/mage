@@ -37,4 +37,13 @@ final class CybermanAssert {
             Assert.assertEquals("base toughness", 2, permanent.getToughness().getModifiedBaseValue());
         }
     }
+
+    /**
+     * The names of the cards behind the face-down permanents, in the order in which they entered.
+     */
+    static List<String> cardNames(Game game, Player player) {
+        return faceDown(game, player).stream()
+                .map(permanent -> game.getCard(permanent.getId()).getName())
+                .collect(Collectors.toList());
+    }
 }

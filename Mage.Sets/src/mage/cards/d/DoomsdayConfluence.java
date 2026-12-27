@@ -3,22 +3,24 @@ package mage.cards.d;
 import mage.abilities.Ability;
 import mage.abilities.costs.CostImpl;
 import mage.abilities.effects.OneShotEffect;
+import mage.abilities.effects.common.SacrificeAllEffect;
+import mage.abilities.effects.common.discard.DiscardEachPlayerEffect;
 import mage.cards.CardImpl;
 import mage.cards.CardSetInfo;
 import mage.choices.Choice;
 import mage.choices.ChoiceImpl;
 import mage.constants.CardType;
 import mage.constants.Outcome;
-import mage.filter.common.FilterControlledCreaturePermanent;
+import mage.filter.common.FilterCreaturePermanent;
 import mage.filter.predicate.Predicates;
 import mage.game.Game;
-import mage.game.permanent.Permanent;
 import mage.game.permanent.token.DalekToken;
 import mage.players.Player;
-import mage.target.common.TargetSacrifice;
 import mage.util.CardUtil;
 
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -122,7 +124,7 @@ class DoomsdayConfluenceChooseCost extends CostImpl {
 
 class DoomsdayConfluenceEffect extends OneShotEffect {
 
-    private static final FilterControlledCreaturePermanent filter = new FilterControlledCreaturePermanent("nonartifact creature");
+    private static final FilterCreaturePermanent filter = new FilterCreaturePermanent("nonartifact creature");
 
     static {
         filter.add(Predicates.not(CardType.ARTIFACT.getPredicate()));
@@ -154,34 +156,20 @@ class DoomsdayConfluenceEffect extends OneShotEffect {
         int sacrifice = CardUtil.getSourceCostsTag(game, source, DoomsdayConfluenceChooseCost.TAG_SACRIFICE, 0);
         int dalek = CardUtil.getSourceCostsTag(game, source, DoomsdayConfluenceChooseCost.TAG_DALEK, 0);
         int discard = CardUtil.getSourceCostsTag(game, source, DoomsdayConfluenceChooseCost.TAG_DISCARD, 0);
-        // modes are carried out in the order they are printed, a mode chosen several times in a row
+        // modes are carried out in the order they are printed, a mode chosen several times in a row;
+        // in each of them the players choose in APNAP order and then act together (CR 101.4)
         for (int i = 0; i < sacrifice; i++) {
-            for (UUID playerId : game.getState().getPlayersInRange(controller.getId(), game)) {
-                Player player = game.getPlayer(playerId);
-                if (player == null) {
-                    continue;
-                }
-                if (!game.getBattlefield().contains(filter, player.getId(), source, game, 1)) {
-                    continue;
-                }
-                TargetSacrifice target = new TargetSacrifice(filter);
-                player.choose(Outcome.Sacrifice, target, source, game);
-                Permanent permanent = game.getPermanent(target.getFirstTarget());
-                if (permanent != null) {
-                    permanent.sacrifice(source, game);
-                }
-            }
+            new SacrificeAllEffect(1, filter).apply(game, source);
         }
         if (dalek > 0) {
             new DalekToken().putOntoBattlefield(dalek, game, source);
         }
         for (int i = 0; i < discard; i++) {
-            for (UUID opponentId : game.getOpponents(controller.getId())) {
-                Player opponent = game.getPlayer(opponentId);
-                if (opponent != null) {
-                    opponent.discard(1, false, false, source, game);
-                }
+            Map<UUID, Integer> discarding = new LinkedHashMap<>();
+            for (UUID opponentId : game.getOpponentsInApnapOrder(controller.getId())) {
+                discarding.put(opponentId, 1);
             }
+            DiscardEachPlayerEffect.doDiscard(game, source, discarding, false);
         }
         return true;
     }

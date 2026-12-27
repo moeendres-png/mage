@@ -43,7 +43,7 @@ public class LifeCompareCondition implements Condition {
                 return ComparisonType.compare(controller.getLife(), comparisonType, amount);
             case OPPONENT:
                 return game
-                        .getOpponentsInGame(controller.getId())
+                        .getOpponents(controller.getId())
                         .stream()
                         .map(game::getPlayer)
                         .filter(Objects::nonNull)

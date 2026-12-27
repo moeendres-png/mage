@@ -1,5 +1,7 @@
 package org.mage.test.cards.single.who;
 
+import java.util.Arrays;
+import org.junit.Assert;
 import mage.constants.PhaseStep;
 import mage.constants.Zone;
 import org.junit.Test;
@@ -58,5 +60,32 @@ public class DeathInHeavenTest extends CardTestPlayerBase {
 
         assertExileCount(playerB, "Grizzly Bears", 1);
         CybermanAssert.assertCybermen(currentGame, playerA, 0);
+    }
+
+    /**
+     * The same seed has to give the same game: the Cybermen enter in the order of the cards, not in the order of a hash set.
+     */
+    @Test
+    public void testTheCybermenEnterInTheOrderOfTheExiledCards() {
+        String[] creatures = {
+                "Grizzly Bears", "Silvercoat Lion", "Hill Giant", "Goblin Piker",
+                "Pillarfield Ox", "Coral Merfolk", "Walking Corpse", "Runeclaw Bear"
+        };
+        for (String creature : creatures) {
+            addCard(Zone.GRAVEYARD, playerB, creature);
+        }
+        removeAllCardsFromLibrary(playerB);
+        addCard(Zone.LIBRARY, playerB, "Mountain", 10);
+        addCard(Zone.BATTLEFIELD, playerA, "Swamp", 4);
+        addCard(Zone.HAND, playerA, saga);
+
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, saga);
+        addTarget(playerA, playerB); // chapter I
+        addTarget(playerA, playerB); // chapter II
+        setStrictChooseMode(true);
+        setStopAt(5, PhaseStep.POSTCOMBAT_MAIN);
+        execute();
+
+        Assert.assertEquals(Arrays.asList(creatures), CybermanAssert.cardNames(currentGame, playerA));
     }
 }

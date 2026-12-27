@@ -6,7 +6,8 @@ import mage.ObjectColor;
 import mage.abilities.common.SimpleActivatedAbility;
 import mage.abilities.costs.common.PayLifeCost;
 import mage.abilities.costs.mana.ManaCostsImpl;
-import mage.abilities.costs.OrCost;
+import mage.abilities.common.SimpleStaticAbility;
+import mage.abilities.costs.Cost;
 import mage.abilities.effects.common.CounterTargetEffect;
 import mage.abilities.effects.common.InfoEffect;
 import mage.abilities.keyword.CumulativeUpkeepAbility;
@@ -37,11 +38,15 @@ public final class TidalControl extends CardImpl {
         this.addAbility(new CumulativeUpkeepAbility(new ManaCostsImpl<>("{2}")));
 
         // Pay 2 life or {2}: Counter target red or green spell. Any player may activate this ability.
-        SimpleActivatedAbility ability = new SimpleActivatedAbility(new CounterTargetEffect(), new OrCost("pay 2 life or pay {2}", new PayLifeCost(2), new ManaCostsImpl<>("{2}")));
-        ability.addTarget(new TargetSpell(filter));
-        ability.setMayActivate(TargetController.ANY);
-        ability.addEffect(new InfoEffect("Any player may activate this ability"));
-        this.addAbility(ability);
+        // two abilities, because only the mana costs of an ability are checked against the available mana
+        this.addAbility(new SimpleStaticAbility(Zone.ALL, new InfoEffect("Pay 2 life or pay {2}: "
+                + "Counter target red or green spell. Any player may activate this ability")));
+        for (Cost cost : new Cost[]{new PayLifeCost(2), new ManaCostsImpl<>("{2}")}) {
+            SimpleActivatedAbility ability = new SimpleActivatedAbility(new CounterTargetEffect(), cost);
+            ability.addTarget(new TargetSpell(filter));
+            ability.setMayActivate(TargetController.ANY);
+            this.addAbility(ability.setRuleVisible(false));
+        }
     }
 
     private TidalControl(final TidalControl card) {

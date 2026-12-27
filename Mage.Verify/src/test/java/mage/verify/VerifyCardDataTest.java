@@ -2735,7 +2735,13 @@ public class VerifyCardDataTest {
                 boolean foundTargetedAbility = recursiveTargetAbilityCheck(ability, 0);
                 boolean recursiveAbility = recursiveTargetAbilityCheck(ability, 4);
 
-                if (needTargetedAbility && !(foundTargetedAbility || recursiveAbilityText || recursiveAbility)
+                // One printed ability with a choice of costs can be several abilities: the text is then a visible info
+                // ability, and the hidden abilities behind it must have the target.
+                boolean textOfHiddenAbility = !ability.getEffects().isEmpty()
+                        && ability.getEffects().stream().allMatch(InfoEffect.class::isInstance)
+                        && card.getAbilities().stream().anyMatch(x -> !x.getRuleVisible() && recursiveTargetAbilityCheck(x, 0));
+
+                if (needTargetedAbility && !(foundTargetedAbility || recursiveAbilityText || recursiveAbility || textOfHiddenAbility)
                         && card.getAbilities().stream().noneMatch(x -> x instanceof LevelUpAbility)) { // Targeting Level Up abilities' text is put in the power-toughness setting effect
                     fail(card, "abilities", "wrong target settings (must be targeted, but is not):" + ability.getClass().getSimpleName());
                 }

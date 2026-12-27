@@ -18,7 +18,7 @@ import mage.players.Player;
 import mage.target.TargetPlayer;
 import mage.util.CardUtil;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -80,7 +80,7 @@ class DeathInHeavenExileEffect extends OneShotEffect {
             return false;
         }
         player.millCards(2, source, game);
-        Set<Card> cards = new HashSet<>(player.getGraveyard().getCards(game));
+        Set<Card> cards = new LinkedHashSet<>(player.getGraveyard().getCards(game));
         controller.moveCardsToExile(
                 cards, source, game, true,
                 CardUtil.getExileZoneId(game, source), CardUtil.getSourceName(game, source)
@@ -113,7 +113,7 @@ class DeathInHeavenReturnEffect extends OneShotEffect {
         if (controller == null || zone == null) {
             return false;
         }
-        Set<Card> cards = new HashSet<>(zone.getCards(StaticFilters.FILTER_CARD_CREATURE, game));
+        Set<Card> cards = new LinkedHashSet<>(zone.getCards(StaticFilters.FILTER_CARD_CREATURE, game));
         return !CybermanFaceDown.putOntoBattlefield(game, source, controller, cards, false).isEmpty();
     }
 }

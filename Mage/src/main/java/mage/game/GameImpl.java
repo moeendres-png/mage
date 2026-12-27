@@ -2675,6 +2675,35 @@ public abstract class GameImpl implements Game {
     }
 
     /**
+     * All players in APNAP order (rule 101.4): the active player first, then the others in turn order,
+     * following the game's own static turn-order list (including reversed turn order). Players that
+     * already left the game are kept in their turn-order position, so callers see the same players as a
+     * plain iteration over all players, only in rules order.
+     */
+    private List<Player> getPlayersInApnapOrderIncludingLeft() {
+        List<Player> ordered = new ArrayList<>();
+        PlayerList turnOrder = state.getPlayerList().copy();
+        if (turnOrder.isEmpty()) {
+            return ordered;
+        }
+        turnOrder.setCurrent(state.getActivePlayerId());
+        UUID playerId = turnOrder.get();
+        for (int index = 0; index < turnOrder.size(); index++) {
+            Player player = getPlayer(playerId);
+            if (player != null) {
+                ordered.add(player);
+            }
+            playerId = isTurnOrderReversed() ? turnOrder.getPrevious() : turnOrder.getNext();
+        }
+        for (Player player : state.getPlayers().values()) {
+            if (!ordered.contains(player)) {
+                ordered.add(player);
+            }
+        }
+        return ordered;
+    }
+
+    /**
      * 117.5. Each time a player would get priority, the game first performs all
      * applicable state-based actions as a single event (see rule 704,
      * “State-Based Actions”), then repeats this process until no state-based
@@ -2757,35 +2786,6 @@ public abstract class GameImpl implements Game {
      * until no further state-based actions are performed and no abilities
      * trigger. Then the player who would have received priority does so.
      */
-    /**
-     * All players in APNAP order (rule 101.4): the active player first, then the others in turn order,
-     * following the game's own static turn-order list (including reversed turn order). Players that
-     * already left the game are kept in their turn-order position, so callers see the same players as a
-     * plain iteration over all players, only in rules order.
-     */
-    private List<Player> getPlayersInApnapOrderIncludingLeft() {
-        List<Player> ordered = new ArrayList<>();
-        PlayerList turnOrder = state.getPlayerList().copy();
-        if (turnOrder.isEmpty()) {
-            return ordered;
-        }
-        turnOrder.setCurrent(state.getActivePlayerId());
-        UUID playerId = turnOrder.get();
-        for (int index = 0; index < turnOrder.size(); index++) {
-            Player player = getPlayer(playerId);
-            if (player != null) {
-                ordered.add(player);
-            }
-            playerId = isTurnOrderReversed() ? turnOrder.getPrevious() : turnOrder.getNext();
-        }
-        for (Player player : state.getPlayers().values()) {
-            if (!ordered.contains(player)) {
-                ordered.add(player);
-            }
-        }
-        return ordered;
-    }
-
     protected boolean checkStateBasedActions() {
         AtomicBoolean somethingHappened = new AtomicBoolean(false);
 
@@ -3966,34 +3966,14 @@ public abstract class GameImpl implements Game {
         }
         // Make sure effects of no longer existing objects are removed
         getContinuousEffects().removeInactiveEffects(this);
-        // If the current monarch leaves the game. When that happens, the player whose turn it is becomes the monarch.
-        // If the monarch leaves the game on their turn, the next player in turn order becomes the monarch.
+        // CR 726.4, 727.4: if the monarch or the player who has the initiative leaves the game, the active player
+        // gets it at the same time. If the active player is leaving the game or if there is no active player,
+        // the next player in turn order gets it.
         if (playerId.equals(getMonarchId())) {
-            if (!isActivePlayer(playerId) && getActivePlayerId() != null) {
-                setMonarchId(null, getActivePlayerId());
-            } else {
-                Player nextPlayer = getPlayerList().getNext(this, true);
-                if (nextPlayer != null) {
-                    setMonarchId(null, nextPlayer.getId());
-                }
-            }
+            giveMonarchFromLeavingPlayer(playerId);
         }
-        // If the player who has the initiative leaves the game, the active player takes the initiative
-        // at the same time that player leaves the game. If the active player is leaving the game or if there
-        // is no active player, the next player in turn order takes the initiative.
         if (playerId.equals(getInitiativeId())) {
-            UUID newHolderId = null;
-            if (!isActivePlayer(playerId) && getActivePlayerId() != null) {
-                newHolderId = getActivePlayerId();
-            } else {
-                // use a copy: the game's own player list tracks the current turn
-                PlayerList turnOrder = getPlayerList().copy();
-                turnOrder.setCurrent(playerId);
-                Player nextPlayer = turnOrder.getNext(this, false);
-                if (nextPlayer != null && !nextPlayer.getId().equals(playerId)) {
-                    newHolderId = nextPlayer.getId();
-                }
-            }
+            UUID newHolderId = getNextDesignationHolder(playerId);
             if (newHolderId != null) {
                 takeInitiative(null, newHolderId);
             } else {
@@ -4002,6 +3982,46 @@ public abstract class GameImpl implements Game {
         }
         // 801.2c The particular players within each player‘s range of influence are determined as each turn begins.
         // So no update of range if influence yet
+    }
+
+    /**
+     * CR 726.4. A player who can't become the monarch (Jared Carthalion, True Heir) is passed over for the next
+     * one in turn order; if nobody can, there is no monarch.
+     */
+    private void giveMonarchFromLeavingPlayer(UUID leavingPlayerId) {
+        UUID candidateId = getNextDesignationHolder(leavingPlayerId);
+        PlayerList turnOrder = getPlayerList().copy();
+        if (candidateId != null) {
+            turnOrder.setCurrent(candidateId);
+        }
+        for (int tries = 0; candidateId != null && tries < turnOrder.size(); tries++) {
+            if (!candidateId.equals(leavingPlayerId)) {
+                setMonarchId(null, candidateId);
+                if (!leavingPlayerId.equals(getMonarchId())) {
+                    return;
+                }
+            }
+            Player next = turnOrder.getNext(this, false);
+            candidateId = next == null ? null : next.getId();
+        }
+        getState().setMonarchId(null);
+    }
+
+    /**
+     * The player who gets the monarch or the initiative from a player who leaves the game (CR 726.4, 727.4).
+     *
+     * @return null if no player is left in the game
+     */
+    private UUID getNextDesignationHolder(UUID leavingPlayerId) {
+        Player activePlayer = getPlayer(getActivePlayerId());
+        if (activePlayer != null && activePlayer.isInGame() && !activePlayer.getId().equals(leavingPlayerId)) {
+            return activePlayer.getId();
+        }
+        // use a copy: the game's own player list tracks the current turn
+        PlayerList turnOrder = getPlayerList().copy();
+        turnOrder.setCurrent(leavingPlayerId);
+        Player nextPlayer = turnOrder.getNext(this, false);
+        return nextPlayer == null || nextPlayer.getId().equals(leavingPlayerId) ? null : nextPlayer.getId();
     }
 
     @Override
@@ -4704,7 +4724,8 @@ public abstract class GameImpl implements Game {
             return;
         }
 
-        if (getMonarchId() == null) {
+        // the designation and its triggers are added once per game, there may be a time without a monarch
+        if (getState().getDesignations().stream().noneMatch(Monarch.class::isInstance)) {
             getState().addDesignation(new Monarch(), this, monarchId);
         }
 
@@ -4770,7 +4791,7 @@ public abstract class GameImpl implements Game {
 
     protected final Set<UUID> filterCommandersBySearchZone(Set<UUID> commanderMainCards, boolean returnAllCardParts) {
         // filter by zone search (example: if you search commanders on battlefield then must see all sides of mdf cards)
-        Set<UUID> filteredCards = new HashSet<>();
+        Set<UUID> filteredCards = new LinkedHashSet<>(); // keep the order of the commanders
         if (returnAllCardParts) {
             // need all card parts
             commanderMainCards.stream()

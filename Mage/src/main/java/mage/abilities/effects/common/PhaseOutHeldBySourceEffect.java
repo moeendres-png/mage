@@ -71,7 +71,7 @@ public class PhaseOutHeldBySourceEffect extends OneShotEffect {
         return true;
     }
 
-    static boolean sourceHolds(MageObjectReference held, boolean whileSourceTapped, Ability source, Game game) {
+    static boolean sourceHolds(boolean whileSourceTapped, Ability source, Game game) {
         Permanent holder = source.getSourcePermanentIfItStillExists(game);
         return holder != null && (!whileSourceTapped || holder.isTapped());
     }
@@ -107,7 +107,7 @@ public class PhaseOutHeldBySourceEffect extends OneShotEffect {
         public boolean applies(GameEvent event, Ability source, Game game) {
             return event.getTargetId().equals(held.getSourceId())
                     && held.getPermanent(game) != null
-                    && sourceHolds(held, whileSourceTapped, source, game);
+                    && sourceHolds(whileSourceTapped, source, game);
         }
 
         @Override

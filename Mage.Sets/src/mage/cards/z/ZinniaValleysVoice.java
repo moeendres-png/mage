@@ -89,7 +89,8 @@ public final class ZinniaValleysVoice extends CardImpl {
 /**
  * Offspring {2} as granted by Zinnia. Behaves like the keyword, but asks for the additional cost only once per cast:
  * while a spell is being cast the granting effect can leave more than one copy of the granted ability on the spell
- * (the effect itself and its bridge to the permanent), and each copy would ask on its own.
+ * (the effect itself and its bridge to the permanent), and each copy would ask on its own. A card that is cast again
+ * is a new object (CR 400.7) and asks again.
  */
 class ZinniaOffspringAbility extends StaticAbility implements OptionalAdditionalSourceCosts {
 
@@ -128,7 +129,7 @@ class ZinniaOffspringAbility extends StaticAbility implements OptionalAdditional
         if (player == null) {
             return;
         }
-        String askedKey = ASKED_KEY + ability.getId();
+        String askedKey = ASKED_KEY + ability.getId() + '_' + game.getState().getZoneChangeCounter(ability.getSourceId());
         if (game.getState().getValue(askedKey) != null) {
             return;
         }

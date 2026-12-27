@@ -75,14 +75,6 @@ public class CommanderPlaysCountWatcher extends Watcher {
     }
 
     /**
-     * Returns an immutable copy of the command-zone cast history currently
-     * stored in this Rules-Core watcher.
-     */
-    public CommanderPlaysCountState getStateForGameLoad() {
-        return CommanderPlaysCountState.fromMap(this.playsCount);
-    }
-
-    /**
      * Restore canonical command-zone cast history as part of an explicit game
      * state load.
      *

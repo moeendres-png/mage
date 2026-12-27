@@ -23,7 +23,7 @@ import mage.players.Player;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -88,11 +88,11 @@ final class SpaceSectors {
     @SuppressWarnings("unchecked")
     static Map<MageObjectReference, String> get(Ability source, Game game) {
         Object value = game.getState().getValue(key(source));
-        return value instanceof Map ? (Map<MageObjectReference, String>) value : new HashMap<>();
+        return value instanceof Map ? (Map<MageObjectReference, String>) value : new LinkedHashMap<>();
     }
 
     static void assign(Ability source, Game game, Permanent creature, String sector) {
-        Map<MageObjectReference, String> sectors = new HashMap<>(get(source, game));
+        Map<MageObjectReference, String> sectors = new LinkedHashMap<>(get(source, game));
         sectors.put(new MageObjectReference(creature, game), sector);
         game.getState().setValue(key(source), sectors);
     }

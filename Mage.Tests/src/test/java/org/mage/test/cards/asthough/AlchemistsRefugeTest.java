@@ -67,4 +67,35 @@ public class AlchemistsRefugeTest extends CardTestPlayerBase {
         setStopAt(4, PhaseStep.BEGIN_COMBAT);
         execute();
     }
+
+    /**
+     * CR 602.2b, 601.2g-h: without {G}{U} the cost can't be paid, so the ability can't be activated
+     */
+    @Test
+    public void testNotOfferedWithoutMana() {
+        addCard(Zone.BATTLEFIELD, playerA, "Alchemist's Refuge");
+        addCard(Zone.BATTLEFIELD, playerA, "Forest");
+
+        checkPlayableAbility("only {G}", 1, PhaseStep.PRECOMBAT_MAIN, playerA, "{G}{U}, {T}:", false);
+
+        setStopAt(1, PhaseStep.BEGIN_COMBAT);
+        execute();
+    }
+
+    /**
+     * CR 601.2f: a cost increase for activated abilities applies
+     */
+    @Test
+    public void testCostIncreaseApplies() {
+        addCard(Zone.BATTLEFIELD, playerA, "Alchemist's Refuge");
+        addCard(Zone.BATTLEFIELD, playerA, "Forest");
+        addCard(Zone.BATTLEFIELD, playerA, "Island");
+        // Activated abilities cost {2} more to activate unless they're mana abilities.
+        addCard(Zone.BATTLEFIELD, playerB, "Suppression Field");
+
+        checkPlayableAbility("costs {2}{G}{U}", 1, PhaseStep.PRECOMBAT_MAIN, playerA, "{G}{U}, {T}:", false);
+
+        setStopAt(1, PhaseStep.BEGIN_COMBAT);
+        execute();
+    }
 }

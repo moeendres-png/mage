@@ -7,6 +7,9 @@ import mage.game.permanent.Permanent;
 import org.junit.Assert;
 import org.junit.Test;
 import org.mage.test.serverside.base.CardTestPlayerBase;
+import java.util.Arrays;
+import java.util.stream.Collectors;
+import mage.MageObject;
 
 /**
  * Space Beleren {2}{W}{U}
@@ -132,5 +135,32 @@ public class SpaceBelerenTest extends CardTestPlayerBase {
         setStrictChooseMode(true);
         setStopAt(1, PhaseStep.END_COMBAT);
         execute();
+    }
+
+    /**
+     * The same seed has to give the same game: the order follows the cards, not a hash set.
+     */
+    @Test
+    public void testDestroysInTheOrderOfTheAssignment() {
+        String[] creatures = {
+                "Silvercoat Lion", "Goblin Piker", "Pillarfield Ox", "Coral Merfolk",
+                "Walking Corpse", "Runeclaw Bear", "Raging Goblin", "Fugitive Wizard"
+        };
+        addLands();
+        for (String creature : creatures) {
+            addCard(Zone.BATTLEFIELD, playerB, creature);
+            setChoice(playerB, "Alpha");
+        }
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, beleren);
+        addCounters(1, PhaseStep.BEGIN_COMBAT, playerA, beleren, CounterType.LOYALTY, 3);
+        activateAbility(1, PhaseStep.POSTCOMBAT_MAIN, playerA, ultimate);
+        setChoice(playerA, "Alpha");
+        setStrictChooseMode(true);
+        setStopAt(1, PhaseStep.END_TURN);
+        execute();
+
+        Assert.assertEquals(Arrays.asList(creatures), playerB.getGraveyard().getCards(currentGame).stream()
+                .map(MageObject::getName)
+                .collect(Collectors.toList()));
     }
 }
