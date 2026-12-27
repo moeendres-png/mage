@@ -3,7 +3,10 @@ package org.mage.test.combat;
 import mage.abilities.Ability;
 import mage.abilities.common.SimpleStaticAbility;
 import mage.abilities.effects.common.combat.AttacksIfAbleAllEffect;
+import mage.abilities.costs.mana.ManaCostsImpl;
+import mage.abilities.effects.common.combat.BlocksIfAbleAllEffect;
 import mage.abilities.effects.common.combat.CantBeBlockedByMoreThanOneAllEffect;
+import mage.abilities.effects.common.combat.CantBlockUnlessPayManaAllEffect;
 import mage.abilities.effects.common.continuous.GainAbilityAllEffect;
 import mage.abilities.keyword.MenaceAbility;
 import mage.constants.Duration;
@@ -270,6 +273,76 @@ public class MustBeBlockedAndMenaceTest extends CardTestPlayerBase {
     private void addAllAttack() {
         addCustomCardWithAbility("all attack", playerA, new SimpleStaticAbility(
                 new AttacksIfAbleAllEffect(StaticFilters.FILTER_PERMANENT_CREATURES)));
+    }
+
+    private void addAllBlock() {
+        addCustomCardWithAbility("all block", playerA, new SimpleStaticAbility(
+                new BlocksIfAbleAllEffect(StaticFilters.FILTER_PERMANENT_CREATURES)));
+    }
+
+    /** CR 509.1c: "blocks each combat if able" does not make anyone pay a cost. */
+    @Test
+    public void test_BlockIfAbleDoesNotRequireAPaidBlock() {
+        addAllBlock();
+        Assert.assertEquals("no block is legal", 0, declareAgainst(
+                Arrays.asList(X), Arrays.asList(Z, "Archangel of Tithes"), new String[][]{NONE}));
+    }
+
+    /** The second creature would have to pay, so the menace attacker can't get two blockers. */
+    @Test
+    public void test_BlockIfAbleDoesNotCountCreaturesThatWouldHaveToPay() {
+        addAllBlock();
+        FilterCreaturePermanent filter = new FilterCreaturePermanent();
+        filter.add(new NamePredicate(Y));
+        addCustomCardWithAbility("bears pay", playerA, new SimpleStaticAbility(
+                new CantBlockUnlessPayManaAllEffect(new ManaCostsImpl<>("{1}"), false, filter)));
+        Assert.assertEquals("no block is legal", 0, declareAgainst(
+                Arrays.asList(X, Y), Arrays.asList(MENACE), new String[][]{NONE}));
+    }
+
+    @Test
+    public void test_BlockIfAbleDoesNotRequireALoneCreatureThatCantBlockAlone() {
+        addAllBlock();
+        Assert.assertEquals("no block is legal", 0, declareAgainst(
+                Arrays.asList("Mogg Flunkies"), Arrays.asList(Z), new String[][]{NONE}));
+    }
+
+    @Test
+    public void test_BlockIfAbleRequiresTheCreatureThatCantBlockAloneWithAnother() {
+        addAllBlock();
+        Assert.assertEquals("refused declarations", 2, declareAgainst(
+                Arrays.asList("Mogg Flunkies", X), Arrays.asList(Z),
+                NONE, new String[]{X, Z}, new String[]{X, Z, "Mogg Flunkies", Z}));
+    }
+
+    @Test
+    public void test_BlockIfAbleRequiresTwoThatCantBlockAlone() {
+        addAllBlock();
+        Assert.assertEquals("refused declarations", 1, declareAgainst(
+                Arrays.asList("Mogg Flunkies", "Mogg Flunkies"), Arrays.asList(Z),
+                NONE, new String[]{"Mogg Flunkies", Z, "Mogg Flunkies#1", Z}));
+    }
+
+    @Test
+    public void test_BlockIfAbleComputerBlocksWithBoth() {
+        addAllBlock();
+        declare(Arrays.asList("Mogg Flunkies", X), Arrays.asList(Z));
+        assertBlocking("Mogg Flunkies", 1);
+        assertBlocking(X, 1);
+    }
+
+    /** It paid to block one attacker; blocking the second one too would cost again. */
+    @Test
+    public void test_BlockAllAttackersDoesNotRequireAPaidBlock() {
+        addCard(Zone.BATTLEFIELD, playerB, "Plains", 2);
+        addCard(Zone.HAND, playerB, "Blaze of Glory");
+        addCustomCardWithAbility("blocks cost", playerA, new SimpleStaticAbility(
+                new CantBlockUnlessPayManaAllEffect(new ManaCostsImpl<>("{1}"))));
+        castSpell(1, PhaseStep.DECLARE_ATTACKERS, playerB, "Blaze of Glory", X);
+        setChoice(playerB, true); // pay {1} to block
+        Assert.assertEquals("one paid block is legal", 0, declareAgainst(
+                Arrays.asList(X), Arrays.asList(Z, Y), new String[][]{{X, Z}}));
+        assertBlocking(X, 1);
     }
 
     private void assertBlocking(String name, int amount) {

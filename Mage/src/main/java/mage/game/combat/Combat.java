@@ -999,6 +999,66 @@ public class Combat implements Serializable, Copyable<Combat> {
     }
 
     /**
+     * CR 509.1c: nobody has to pay a cost to obey a requirement.
+     */
+    private boolean costsToBlock(Permanent blocker, UUID attackingCreatureId, Game game) {
+        return game.getContinuousEffects().checkIfThereArePayCostToAttackBlockEffects(
+                new DeclareBlockerEvent(attackingCreatureId, blocker.getId(), blocker.getControllerId()), game);
+    }
+
+    /**
+     * Does a restriction forbid this block once all blocks are declared (can't block alone)?
+     */
+    private boolean isForbiddenOnceDeclared(Permanent blocker, Game game) {
+        return game.getContinuousEffects().getApplicableRestrictionEffects(blocker, game).entrySet().stream()
+                .anyMatch(entry -> entry.getValue().stream()
+                        .anyMatch(ability -> !entry.getKey().canBlockCheckAfter(ability, game, false)));
+    }
+
+    /**
+     * Can the creature block the attacker, at least together with the other creatures of its controller that
+     * can block without paying? Blocks them on trial for restrictions like "can't block alone"; the groups
+     * are restored.
+     */
+    private boolean canBlockWithTheOthers(Permanent creature, UUID attackingCreatureId, Game game) {
+        Map<Permanent, CombatGroup> trial = new LinkedHashMap<>();
+        try {
+            addTrialBlocker(creature, findGroup(attackingCreatureId), trial);
+            if (!isForbiddenOnceDeclared(creature, game)) {
+                return true;
+            }
+            for (Permanent other : game.getBattlefield().getAllActivePermanents(creature.getControllerId())) {
+                if (!other.isCreature(game) || other.getBlocking() > 0) {
+                    continue;
+                }
+                for (UUID attackerId : getAttackers()) {
+                    CombatGroup group = findGroup(attackerId);
+                    Permanent attacker = game.getPermanent(attackerId);
+                    if (attacker != null && canBlockInThisCombat(other, attackerId, game)
+                            && !costsToBlock(other, attackerId, game)
+                            && (attacker.getMaxBlockedBy() == 0 || group.blockers.size() < attacker.getMaxBlockedBy())
+                            && group.canBlock(other, game)) {
+                        addTrialBlocker(other, group, trial);
+                        break;
+                    }
+                }
+            }
+            return !isForbiddenOnceDeclared(creature, game);
+        } finally {
+            trial.forEach((blocker, group) -> {
+                group.blockers.remove(blocker.getId());
+                blocker.setBlocking(blocker.getBlocking() - 1);
+            });
+        }
+    }
+
+    private void addTrialBlocker(Permanent blocker, CombatGroup group, Map<Permanent, CombatGroup> trial) {
+        group.blockers.add(blocker.getId());
+        blocker.setBlocking(blocker.getBlocking() + 1);
+        trial.put(blocker, group);
+    }
+
+    /**
      * CR 509.1c with an attacker that needs several blockers (menace): can the creature and the other
      * creatures of the same controller that must block and have no block yet block this attacker
      * together? Blockers are added to the group one after another, so restrictions that depend on the
@@ -1013,7 +1073,8 @@ public class Combat implements Serializable, Copyable<Combat> {
         participants.add(creature);
         for (Permanent other : game.getBattlefield().getAllActivePermanents(creature.getControllerId())) {
             if (other.getId().equals(creature.getId()) || !other.isCreature(game) || other.getBlocking() > 0
-                    || !canBlockInThisCombat(other, attackingCreatureId, game)) {
+                    || !canBlockInThisCombat(other, attackingCreatureId, game)
+                    || costsToBlock(other, attackingCreatureId, game)) {
                 continue;
             }
             for (RequirementEffect effect : game.getContinuousEffects().getApplicableRequirementEffects(other, false, game).keySet()) {
@@ -1113,7 +1174,8 @@ public class Combat implements Serializable, Copyable<Combat> {
                             Set<UUID> attackersToBlock = new LinkedHashSet<>();
                             boolean mayBlock = false;
                             for (UUID attackingCreatureId : getAttackers()) {
-                                if (canBlockInThisCombat(creature, attackingCreatureId, game)) {
+                                if (canBlockInThisCombat(creature, attackingCreatureId, game)
+                                        && !costsToBlock(creature, attackingCreatureId, game)) {
                                     Permanent attackingCreature = game.getPermanent(attackingCreatureId);
                                     if (attackingCreature != null) {
                                         // check if the attacker is already blocked by a max of blockers, so blocker can't block it also
@@ -1216,7 +1278,9 @@ public class Combat implements Serializable, Copyable<Combat> {
                             // check that it can block at least one of the attackers and no restictions prevent this
                             boolean mayBlock = false;
                             for (UUID attackingCreatureId : getAttackers()) {
-                                if (canBlockInThisCombat(creature, attackingCreatureId, game)) {
+                                if (canBlockInThisCombat(creature, attackingCreatureId, game)
+                                        && !costsToBlock(creature, attackingCreatureId, game)
+                                        && canBlockWithTheOthers(creature, attackingCreatureId, game)) {
                                     Permanent attackingCreature = game.getPermanent(attackingCreatureId);
                                     if (attackingCreature != null) {
                                         // check if the attacker is already blocked by a max of blockers, so blocker can't block it also
@@ -1275,6 +1339,7 @@ public class Combat implements Serializable, Copyable<Combat> {
                                     if (defender != null) {
                                         for (UUID attackingCreatureId : getAttackers()) {
                                             if (canBlockInThisCombat(creature, attackingCreatureId, game)
+                                                    && !costsToBlock(creature, attackingCreatureId, game)
                                                     && !findGroup(attackingCreatureId).getBlockers().contains(creature.getId())) {
                                                 defender.declareBlocker(defender.getId(), creature.getId(), attackingCreatureId, game);
                                                 break;
@@ -1657,11 +1722,9 @@ public class Combat implements Serializable, Copyable<Combat> {
                 CombatGroup group = findGroup(entry.getKey());
                 for (UUID blockerId : group.blockers) {
                     Permanent blocker = game.getPermanent(blockerId);
-                    game.getContinuousEffects().getApplicableRestrictionEffects(blocker, game).forEach((effect, abilities) -> {
-                        if (abilities.stream().anyMatch(ability -> !effect.canBlockCheckAfter(ability, game, false))) {
-                            disobeyingBlockers.add(blockerId);
-                        }
-                    });
+                    if (isForbiddenOnceDeclared(blocker, game)) {
+                        disobeyingBlockers.add(blockerId);
+                    }
                 }
                 Permanent attacker = game.getPermanent(entry.getKey());
                 if (attacker != null && !group.blockers.isEmpty()) {
