@@ -19,7 +19,7 @@ import mage.game.Game;
 import mage.players.Player;
 import mage.target.TargetPermanent;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -92,7 +92,7 @@ class SemestersEndEffect extends OneShotEffect {
 
 class SemestersEndReturnEffect extends OneShotEffect {
 
-    private final Set<MageObjectReference> morSet = new HashSet<>();
+    private final Set<MageObjectReference> morSet = new LinkedHashSet<>();
 
     SemestersEndReturnEffect(Cards cards, Game game) {
         super(Outcome.Benefit);

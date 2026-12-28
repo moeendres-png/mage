@@ -14,7 +14,7 @@ import mage.game.Game;
 import mage.game.events.GameEvent;
 import mage.game.permanent.Permanent;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Iterator;
 import java.util.Set;
 import java.util.UUID;
@@ -64,7 +64,7 @@ class LightmineFieldTriggeredAbility extends TriggeredAbilityImpl {
 
     @Override
     public boolean checkTrigger(GameEvent event, Game game) {
-        Set<MageObjectReference> attackSet = new HashSet<>();
+        Set<MageObjectReference> attackSet = new LinkedHashSet<>();
         for (UUID attackerId : game.getCombat().getAttackers()) {
             Permanent attacker = game.getPermanent(attackerId);
             if (attacker != null) {
