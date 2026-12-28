@@ -1,7 +1,9 @@
 package org.mage.test.cards.single.stx;
 
+import mage.MageObjectReference;
 import mage.abilities.DelayedTriggeredAbility;
 import mage.abilities.effects.Effect;
+import mage.cards.Card;
 import mage.constants.PhaseStep;
 import mage.constants.Zone;
 import org.junit.Assert;
@@ -9,7 +11,11 @@ import org.junit.Test;
 import org.mage.test.serverside.base.CardTestPlayerBase;
 
 import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 
 /**
  * Verifies that Semester's End keeps exiled permanents in deterministic insertion order
@@ -26,13 +32,15 @@ public class SemestersEndDeterminismTest extends CardTestPlayerBase {
         addCard(Zone.BATTLEFIELD, playerA, "Savannah Lions");
         addCard(Zone.HAND, playerA, "Semester's End");
 
+        List<String> expected = Arrays.asList("Grizzly Bears", "Memnite", "Ornithopter", "Savannah Lions");
         castSpell(
                 1,
                 PhaseStep.PRECOMBAT_MAIN,
                 playerA,
                 "Semester's End",
-                "Grizzly Bears^Memnite^Ornithopter^Savannah Lions"
+                String.join("^", expected)
         );
+        setStrictChooseMode(true);
         setStopAt(1, PhaseStep.POSTCOMBAT_MAIN);
         execute();
 
@@ -49,6 +57,13 @@ public class SemestersEndDeterminismTest extends CardTestPlayerBase {
                                     + (morSet == null ? "null" : morSet.getClass().getName()),
                             morSet instanceof LinkedHashSet
                     );
+                    List<String> actual = new ArrayList<>();
+                    for (MageObjectReference mor : (Set<MageObjectReference>) morSet) {
+                        Card card = mor.getCard(currentGame);
+                        Assert.assertNotNull(card);
+                        actual.add(card.getName());
+                    }
+                    Assert.assertEquals(expected, actual);
                     found = true;
                 }
             }
