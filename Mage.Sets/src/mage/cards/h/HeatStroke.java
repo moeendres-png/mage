@@ -2,7 +2,6 @@
 package mage.cards.h;
 
 import java.util.LinkedHashSet;
-import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -63,7 +62,7 @@ class HeatStrokeEffect extends OneShotEffect {
 
         Set<Permanent> inROI = new LinkedHashSet<>(game.getBattlefield().getActivePermanents(StaticFilters.FILTER_PERMANENT_CREATURE, source.getControllerId(), source, game));
         boolean toRet = false;
-        Set<MageObjectReference> toDestroy = new HashSet<>();
+        Set<MageObjectReference> toDestroy = new LinkedHashSet<>();
 
         if (blockedWatcher != null){
             toDestroy.addAll(blockedWatcher.getBlockedThisTurnCreatures());

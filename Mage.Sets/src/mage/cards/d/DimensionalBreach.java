@@ -19,7 +19,7 @@ import mage.players.Player;
 import mage.target.TargetCard;
 import mage.target.common.TargetCardInExile;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -79,7 +79,7 @@ class DimensionalBreachExileEffect extends OneShotEffect {
                 .stream()
                 .filter(c -> game.getState().getZone(c.getId()) == Zone.EXILED)
                 .map(c -> new MageObjectReference(c, game))
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         game.addDelayedTriggeredAbility(new DimensionalBreachDelayedTriggeredAbility(morSet), source);
         return true;
     }
@@ -87,7 +87,7 @@ class DimensionalBreachExileEffect extends OneShotEffect {
 
 class DimensionalBreachDelayedTriggeredAbility extends DelayedTriggeredAbility {
 
-    private final Set<MageObjectReference> morSet = new HashSet<>();
+    private final Set<MageObjectReference> morSet = new LinkedHashSet<>();
 
     DimensionalBreachDelayedTriggeredAbility(Set<MageObjectReference> morSet) {
         super(new DimensionalBreachReturnEffect(morSet), Duration.Custom, false, false);
@@ -128,7 +128,7 @@ class DimensionalBreachDelayedTriggeredAbility extends DelayedTriggeredAbility {
 
 class DimensionalBreachReturnEffect extends OneShotEffect {
 
-    private final Set<MageObjectReference> morSet = new HashSet<>();
+    private final Set<MageObjectReference> morSet = new LinkedHashSet<>();
 
     DimensionalBreachReturnEffect(Set<MageObjectReference> morSet) {
         super(Outcome.PutCardInPlay);
@@ -156,7 +156,7 @@ class DimensionalBreachReturnEffect extends OneShotEffect {
                         .map(mor -> mor.getCard(game))
                         .filter(Objects::nonNull)
                         .filter(c -> c.isOwnedBy(game.getActivePlayerId()))
-                        .collect(Collectors.toSet())
+                        .collect(Collectors.toCollection(LinkedHashSet::new))
         );
         if (cards.isEmpty()) {
             return false;

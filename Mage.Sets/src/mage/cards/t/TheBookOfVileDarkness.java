@@ -28,7 +28,7 @@ import mage.target.common.TargetSacrifice;
 import mage.watchers.common.PlayerLostLifeWatcher;
 
 import java.util.Arrays;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -116,7 +116,7 @@ class TheBookOfVileDarknessCost extends CostImpl {
             return paid;
         }
         controller.moveCards(new CardsImpl(Arrays.asList(sourcePermanent, eye, hand)), Zone.EXILED, source, game);
-        Set<MageObjectReference> morSet = new HashSet<>();
+        Set<MageObjectReference> morSet = new LinkedHashSet<>();
         morSet.add(new MageObjectReference(sourcePermanent, game));
         morSet.add(new MageObjectReference(eye, game));
         morSet.add(new MageObjectReference(hand, game));

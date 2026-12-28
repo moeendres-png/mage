@@ -21,8 +21,8 @@ import mage.game.permanent.token.Token;
 import mage.target.targetpointer.FixedTarget;
 import mage.util.functions.CopyTokenFunction;
 
-import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -86,7 +86,7 @@ class EncoreEffect extends OneShotEffect {
             return false;
         }
         Token token = CopyTokenFunction.createTokenCopy(card, game);
-        Set<MageObjectReference> addedTokens = new HashSet<>();
+        Set<MageObjectReference> addedTokens = new LinkedHashSet<>();
         int opponentCount = OpponentsCount.instance.calculate(game, source, this);
         if (opponentCount < 1) {
             return false;
@@ -161,7 +161,7 @@ class EncoreRequirementEffect extends RequirementEffect {
 
 class EncoreSacrificeEffect extends OneShotEffect {
 
-    private final Set<MageObjectReference> mageObjectReferenceSet = new HashSet<>();
+    private final Set<MageObjectReference> mageObjectReferenceSet = new LinkedHashSet<>();
 
     EncoreSacrificeEffect(Set<MageObjectReference> mageObjectReferenceSet) {
         super(Outcome.Benefit);

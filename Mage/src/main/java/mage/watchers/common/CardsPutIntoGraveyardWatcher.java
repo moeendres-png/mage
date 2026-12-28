@@ -26,9 +26,9 @@ public class CardsPutIntoGraveyardWatcher extends Watcher {
     // Number of cards that have entered each players graveyards
     private final Map<UUID, Integer> amountOfCardsThisTurn = new HashMap<>();
     // UUID of cards that entered the graveyard from the battlefield
-    private final Set<MageObjectReference> cardsPutIntoGraveyardFromBattlefield = new HashSet<>();
+    private final Set<MageObjectReference> cardsPutIntoGraveyardFromBattlefield = new LinkedHashSet<>();
     // UUID of cards that entered the graveyard from everywhere other than the battlefield
-    private final Set<MageObjectReference> cardsPutIntoGraveyardFromEverywhereElse = new HashSet<>();
+    private final Set<MageObjectReference> cardsPutIntoGraveyardFromEverywhereElse = new LinkedHashSet<>();
 
     public CardsPutIntoGraveyardWatcher() {
         super(WatcherScope.GAME);
@@ -76,7 +76,7 @@ public class CardsPutIntoGraveyardWatcher extends Watcher {
      * @return A set containing the card objects.
      */
     public Set<Card> getCardsPutIntoGraveyardFromBattlefield(Game game) {
-        return cardsPutIntoGraveyardFromBattlefield.stream().map(mor -> mor.getCard(game)).filter(Objects::nonNull).collect(Collectors.toSet());
+        return cardsPutIntoGraveyardFromBattlefield.stream().map(mor -> mor.getCard(game)).filter(Objects::nonNull).collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     /**
@@ -86,7 +86,7 @@ public class CardsPutIntoGraveyardWatcher extends Watcher {
      * @return A set containing the card objects.
      */
     public Set<Card> getCardsPutIntoGraveyardNotFromBattlefield(Game game) {
-        return cardsPutIntoGraveyardFromEverywhereElse.stream().map(mor -> mor.getCard(game)).filter(Objects::nonNull).collect(Collectors.toSet());
+        return cardsPutIntoGraveyardFromEverywhereElse.stream().map(mor -> mor.getCard(game)).filter(Objects::nonNull).collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     /**

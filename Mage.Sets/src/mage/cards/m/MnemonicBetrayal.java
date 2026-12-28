@@ -15,7 +15,7 @@ import mage.game.events.GameEvent;
 import mage.players.Player;
 import mage.util.CardUtil;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -97,7 +97,7 @@ class MnemonicBetrayalExileEffect extends OneShotEffect {
         game.addDelayedTriggeredAbility(new MnemonicBetrayalDelayedTriggeredAbility(
                 cards.stream()
                         .map(uuid -> new MageObjectReference(uuid, game))
-                        .collect(Collectors.toSet())
+                        .collect(Collectors.toCollection(LinkedHashSet::new))
         ), source);
         return true;
     }
@@ -105,7 +105,7 @@ class MnemonicBetrayalExileEffect extends OneShotEffect {
 
 class MnemonicBetrayalDelayedTriggeredAbility extends DelayedTriggeredAbility {
 
-    private final Set<MageObjectReference> morSet = new HashSet<>();
+    private final Set<MageObjectReference> morSet = new LinkedHashSet<>();
 
     public MnemonicBetrayalDelayedTriggeredAbility(Set<MageObjectReference> morSet) {
         super(new MnemonicBetrayalReturnEffect(morSet));
@@ -148,7 +148,7 @@ class MnemonicBetrayalDelayedTriggeredAbility extends DelayedTriggeredAbility {
 
 class MnemonicBetrayalReturnEffect extends OneShotEffect {
 
-    private final Set<MageObjectReference> morSet = new HashSet<>();
+    private final Set<MageObjectReference> morSet = new LinkedHashSet<>();
 
     public MnemonicBetrayalReturnEffect(Set<MageObjectReference> morSet) {
         super(Outcome.Benefit);

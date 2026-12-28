@@ -19,7 +19,7 @@ import mage.game.events.GameEvent;
 import mage.game.permanent.Permanent;
 import mage.game.permanent.token.custom.CreatureToken;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -88,7 +88,7 @@ class GideonTheOathswornTriggeredAbility extends TriggeredAbilityImpl {
     public boolean checkTrigger(GameEvent event, Game game) {
         if (game.getCombat().getAttackingPlayerId().equals(getControllerId())) {
             int attackerCount = 0;
-            Set<MageObjectReference> attackers = new HashSet();
+            Set<MageObjectReference> attackers = new LinkedHashSet<>();
             for (UUID attackerId : game.getCombat().getAttackers()) {
                 Permanent permanent = game.getPermanent(attackerId);
                 if (permanent != null && permanent.isCreature(game) && !permanent.hasSubtype(SubType.GIDEON, game)) {
@@ -123,7 +123,7 @@ class GideonTheOathswornEffect extends OneShotEffect {
 
     private GideonTheOathswornEffect(final GideonTheOathswornEffect effect) {
         super(effect);
-        this.attackers = new HashSet<>(effect.attackers);
+        this.attackers = new LinkedHashSet<>(effect.attackers);
     }
 
     @Override

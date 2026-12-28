@@ -7,7 +7,7 @@ import mage.game.Game;
 import mage.game.events.GameEvent;
 import mage.watchers.Watcher;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
 /**
@@ -20,7 +20,7 @@ public class WasBlockedThisTurnWatcher extends Watcher {
 
     public WasBlockedThisTurnWatcher() {
         super(WatcherScope.GAME);
-        wasBlockedThisTurnCreatures = new HashSet<>();
+        wasBlockedThisTurnCreatures = new LinkedHashSet<>();
     }
 
     @Override
