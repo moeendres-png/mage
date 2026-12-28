@@ -4,6 +4,7 @@ import mage.MageObjectReference;
 import mage.abilities.Ability;
 import mage.abilities.DelayedTriggeredAbility;
 import mage.abilities.effects.OneShotEffect;
+import mage.cards.Card;
 import mage.cards.CardImpl;
 import mage.cards.CardSetInfo;
 import mage.cards.Cards;
@@ -151,13 +152,12 @@ class DimensionalBreachReturnEffect extends OneShotEffect {
         if (player == null) {
             return false;
         }
-        Cards cards = new CardsImpl(
-                morSet.stream()
-                        .map(mor -> mor.getCard(game))
-                        .filter(Objects::nonNull)
-                        .filter(c -> c.isOwnedBy(game.getActivePlayerId()))
-                        .collect(Collectors.toCollection(LinkedHashSet::new))
-        );
+        Set<Card> exileCards = morSet.stream()
+                .map(mor -> mor.getCard(game))
+                .filter(Objects::nonNull)
+                .filter(c -> c.isOwnedBy(game.getActivePlayerId()))
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        Cards cards = new CardsImpl(exileCards);
         if (cards.isEmpty()) {
             return false;
         }
