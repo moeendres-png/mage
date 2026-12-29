@@ -26,10 +26,15 @@ public class EverythingComesToDustTest extends CardTestPlayerBase {
         addCard(Zone.BATTLEFIELD, playerB, "Grizzly Bears", 1);
         addCard(Zone.BATTLEFIELD, playerB, "Mind Stone", 1);
 
+        // use special action to pay (need disabled auto-payment and prepared mana pool)
+        disableManaAutoPayment(playerA);
+        activateManaAbility(1, PhaseStep.PRECOMBAT_MAIN, playerA, "{T}: Add {W}", 9);
         castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, dust);
-        addTarget(playerA, "Elite Vanguard"); // convoke
-        setChoice(playerA, "White");
+        setChoice(playerA, "White", 9);
+        setChoice(playerA, "Convoke");
+        addTarget(playerA, "Elite Vanguard");
 
+        setStrictChooseMode(true);
         setStopAt(1, PhaseStep.BEGIN_COMBAT);
         execute();
 
