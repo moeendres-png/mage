@@ -1,6 +1,6 @@
 package mage.cards.p;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -84,7 +84,7 @@ class PolygraphOrbEffect extends OneShotEffect {
             return false;
         }
 
-        Map<UUID, Card> chosenCards = new HashMap<>();
+        Map<UUID, Card> chosenCards = new LinkedHashMap<>();
         for (UUID opponentId : game.getOpponents(controller.getId())) {
             Player opponent = game.getPlayer(opponentId);
             if (opponent == null) {

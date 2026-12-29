@@ -14,6 +14,7 @@ import mage.game.permanent.token.BeastToken;
 import mage.players.Player;
 import mage.target.common.TargetCardInLibrary;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -94,7 +95,7 @@ class WildEndeavorEffect extends OneShotEffect {
                 .stream()
                 .map(game::getCard)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         controller.moveCards(
                 cards, Zone.BATTLEFIELD, source, game, true,
                 false, false, null

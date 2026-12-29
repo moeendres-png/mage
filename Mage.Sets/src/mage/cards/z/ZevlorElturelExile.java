@@ -104,7 +104,7 @@ class ZevlorElturelExileTriggeredAbility extends DelayedTriggeredAbility {
                 .stream()
                 .map(Target::getTargets)
                 .flatMap(Collection::stream)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         targets.removeIf(uuid -> game.getPermanent(uuid) == null && game.getPlayer(uuid) == null);
         if (targets.size() != 1) {
             return false;
@@ -165,7 +165,7 @@ class ZevlorElturelExileEffect extends CopySpellForEachItCouldTargetEffect {
                     )
                     .stream()
                     .map(MageItem::getId)
-                    .filter(uuid -> stackObject.canTarget(game, uuid)).collect(Collectors.toSet());
+                    .filter(uuid -> stackObject.canTarget(game, uuid)).collect(Collectors.toCollection(LinkedHashSet::new));
             if (!canTargetPlayer && targetAb.isEmpty()) {
                 continue;
             }

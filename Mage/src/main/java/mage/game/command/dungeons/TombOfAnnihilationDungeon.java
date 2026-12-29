@@ -224,7 +224,7 @@ class SandfallCellEffect extends OneShotEffect {
 
     @Override
     public boolean apply(Game game, Ability source) {
-        Map<UUID, Permanent> map = new HashMap<>();
+        Map<UUID, Permanent> map = new LinkedHashMap<>();
         for (UUID playerId : game.getState().getPlayersInRange(source.getControllerId(), game)) {
             Player player = game.getPlayer(playerId);
             if (player == null) {

@@ -17,6 +17,7 @@ import mage.target.TargetCard;
 import mage.target.common.TargetCardInYourGraveyard;
 import mage.util.CardUtil;
 
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -72,7 +73,7 @@ class MizzixsMasteryOverloadEffect extends OneShotEffect {
         Player controller = game.getPlayer(source.getControllerId());
         if (controller != null) {
             Set<Card> cardsToExile = getTargetPointer().getTargets(game, source)
-                    .stream().map(game::getCard).collect(Collectors.toSet());
+                    .stream().map(game::getCard).collect(Collectors.toCollection(LinkedHashSet::new));
             if (!cardsToExile.isEmpty()) {
                 if (controller.moveCards(cardsToExile, Zone.EXILED, source, game)) {
                     Cards copiedCards = new CardsImpl();

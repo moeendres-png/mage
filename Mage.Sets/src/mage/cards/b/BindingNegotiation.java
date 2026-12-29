@@ -17,6 +17,7 @@ import mage.target.TargetCard;
 import mage.target.common.TargetCardInExile;
 import mage.target.common.TargetOpponent;
 
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -90,7 +91,7 @@ class BindingNegotiationEffect extends OneShotEffect {
                     .stream()
                     .map(game::getCard)
                     .filter(Objects::nonNull)
-                    .collect(Collectors.toSet());
+                    .collect(Collectors.toCollection(LinkedHashSet::new));
             if (!chosenExiledCard.isEmpty()) {
                 player.moveCards(chosenExiledCard, Zone.GRAVEYARD, source, game);
             }

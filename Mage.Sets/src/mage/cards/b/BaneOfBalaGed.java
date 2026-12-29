@@ -1,6 +1,7 @@
 
 package mage.cards.b;
 
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -70,7 +71,7 @@ class BaneOfBalaGedEffect extends OneShotEffect {
             Set<Card> toExile = target.getTargets().stream()
                     .map(game::getPermanent)
                     .filter(Objects::nonNull)
-                    .collect(Collectors.toSet());
+                    .collect(Collectors.toCollection(LinkedHashSet::new));
             defendingPlayer.moveCards(toExile, Zone.EXILED, source, game);
             return true;
         }

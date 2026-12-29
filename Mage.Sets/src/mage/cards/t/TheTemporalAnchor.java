@@ -18,6 +18,7 @@ import mage.game.events.GameEvent;
 import mage.players.Player;
 import mage.util.CardUtil;
 
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -118,7 +119,7 @@ class TheTemporalAnchorExileEffect extends OneShotEffect {
                 .getCards(game)
                 .stream()
                 .skip(toSkip)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         return !cards.isEmpty() && player.moveCardsToExile(
                 cards, source, game, true,
                 CardUtil.getExileZoneId(game, source),

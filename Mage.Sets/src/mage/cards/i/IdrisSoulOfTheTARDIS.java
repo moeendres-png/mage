@@ -22,6 +22,7 @@ import mage.target.targetpointer.FixedTarget;
 import mage.util.CardUtil;
 
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -129,7 +130,7 @@ class IdrisSoulOfTheTARDISGainEffect extends ContinuousEffectImpl {
                         .map(card -> card.getAbilities(game))
                         .flatMap(Collection::stream)
                         .filter(ability -> ability.isActivatedAbility() || ability.isTriggeredAbility())
-                        .collect(Collectors.toSet());
+                        .collect(Collectors.toCollection(LinkedHashSet::new));
                 for (Ability ability : abilities) {
                     permanent.addAbility(ability, source.getSourceId(), game);
                 }

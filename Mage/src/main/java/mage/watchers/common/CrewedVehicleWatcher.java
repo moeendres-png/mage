@@ -24,7 +24,7 @@ public class CrewedVehicleWatcher extends Watcher {
     @Override
     public void watch(GameEvent event, Game game) {
         if (event.getType() == GameEvent.EventType.CREWED_VEHICLE) {
-            crewMap.computeIfAbsent(new MageObjectReference(event.getSourceId(), game), x -> new HashSet<>())
+            crewMap.computeIfAbsent(new MageObjectReference(event.getSourceId(), game), x -> new LinkedHashSet<>())
                     .add(new MageObjectReference(event.getTargetId(), game));
         }
     }
@@ -63,6 +63,6 @@ public class CrewedVehicleWatcher extends Watcher {
                 .stream()
                 .map(mor -> mor.getPermanent(game))
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 }

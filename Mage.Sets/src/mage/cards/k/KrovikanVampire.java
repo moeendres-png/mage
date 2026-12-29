@@ -19,7 +19,7 @@ import mage.players.Player;
 import mage.target.targetpointer.FixedTarget;
 import mage.watchers.Watcher;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -57,7 +57,7 @@ public final class KrovikanVampire extends CardImpl {
 
 class KrovikanVampireEffect extends OneShotEffect {
 
-    Set<UUID> creaturesAffected = new HashSet<>();
+    Set<UUID> creaturesAffected = new LinkedHashSet<>();
 
     KrovikanVampireEffect() {
         super(Outcome.Neutral);
@@ -101,7 +101,7 @@ class KrovikanVampireEffect extends OneShotEffect {
 
 class KrovikanVampireInterveningIfCondition implements Condition {
 
-    Set<UUID> creaturesAffected = new HashSet<>();
+    Set<UUID> creaturesAffected = new LinkedHashSet<>();
 
     @Override
     public boolean apply(Game game, Ability source) {
@@ -132,7 +132,7 @@ class KrovikanVampireInterveningIfCondition implements Condition {
 
 class KrovikanVampireCreaturesDamagedWatcher extends Watcher {
 
-    private final Set<UUID> damagedBySource = new HashSet<>();
+    private final Set<UUID> damagedBySource = new LinkedHashSet<>();
 
     public KrovikanVampireCreaturesDamagedWatcher() {
         super(WatcherScope.GAME);
@@ -163,7 +163,7 @@ class KrovikanVampireCreaturesDamagedWatcher extends Watcher {
 
 class KrovikanVampireCreaturesDiedWatcher extends Watcher {
 
-    private final Set<UUID> diedThisTurn = new HashSet<>();
+    private final Set<UUID> diedThisTurn = new LinkedHashSet<>();
 
     public KrovikanVampireCreaturesDiedWatcher() {
         super(WatcherScope.GAME);

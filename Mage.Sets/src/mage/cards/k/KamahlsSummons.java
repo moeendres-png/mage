@@ -1,6 +1,6 @@
 package mage.cards.k;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import mage.MageObject;
@@ -63,7 +63,7 @@ class KamahlsSummonsEffect extends OneShotEffect {
         Player controller = game.getPlayer(source.getControllerId());
         MageObject sourceObject = game.getObject(source);
         if (controller != null && sourceObject != null) {
-            Map<UUID, Integer> revealedCards = new HashMap<>();
+            Map<UUID, Integer> revealedCards = new LinkedHashMap<>();
             for (UUID playerId : game.getState().getPlayersInRange(controller.getId(), game)) {
                 Player player = game.getPlayer(playerId);
                 if (player != null) {

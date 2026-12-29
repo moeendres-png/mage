@@ -18,7 +18,7 @@ import mage.players.Player;
 import mage.target.Target;
 import mage.target.TargetPermanent;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -68,7 +68,7 @@ class SlaughterTheStrongEffect extends OneShotEffect {
                 Player player = game.getPlayer(playerId);
                 if (player != null) {
                     boolean selectionDone = false;
-                    Set<UUID> selectedCreatures = new HashSet<>();
+                    Set<UUID> selectedCreatures = new LinkedHashSet<>();
                     while (player.canRespond() && selectionDone == false) {
                         int powerSum = 0;
                         for (UUID creatureId : selectedCreatures) {
@@ -79,7 +79,7 @@ class SlaughterTheStrongEffect extends OneShotEffect {
                         }
                         FilterControlledCreaturePermanent currentFilter
                                 = new FilterControlledCreaturePermanent("any number of creatures you control with total power 4 or less (already selected total power " + powerSum + ")");
-                        Set<PermanentIdPredicate> alreadySelectedCreatures = new HashSet<>();
+                        Set<PermanentIdPredicate> alreadySelectedCreatures = new LinkedHashSet<>();
                         if (!selectedCreatures.isEmpty()) {
                             for (UUID creatureId : selectedCreatures) {
                                 alreadySelectedCreatures.add(new PermanentIdPredicate(creatureId));

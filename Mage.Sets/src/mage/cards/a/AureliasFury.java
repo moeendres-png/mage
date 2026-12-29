@@ -25,7 +25,7 @@ import mage.target.common.TargetAnyTargetAmount;
 import mage.target.targetpointer.FixedTarget;
 import mage.watchers.Watcher;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -162,8 +162,8 @@ class AureliasFuryCantCastEffect extends ContinuousRuleModifyingEffectImpl {
 
 class AureliasFuryDamagedByWatcher extends Watcher {
 
-    private final Set<UUID> damagedCreatures = new HashSet<>();
-    private final Set<UUID> damagedPlayers = new HashSet<>();
+    private final Set<UUID> damagedCreatures = new LinkedHashSet<>();
+    private final Set<UUID> damagedPlayers = new LinkedHashSet<>();
 
     AureliasFuryDamagedByWatcher() {
         super(WatcherScope.CARD);

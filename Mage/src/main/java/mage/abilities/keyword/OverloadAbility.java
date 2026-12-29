@@ -102,7 +102,8 @@ class OverloadedEffect extends OneShotEffect {
         innerEffects.setTargetPointer(new FixedTargets(
                 target.possibleTargets(source.getControllerId(), source, game)
                         .stream().map(id -> new MageObjectReference(id, game))
-                        .collect(Collectors.toSet())));
+                        .distinct()
+                        .collect(Collectors.toList())));
         return innerEffects.stream().allMatch(effect -> {
             if (effect instanceof OneShotEffect) {
                 if (!effect.apply(game, source)) {

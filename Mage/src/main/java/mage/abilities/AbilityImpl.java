@@ -739,7 +739,7 @@ public abstract class AbilityImpl implements Ability {
                 .stream()
                 .map(game::getPermanent)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         for (Permanent permanent : permanents) {
             permanent.tap(source, game);
         }

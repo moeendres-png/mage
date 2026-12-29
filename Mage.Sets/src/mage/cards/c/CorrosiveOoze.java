@@ -102,8 +102,8 @@ class CorrosiveOozeEffect extends OneShotEffect {
 
 class CorrosiveOozeCombatWatcher extends Watcher {
 
-    private final Map<MageObjectReference, Set<MageObjectReference>> oozeBlocksOrBlocked = new HashMap<>();
-    private final Map<MageObjectReference, Set<MageObjectReference>> oozeEquipmentsToDestroy = new HashMap<>();
+    private final Map<MageObjectReference, Set<MageObjectReference>> oozeBlocksOrBlocked = new LinkedHashMap<>();
+    private final Map<MageObjectReference, Set<MageObjectReference>> oozeEquipmentsToDestroy = new LinkedHashMap<>();
 
     CorrosiveOozeCombatWatcher() {
         super(WatcherScope.GAME);
@@ -121,9 +121,9 @@ class CorrosiveOozeCombatWatcher extends Watcher {
             if (attacker == null || blocker == null) {
                 return;
             }
-            oozeBlocksOrBlocked.computeIfAbsent(new MageObjectReference(attacker, game), k -> new HashSet<>())
+            oozeBlocksOrBlocked.computeIfAbsent(new MageObjectReference(attacker, game), k -> new LinkedHashSet<>())
                     .add(new MageObjectReference(blocker, game));
-            oozeBlocksOrBlocked.computeIfAbsent(new MageObjectReference(blocker, game), k -> new HashSet<>())
+            oozeBlocksOrBlocked.computeIfAbsent(new MageObjectReference(blocker, game), k -> new LinkedHashSet<>())
                     .add(new MageObjectReference(attacker, game));
             return;
         }
@@ -141,7 +141,7 @@ class CorrosiveOozeCombatWatcher extends Watcher {
                                     .filter(Objects::nonNull)
                                     .filter(a -> a.hasSubtype(SubType.EQUIPMENT, game))
                                     .map(a -> new MageObjectReference(a, game))
-                                    .forEach(oozeEquipmentsToDestroy.computeIfAbsent(entry.getKey(), k -> new HashSet<>())::add);
+                                    .forEach(oozeEquipmentsToDestroy.computeIfAbsent(entry.getKey(), k -> new LinkedHashSet<>())::add);
                         }
                     }
                 }

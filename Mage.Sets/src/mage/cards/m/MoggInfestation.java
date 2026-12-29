@@ -1,6 +1,6 @@
 package mage.cards.m;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 import mage.abilities.Ability;
@@ -64,7 +64,7 @@ class MoggInfestationEffect extends OneShotEffect {
     @Override
     public boolean apply(Game game, Ability source) {
         Player controller = game.getPlayer(source.getControllerId());
-        Set<UUID> creaturesDied = new HashSet<>();  // note, permanent and token creatures are counted
+        Set<UUID> creaturesDied = new LinkedHashSet<>();  // note, permanent and token creatures are counted
         if (controller != null
                 && getTargetPointer().getFirst(game, source) != null) {
             for (Permanent permanent : game.getBattlefield().getAllActivePermanents(StaticFilters.FILTER_PERMANENT_CREATURE, getTargetPointer().getFirst(game, source), game)) {

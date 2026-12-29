@@ -19,7 +19,7 @@ import mage.game.events.ZoneChangeEvent;
 import mage.target.common.TargetCardInYourGraveyard;
 import mage.watchers.Watcher;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -85,7 +85,7 @@ enum StorrevDevkarinLichPredicate implements Predicate<Card> {
 
 class StorrevDevkarinLichWatcher extends Watcher {
 
-    private final Set<MageObjectReference> cards = new HashSet<>();
+    private final Set<MageObjectReference> cards = new LinkedHashSet<>();
 
     StorrevDevkarinLichWatcher() {
         super(WatcherScope.GAME);

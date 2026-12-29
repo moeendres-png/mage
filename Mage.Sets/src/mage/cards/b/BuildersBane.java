@@ -13,7 +13,7 @@ import mage.players.Player;
 import mage.target.common.TargetArtifactPermanent;
 import mage.target.targetadjustment.XTargetsCountAdjuster;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -59,7 +59,7 @@ class BuildersBaneEffect extends OneShotEffect {
 
     @Override
     public boolean apply(Game game, Ability source) {
-        Map<UUID, Integer> destroyedArtifactPerPlayer = new HashMap<>();
+        Map<UUID, Integer> destroyedArtifactPerPlayer = new LinkedHashMap<>();
 
         // Destroy X target artifacts.
         for (UUID targetID : this.getTargetPointer().getTargets(game, source)) {

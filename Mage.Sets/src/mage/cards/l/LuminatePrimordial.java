@@ -84,7 +84,7 @@ class LuminatePrimordialEffect extends OneShotEffect {
                 .flatMap(Collection::stream)
                 .map(game::getPermanent)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         Map<UUID, Integer> map = permanents
                 .stream()
                 .collect(Collectors.toMap(

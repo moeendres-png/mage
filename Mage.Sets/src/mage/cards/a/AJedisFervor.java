@@ -60,7 +60,7 @@ class AJedisFervorEffect extends OneShotEffect {
     public boolean apply(Game game, Ability source) {
         SpellsCastWatcher watcher = game.getState().getWatcher(SpellsCastWatcher.class);
         Set<UUID> opponents = game.getOpponents(source.getControllerId());
-        Set<UUID> opponentsBlack = new HashSet<>();
+        Set<UUID> opponentsBlack = new LinkedHashSet<>();
         List<UUID> perms = new ArrayList<>();
         //get opponents that cast a black spell this turn
         if (watcher != null) {

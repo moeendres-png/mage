@@ -24,6 +24,7 @@ import mage.target.common.TargetCardInYourGraveyard;
 import mage.util.CardUtil;
 import mage.watchers.common.RevoltWatcher;
 
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -96,7 +97,7 @@ class RatKingVerministerEffect extends OneShotEffect {
                 .getCards(game)
                 .stream()
                 .filter(c -> CardUtil.haveSameNames(c, card))
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         cards.add(card);
         return player.moveCards(
                 cards, Zone.BATTLEFIELD, source, game, true,

@@ -1,5 +1,6 @@
 package mage.cards.f;
 
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -82,7 +83,7 @@ class JetsamEffect extends OneShotEffect {
                 .stream()
                 .map(game::getPlayer)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         if (controller == null || opponents.isEmpty()) {
             return false;
         }

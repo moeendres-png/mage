@@ -1,7 +1,7 @@
 
 package mage.cards.s;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 import mage.MageObjectReference;
@@ -109,7 +109,7 @@ class SeasonOfTheWitchEffect extends OneShotEffect {
 
 class CouldAttackThisTurnWatcher extends Watcher {
 
-    private final Set<MageObjectReference> couldAttackThisTurnCreatures = new HashSet<>();
+    private final Set<MageObjectReference> couldAttackThisTurnCreatures = new LinkedHashSet<>();
 
     public CouldAttackThisTurnWatcher() {
         super(WatcherScope.GAME);

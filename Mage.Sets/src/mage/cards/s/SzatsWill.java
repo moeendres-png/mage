@@ -95,7 +95,7 @@ class SzatsWillEffect extends OneShotEffect {
                 .filter(Objects::nonNull)
                 .map(Player::getGraveyard)
                 .flatMap(Collection::stream)
-                .collect(Collectors.toSet()));
+                .collect(Collectors.toList()));
         player.moveCards(cards, Zone.EXILED, source, game);
         cards.removeIf(uuid -> game.getState().getZone(uuid) != Zone.EXILED);
         int maxPower = cards

@@ -19,6 +19,7 @@ import mage.constants.Zone;
 import mage.game.Game;
 import mage.players.Player;
 
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -82,7 +83,7 @@ class XandersPactExileEffect extends OneShotEffect {
                 .map(Player::getLibrary)
                 .map(library -> library.getFromTop(game))
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         if (cards.isEmpty()) {
             return false;
         }

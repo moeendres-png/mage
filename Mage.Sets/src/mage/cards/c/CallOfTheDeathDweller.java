@@ -77,7 +77,7 @@ class CallOfTheDeathDwellerEffect extends OneShotEffect {
                         .stream()
                         .map(Target::getTargets)
                         .flatMap(Collection::stream)
-                        .collect(Collectors.toSet())
+                        .collect(Collectors.toList())
         );
         if (player == null || cards.isEmpty()
                 || !player.moveCards(cards, Zone.BATTLEFIELD, source, game)) {

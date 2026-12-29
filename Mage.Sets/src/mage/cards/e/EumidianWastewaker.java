@@ -109,7 +109,7 @@ class EumidianWastewakerEffect extends OneShotEffect {
         }
         toSacrifice.removeIf(Objects::isNull);
         toDiscard.removeIf(Objects::isNull);
-        Set<UUID> lands = new HashSet<>();
+        Set<UUID> lands = new LinkedHashSet<>();
         for (Permanent permanent : toSacrifice) {
             permanent.sacrifice(source, game);
             Card card = permanent.getMainCard();

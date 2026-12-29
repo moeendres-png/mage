@@ -21,7 +21,7 @@ import mage.game.Game;
 import mage.game.permanent.Permanent;
 import mage.players.Player;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.UUID;
 
@@ -90,7 +90,7 @@ class SarulfRealmEaterEffect extends OneShotEffect {
         filter.add(AnotherPredicate.instance);
         List<Permanent> permanents = game.getBattlefield().getActivePermanents(filter, source.getControllerId(), source, game);
         if (!permanents.isEmpty()) {
-            player.moveCards(new HashSet<>(permanents), Zone.EXILED, source, game);
+            player.moveCards(new LinkedHashSet<>(permanents), Zone.EXILED, source, game);
         }
         return true;
     }

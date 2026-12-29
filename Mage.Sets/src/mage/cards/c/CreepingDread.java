@@ -70,15 +70,15 @@ class CreepingDreadEffect extends OneShotEffect {
         Player controller = game.getPlayer(source.getControllerId());
         if (controller != null) {
             
-            Set<CardType> typesChosen = new HashSet<>();
-            Map<Player,Card> cardsChosen = new HashMap<>();
+            Set<CardType> typesChosen = new LinkedHashSet<>();
+            Map<Player,Card> cardsChosen = new LinkedHashMap<>();
             if(!controller.getHand().isEmpty()) {      
                 
                 TargetCard controllerTarget = new TargetCard(Zone.HAND, new FilterCard());
                 if(controller.choose(Outcome.Discard, controller.getHand(), controllerTarget, source, game)) {
                     Card card = controller.getHand().get(controllerTarget.getFirstTarget(), game);
                     if (card != null) {
-                        typesChosen = new HashSet<>(card.getCardType(game));
+                        typesChosen = new LinkedHashSet<>(card.getCardType(game));
                         cardsChosen.put(controller, card);
                     }
                 }

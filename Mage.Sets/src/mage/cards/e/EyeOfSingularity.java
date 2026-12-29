@@ -18,7 +18,7 @@ import mage.game.events.GameEvent;
 import mage.game.permanent.Permanent;
 import mage.target.targetpointer.FixedTarget;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -75,8 +75,8 @@ class EyeOfSingularityETBEffect extends OneShotEffect {
 
     @Override
     public boolean apply(Game game, Ability source) {
-        Map<String, UUID> cardNames = new HashMap<>();
-        Map<UUID, Integer> toDestroy = new HashMap<>();
+        Map<String, UUID> cardNames = new LinkedHashMap<>();
+        Map<UUID, Integer> toDestroy = new LinkedHashMap<>();
 
         for (Permanent permanent : game.getBattlefield().getActivePermanents(filter, source.getControllerId(), source, game)) {
             String cardName = permanent.getName();
@@ -157,7 +157,7 @@ class EyeOfSingularityTriggeredEffect extends OneShotEffect {
 
     @Override
     public boolean apply(Game game, Ability source) {
-        Map<UUID, Integer> toDestroy = new HashMap<>();
+        Map<UUID, Integer> toDestroy = new LinkedHashMap<>();
         Permanent etbPermanent = getTargetPointer().getFirstTargetPermanentOrLKI(game, source);
 
         if (etbPermanent == null) {

@@ -89,7 +89,7 @@ class CrosisThePurgerEffect extends OneShotEffect {
                         .getCards(game)
                         .stream()
                         .filter(card -> card.getColor(game).shares(choice.getColor()))
-                        .collect(Collectors.toSet())
+                        .collect(Collectors.toList())
         );
         damagedPlayer.discard(cards, false, source, game);
         return true;

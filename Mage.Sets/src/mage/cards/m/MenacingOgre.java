@@ -16,7 +16,7 @@ import mage.game.Game;
 import mage.game.permanent.Permanent;
 import mage.players.Player;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -75,7 +75,7 @@ class MenacingOgreEffect extends OneShotEffect {
         int number = 0;
         Permanent menacingOgre = game.getPermanent(source.getSourceId());
         String message = "Choose a number.";
-        Map<Player, Integer> numberChosen = new HashMap<>();
+        Map<Player, Integer> numberChosen = new LinkedHashMap<>();
 
         //players choose numbers
         for (UUID playerId : game.getState().getPlayersInRange(source.getControllerId(), game)) {

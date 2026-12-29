@@ -86,7 +86,7 @@ class SoulGuideLanternEffect extends OneShotEffect {
                         .map(game::getPlayer)
                         .map(Player::getGraveyard)
                         .flatMap(Collection::stream)
-                        .collect(Collectors.toSet())
+                        .collect(Collectors.toList())
         ), Zone.EXILED, source, game);
     }
 }

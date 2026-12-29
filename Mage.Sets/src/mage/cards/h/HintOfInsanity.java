@@ -79,7 +79,7 @@ class HintOfInsanityEffect extends OneShotEffect {
                         .filter(Objects::nonNull)
                         .filter(card -> !card.isLand(game))
                         .filter(card -> nameCounts.getOrDefault(card.getName(), 0) > 1)
-                        .collect(Collectors.toSet())
+                        .collect(Collectors.toList())
         );
         player.discard(cards, false, source, game);
         return true;

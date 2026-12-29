@@ -21,6 +21,7 @@ import mage.game.events.ZoneChangeBatchEvent;
 import mage.game.events.ZoneChangeEvent;
 
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -127,7 +128,7 @@ class PollutedCisternTriggeredAbility extends TriggeredAbilityImpl implements Ba
                 .map(ZoneChangeEvent::getTargetId)
                 .map(game::getCard)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         if (cards.isEmpty()) {
             return false;
         }

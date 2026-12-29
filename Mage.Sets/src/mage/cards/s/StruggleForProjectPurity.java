@@ -22,6 +22,7 @@ import mage.game.events.GameEvent;
 import mage.players.Player;
 import mage.target.targetpointer.FixedTarget;
 
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -126,7 +127,7 @@ class StruggleForProjectRadCountersTriggeredAbility extends TriggeredAbilityImpl
         Set<UUID> attackersOnYou = game.getCombat().getGroups().stream()
                 .filter(g -> Objects.equals(g.getDefenderId(), getControllerId()))
                 .flatMap(g -> g.getAttackers().stream())
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         if (attackersOnYou.isEmpty()) {
             return false;
         }

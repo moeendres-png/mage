@@ -84,7 +84,7 @@ class TymaretChosenFromDeathEffect extends OneShotEffect {
                         .stream()
                         .map(Target::getTargets)
                         .flatMap(Collection::stream)
-                        .collect(Collectors.toSet())
+                        .collect(Collectors.toList())
         );
         player.moveCards(cards, Zone.EXILED, source, game);
         int lifeGain = cards

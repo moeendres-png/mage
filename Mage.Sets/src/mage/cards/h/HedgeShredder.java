@@ -19,6 +19,7 @@ import mage.game.events.ZoneChangeBatchEvent;
 import mage.game.events.ZoneChangeEvent;
 import mage.target.targetpointer.FixedTargets;
 
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -92,7 +93,7 @@ class HedgeShredderTriggeredAbility extends TriggeredAbilityImpl implements Batc
                 .map(ZoneChangeEvent::getTargetId)
                 .map(game::getCard)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         if (set.isEmpty()) {
             return false;
         }

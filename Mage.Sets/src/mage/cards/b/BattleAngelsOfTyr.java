@@ -16,6 +16,7 @@ import mage.game.Game;
 import mage.game.permanent.token.TreasureToken;
 import mage.players.Player;
 
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -91,7 +92,7 @@ class BattleAngelsOfTyrEffect extends OneShotEffect {
                 .filter(uuid -> !player.getId().equals(uuid))
                 .map(game::getPlayer)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         if (players
                 .stream()
                 .map(Player::getHand)

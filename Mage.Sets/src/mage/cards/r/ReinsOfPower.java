@@ -1,6 +1,6 @@
 package mage.cards.r;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 import mage.abilities.Ability;
@@ -74,8 +74,8 @@ class ReinsOfPowerEffect extends OneShotEffect {
             new UntapAllEffect(filter).apply(game, source);
 
             // You and that opponent each gain control of all creatures the other controls until end of turn.
-            Set<UUID> yourCreatures = new HashSet<>();
-            Set<UUID> opponentCreatures = new HashSet<>();
+            Set<UUID> yourCreatures = new LinkedHashSet<>();
+            Set<UUID> opponentCreatures = new LinkedHashSet<>();
             for (Permanent permanent : game.getBattlefield().getActivePermanents(new FilterControlledCreaturePermanent(), source.getControllerId(), source, game)) {
                 yourCreatures.add(permanent.getId());
             }

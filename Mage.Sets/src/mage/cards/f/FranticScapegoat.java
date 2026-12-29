@@ -26,6 +26,7 @@ import mage.players.Player;
 import mage.target.Target;
 import mage.target.TargetPermanent;
 
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -102,7 +103,7 @@ class FranticScapegoatTriggeredAbility extends TriggeredAbilityImpl implements B
                 .map(ZoneChangeEvent::getTarget)
                 .filter(Objects::nonNull)
                 .map(p -> new MageObjectReference(p, game))
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         if (!enteringCreatures.isEmpty()) {
             this.getEffects().setValue("franticScapegoatEnteringCreatures", enteringCreatures);
             return true;

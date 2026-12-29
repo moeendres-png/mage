@@ -22,7 +22,7 @@ import mage.players.Player;
 import mage.target.TargetCard;
 import mage.target.targetpointer.FixedTargets;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -94,10 +94,10 @@ class ColossalGraveReaverEffect extends OneShotEffect {
                 case 0:
                     return false;
                 case 1:
-                    cardsToMove = new HashSet<>(cardsToChooseFrom.getCards(game));
+                    cardsToMove = new LinkedHashSet<>(cardsToChooseFrom.getCards(game));
                     break;
                 default:
-                    cardsToMove = new HashSet<>();
+                    cardsToMove = new LinkedHashSet<>();
                     TargetCard target = new TargetCard(1, 1, Zone.ALL, defaultFilter);
                     target.withNotTarget(true);
                     controller.choose(Outcome.PlayForFree, cardsToChooseFrom, target, source, game);
@@ -147,7 +147,7 @@ class ColossalGraveReaverTriggeredAbility extends TriggeredAbilityImpl implement
                 .map(ZoneChangeEvent::getTargetId)
                 .map(game::getCard)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         if (set.isEmpty()) {
             return false;
         }

@@ -93,7 +93,7 @@ public class ExileTargetForSourceEffect extends OneShotEffect {
                     }
                 })
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         return controller.moveCardsToExile(cardsToMove, source, game, true, exileId, sourceObject.getIdName());
     }
 

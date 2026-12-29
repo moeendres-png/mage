@@ -75,7 +75,8 @@ public class DiesOneOrMoreTriggeredAbility extends TriggeredAbilityImpl implemen
                             .map(ZoneChangeEvent::getTarget)
                             .flatMap(x -> CardUtil.getAllCardsFromPermanentLeftBattlefield(x, game).stream())
                             .filter(Objects::nonNull)
-                            .collect(Collectors.toSet()),
+                            .distinct()
+                            .collect(Collectors.toList()),
                     game
             ));
         }

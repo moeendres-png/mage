@@ -27,7 +27,7 @@ import mage.target.common.TargetCardInHand;
 import mage.target.targetpointer.FixedTarget;
 import mage.util.CardUtil;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 import mage.cards.CardsImpl;
@@ -110,7 +110,7 @@ class ArcaneArtisanCreateTokenEffect extends OneShotEffect {
             if (object != null) {
                 tokensCreated = (Set<UUID>) object;
             } else {
-                tokensCreated = new HashSet<>();
+                tokensCreated = new LinkedHashSet<>();
             }
             for (Permanent perm : effect.getAddedPermanents()) {
                 if (perm != null) {

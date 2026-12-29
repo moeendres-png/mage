@@ -24,6 +24,7 @@ import mage.target.TargetPermanent;
 import mage.target.common.TargetCardInLibrary;
 import mage.util.CardUtil;
 
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -108,7 +109,7 @@ class CanoptekWraithEffect extends OneShotEffect {
                 .stream()
                 .map(uuid -> player.getLibrary().getCard(uuid, game))
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         player.moveCards(cards, Zone.BATTLEFIELD, source, game, true, false, false, null);
         player.shuffleLibrary(source, game);
         return true;

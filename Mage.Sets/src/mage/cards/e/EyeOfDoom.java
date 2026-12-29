@@ -76,7 +76,7 @@ class EyeOfDoomEffect extends OneShotEffect {
 
     @Override
     public boolean apply(Game game, Ability source) {
-        Map<UUID,Permanent>permanents=new HashMap<>();
+        Map<UUID,Permanent>permanents=new LinkedHashMap<>();
         Target target = new TargetNonlandPermanent();
         target.withNotTarget(true);
         PlayerList playerList = game.getPlayerList().copy();

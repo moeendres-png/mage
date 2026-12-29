@@ -20,7 +20,7 @@ import mage.players.Player;
 import mage.target.Target;
 import mage.util.CardUtil;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.UUID;
@@ -74,7 +74,7 @@ class RetetherEffect extends OneShotEffect {
     public boolean apply(Game game, Ability source) {
         Player controller = game.getPlayer(source.getControllerId());
         if (controller != null) {
-            Map<Card, Permanent> auraMap = new HashMap<>();
+            Map<Card, Permanent> auraMap = new LinkedHashMap<>();
             auraCardsInGraveyard:
             for (Card aura : controller.getGraveyard().getCards(filterAura, source.getControllerId(), source, game)) {
                 if (aura != null) {

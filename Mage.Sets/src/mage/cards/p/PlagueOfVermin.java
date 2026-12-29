@@ -12,7 +12,7 @@ import mage.game.permanent.token.RatToken;
 import mage.players.Player;
 import mage.players.PlayerList;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -59,7 +59,7 @@ class PlagueOfVerminEffect extends OneShotEffect {
     @Override
     public boolean apply(Game game, Ability source) {
         Player controller = game.getPlayer(source.getControllerId());
-        Map<UUID, Integer> payLife = new HashMap<>();
+        Map<UUID, Integer> payLife = new LinkedHashMap<>();
         int currentLifePaid;
         int totalPaidLife;
         if (controller != null) {

@@ -18,6 +18,7 @@ import mage.players.Player;
 import mage.target.Target;
 import mage.target.common.TargetCardInGraveyard;
 
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -111,7 +112,7 @@ class SailIntoTheWestEffect extends OneShotEffect {
                             .getTargets()
                             .stream()
                             .map(game::getCard)
-                            .collect(Collectors.toSet());
+                            .collect(Collectors.toCollection(LinkedHashSet::new));
                         if (!cards.isEmpty()) {
                             player.moveCards(cards, Zone.HAND, source, game);
                         }

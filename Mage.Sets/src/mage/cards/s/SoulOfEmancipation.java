@@ -19,6 +19,7 @@ import mage.game.permanent.token.Angel33Token;
 import mage.target.TargetPermanent;
 
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -92,7 +93,7 @@ class SoulOfEmancipationEffect extends OneShotEffect {
                 .collect(Collectors.toMap(
                         Controllable::getControllerId,
                         x -> 1,
-                        Integer::sum
+                        Integer::sum, LinkedHashMap::new
                 ));
         for (Permanent permanent : permanents) {
             permanent.destroy(source, game);

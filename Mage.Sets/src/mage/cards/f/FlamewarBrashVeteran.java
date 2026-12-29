@@ -23,6 +23,7 @@ import mage.filter.predicate.mageobject.AnotherPredicate;
 import mage.game.Game;
 import mage.players.Player;
 
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -119,7 +120,7 @@ class FlamewarBrashVeteranEffect extends OneShotEffect {
                 .getCardsOwned(game, source.getControllerId())
                 .stream()
                 .filter(card -> card.getCounters(game).containsKey(CounterType.INTEL))
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         return !cards.isEmpty() && player.moveCards(cards, Zone.HAND, source, game);
     }
 }

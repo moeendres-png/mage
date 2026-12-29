@@ -1,7 +1,7 @@
 
 package mage.cards.i;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 import mage.MageInt;
@@ -91,7 +91,7 @@ class IbHalfheartGoblinTacticianEffect extends OneShotEffect {
             // it can't be sacrificed, nothing happens
             return true;
         }
-        Set<UUID> blockingCreatures = new HashSet<>();
+        Set<UUID> blockingCreatures = new LinkedHashSet<>();
         for (CombatGroup combatGroup : game.getCombat().getGroups()) {
             if (combatGroup.getAttackers().contains(blockedCreature.getId())) {
                 blockingCreatures.addAll(combatGroup.getBlockers());

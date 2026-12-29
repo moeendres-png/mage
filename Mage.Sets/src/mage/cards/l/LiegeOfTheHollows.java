@@ -1,6 +1,6 @@
 package mage.cards.l;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import mage.MageInt;
 import mage.abilities.Ability;
@@ -66,7 +66,7 @@ class LiegeOfTheHollowsEffect extends OneShotEffect {
     @Override
     public boolean apply(Game game, Ability source) {
         Player controller = game.getPlayer(source.getControllerId());
-        Map<UUID, Integer> paidMana = new HashMap<>();
+        Map<UUID, Integer> paidMana = new LinkedHashMap<>();
         if (controller != null) {
             for (UUID playerId : game.getState().getPlayersInRange(controller.getId(), game)) {
                 Player player = game.getPlayer(playerId);

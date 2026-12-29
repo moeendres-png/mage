@@ -119,7 +119,7 @@ class TritonTacticsDelayedTriggeredAbility extends DelayedTriggeredAbility {
 
 class TritonTacticsTapEffect extends OneShotEffect {
 
-    private final Set<MageObjectReference> morSet = new HashSet<>();
+    private final Set<MageObjectReference> morSet = new LinkedHashSet<>();
 
     TritonTacticsTapEffect(List<Permanent> permanents, Game game) {
         super(Outcome.Tap);
@@ -155,7 +155,7 @@ class TritonTacticsTapEffect extends OneShotEffect {
 class TritonTacticsWatcher extends Watcher {
 
     private final Map<MageObjectReference, Set<MageObjectReference>> map = new HashMap<>();
-    private static final Set<MageObjectReference> emptySet = Collections.unmodifiableSet(new HashSet<>());
+    private static final Set<MageObjectReference> emptySet = Collections.unmodifiableSet(new LinkedHashSet<>());
 
     TritonTacticsWatcher() {
         super(WatcherScope.GAME);
@@ -165,7 +165,7 @@ class TritonTacticsWatcher extends Watcher {
     public void watch(GameEvent event, Game game) {
         if (event.getType() == GameEvent.EventType.BLOCKER_DECLARED) {
             map.computeIfAbsent(
-                    new MageObjectReference(event.getSourceId(), game), x -> new HashSet<>()
+                    new MageObjectReference(event.getSourceId(), game), x -> new LinkedHashSet<>()
             ).add(new MageObjectReference(event.getTargetId(), game));
         }
     }

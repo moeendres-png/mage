@@ -176,7 +176,7 @@ class TargetSecondPilePermanent extends TargetPermanent {
 
     public TargetSecondPilePermanent(final TargetSecondPilePermanent target) {
         super(target);
-        this.firstPile = new HashSet<>(target.firstPile);
+        this.firstPile = new LinkedHashSet<>(target.firstPile);
     }
 
     @Override

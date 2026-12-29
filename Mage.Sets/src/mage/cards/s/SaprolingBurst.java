@@ -1,7 +1,7 @@
 
 package mage.cards.s;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 import mage.MageObjectReference;
@@ -82,7 +82,7 @@ class SaprolingBurstCreateTokenEffect extends OneShotEffect {
             if (object != null) {
                 tokensCreated = (Set<UUID>) object;
             } else {
-                tokensCreated = new HashSet<>();
+                tokensCreated = new LinkedHashSet<>();
             }
             for (UUID tokenId : token.getLastAddedTokenIds()) {
                 tokensCreated.add(tokenId);

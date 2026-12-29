@@ -28,7 +28,7 @@ import mage.players.Player;
 import mage.target.common.TargetControlledPermanent;
 import mage.util.CardUtil;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -111,7 +111,7 @@ class TetravusCreateTokensEffect extends OneShotEffect {
             if (object != null) {
                 tokensCreated = (Set<UUID>) object;
             } else {
-                tokensCreated = new HashSet<>();
+                tokensCreated = new LinkedHashSet<>();
             }
             for (UUID tokenId : effect.getLastAddedTokenIds()) {
                 if (tokenId != null) {

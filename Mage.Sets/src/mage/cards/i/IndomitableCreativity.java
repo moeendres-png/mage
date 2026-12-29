@@ -78,19 +78,19 @@ class IndomitableCreativityEffect extends OneShotEffect {
             return false;
         }
         game.processAction();
-        Map<UUID, Set<Card>> playerToBattlefield = new HashMap<>();
+        Map<UUID, Set<Card>> playerToBattlefield = new LinkedHashMap<>();
         for (Permanent permanent : destroyedPermanents) {
             Player controllerOfDestroyedCreature = game.getPlayer(permanent.getControllerId());
             if (controllerOfDestroyedCreature != null) {
                 Library library = controllerOfDestroyedCreature.getLibrary();
                 if (library.hasCards()) {
-                    playerToBattlefield.computeIfAbsent(controllerOfDestroyedCreature.getId(), x -> new HashSet<>());
+                    playerToBattlefield.computeIfAbsent(controllerOfDestroyedCreature.getId(), x -> new LinkedHashSet<>());
                     Cards cardsToReveal = new CardsImpl();
                     for (Card card : library.getCards(game)) {
                         cardsToReveal.add(card);
                         if (card.isCreature(game) || card.isArtifact(game)) {
                             controllerOfDestroyedCreature.moveCards(card, Zone.EXILED, source, game);
-                            playerToBattlefield.computeIfAbsent(controllerOfDestroyedCreature.getId(), x -> new HashSet<>()).add(card);
+                            playerToBattlefield.computeIfAbsent(controllerOfDestroyedCreature.getId(), x -> new LinkedHashSet<>()).add(card);
                             break;
                         }
                     }

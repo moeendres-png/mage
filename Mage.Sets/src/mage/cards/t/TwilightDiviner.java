@@ -30,6 +30,7 @@ import mage.target.TargetPermanent;
 import mage.target.targetpointer.FixedTargets;
 import mage.util.RandomUtil;
 
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -94,7 +95,7 @@ class TwilightDivinerTriggeredAbility extends TriggeredAbilityImpl implements Ba
                 .getFilteredEvents((ZoneChangeBatchEvent) event, game)
                 .stream()
                 .map(ZoneChangeEvent::getTarget)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         if (permanents.isEmpty()) {
             return false;
         }
@@ -151,7 +152,7 @@ class TwilightDivinerEffect extends OneShotEffect {
                 .stream()
                 .map(game::getPermanent)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         Permanent permanent;
         switch (permanents.size()) {
             case 0:

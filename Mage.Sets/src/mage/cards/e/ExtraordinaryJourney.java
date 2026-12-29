@@ -26,6 +26,7 @@ import mage.target.targetadjustment.XTargetsCountAdjuster;
 import mage.target.targetpointer.FixedTargets;
 import mage.util.CardUtil;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -99,14 +100,14 @@ class ExtraordinaryJourneyEffect extends OneShotEffect {
                 .map(Card::getMainCard)
                 .filter(Objects::nonNull)
                 .filter(card -> game.getState().getZone(card.getId()) == Zone.EXILED)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
 
         Set<Player> owners = cards
                 .stream()
                 .map(Card::getOwnerId)
                 .map(game::getPlayer)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
 
         for (Player owner : owners) {
             String exileZoneName = "Exile — Can be played by " + owner.getName();

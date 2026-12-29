@@ -101,7 +101,7 @@ class GilgameshMasterAtArmsLookEffect extends OneShotEffect {
                 .stream()
                 .map(card -> CardUtil.getPermanentFromCardPutToBattlefield(card, game))
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         if (!permanents.isEmpty()) {
             game.fireReflexiveTriggeredAbility(new ReflexiveTriggeredAbility(
                     new GilgameshMasterAtArmsAttachEffect(permanents, game), false
@@ -139,7 +139,7 @@ class GilgameshMasterAtArmsAttachEffect extends OneShotEffect {
                 .stream()
                 .map(game::getPermanent)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         if (player == null || permanents.isEmpty()) {
             return false;
         }

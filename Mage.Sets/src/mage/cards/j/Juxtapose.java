@@ -55,15 +55,15 @@ class JuxtaposeEffect extends ContinuousEffectImpl {
         this.staticText = text;
         this.filter = filter;
 
-        this.zoneChangeCounter = new HashMap<>();
-        this.lockedControllers = new HashMap<>();
+        this.zoneChangeCounter = new LinkedHashMap<>();
+        this.lockedControllers = new LinkedHashMap<>();
     }
 
     private JuxtaposeEffect(final JuxtaposeEffect effect) {
         super(effect);
         this.filter = effect.filter.copy();
-        this.zoneChangeCounter = new HashMap<>(effect.zoneChangeCounter);
-        this.lockedControllers = new HashMap<>(effect.lockedControllers);
+        this.zoneChangeCounter = new LinkedHashMap<>(effect.zoneChangeCounter);
+        this.lockedControllers = new LinkedHashMap<>(effect.lockedControllers);
     }
 
     @Override
@@ -108,7 +108,7 @@ class JuxtaposeEffect extends ContinuousEffectImpl {
 
     @Override
     public boolean apply(Game game, Ability source) {
-        Set<UUID> toDelete = new HashSet<>();
+        Set<UUID> toDelete = new LinkedHashSet<>();
         for (Map.Entry<UUID, Integer> entry : zoneChangeCounter.entrySet()) {
             Permanent permanent = game.getPermanent(entry.getKey());
             if (permanent == null || permanent.getZoneChangeCounter(game) != entry.getValue()) {

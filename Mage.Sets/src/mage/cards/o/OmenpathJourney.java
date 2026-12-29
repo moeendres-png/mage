@@ -18,6 +18,7 @@ import mage.target.common.TargetCardInLibrary;
 import mage.target.common.TargetCardWithDifferentNameInLibrary;
 import mage.util.CardUtil;
 
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -81,7 +82,7 @@ class OmenpathJourneySearchEffect extends OneShotEffect {
                 .stream()
                 .map(uuid -> player.getLibrary().getCard(uuid, game))
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         player.moveCardsToExile(
                 cards, source, game, true,
                 CardUtil.getExileZoneId(game, source),

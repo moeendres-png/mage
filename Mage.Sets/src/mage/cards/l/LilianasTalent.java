@@ -22,6 +22,7 @@ import mage.target.common.TargetPlaneswalkerPermanent;
 import mage.target.targetpointer.FixedTarget;
 
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -86,14 +87,14 @@ class LilianasTalentEffect extends OneShotEffect {
         return player != null
                 && player
                 .moveCards(
-                        game.getState()
+                        new LinkedHashSet<>(game.getState()
                                 .getPlayersInRange(source.getControllerId(), game)
                                 .stream()
                                 .map(game::getPlayer)
                                 .map(Player::getGraveyard)
                                 .map(gy -> gy.getCards(StaticFilters.FILTER_CARD_CREATURE, game))
                                 .flatMap(Collection::stream)
-                                .collect(Collectors.toSet()),
+                                .collect(Collectors.toList())),
                         Zone.BATTLEFIELD, source, game
                 );
     }
