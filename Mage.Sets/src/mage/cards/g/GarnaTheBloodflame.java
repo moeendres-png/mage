@@ -2,7 +2,6 @@
 package mage.cards.g;
 
 import java.util.LinkedHashSet;
-import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import mage.MageInt;
@@ -107,7 +106,7 @@ class GarnaTheBloodflameEffect extends OneShotEffect {
 
 class GarnaTheBloodflameWatcher extends Watcher {
 
-    private final Set<UUID> cards = new HashSet<>();
+    private final Set<UUID> cards = new LinkedHashSet<>();
 
     public GarnaTheBloodflameWatcher() {
         super(WatcherScope.GAME);

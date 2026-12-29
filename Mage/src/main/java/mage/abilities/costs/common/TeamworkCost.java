@@ -19,6 +19,7 @@ import mage.target.TargetPermanent;
 
 import java.awt.Color;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -57,7 +58,7 @@ public class TeamworkCost extends CostImpl {
     public boolean pay(Ability ability, Game game, Ability source, UUID controllerId, boolean noMana, Cost costToPay) {
         int amount = this.amount.calculate(game, ability, null);
         if (amount <= 0) {
-            ability.setCostsTag(TeamworkAbility.TEAMWORK_CREATURES_KEY, new HashSet<MageObjectReference>());
+            ability.setCostsTag(TeamworkAbility.TEAMWORK_CREATURES_KEY, new LinkedHashSet<MageObjectReference>());
             paid = true;
             return true;
         }
@@ -81,8 +82,8 @@ public class TeamworkCost extends CostImpl {
         }
 
         int sumPower = 0;
-        HashSet<MageObjectReference> teamworkCreatures = new HashSet<>();
-        Set<UUID> paidCreatureIds = new HashSet<>();
+        HashSet<MageObjectReference> teamworkCreatures = new LinkedHashSet<>();
+        Set<UUID> paidCreatureIds = new LinkedHashSet<>();
         for (UUID targetId : target.getTargets()) {
             GameEvent event = new GameEvent(GameEvent.EventType.PAY_TEAMWORK_COST, targetId, source, controllerId);
             if (game.replaceEvent(event)) {

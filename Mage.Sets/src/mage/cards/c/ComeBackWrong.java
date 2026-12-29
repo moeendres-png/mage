@@ -18,6 +18,7 @@ import mage.target.common.TargetCreaturePermanent;
 import mage.target.targetpointer.FixedTarget;
 import mage.util.CardUtil;
 
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -78,7 +79,7 @@ class ComeBackWrongEffect extends OneShotEffect {
                 .map(game::getCard)
                 .filter(Objects::nonNull)
                 .filter(c -> c.isCreature(game))
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         Player player = game.getPlayer(source.getControllerId());
         if (player == null) {
             return true;

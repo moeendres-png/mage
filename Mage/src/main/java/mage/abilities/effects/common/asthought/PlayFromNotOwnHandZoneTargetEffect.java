@@ -195,7 +195,7 @@ public class PlayFromNotOwnHandZoneTargetEffect extends AsThoughEffectImpl {
                 .stream()
                 .map(Card::getMainCard)
                 .filter(card -> Zone.EXILED.equals(game.getState().getZone(card.getId())))
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
 
         ContinuousEffect effect = new PlayFromNotOwnHandZoneTargetEffect(Zone.EXILED, allowedCaster, duration, withoutMana, onlyCastAllowed);
         effect.setTargetPointer(new FixedTargets(cardsToPlay, game));

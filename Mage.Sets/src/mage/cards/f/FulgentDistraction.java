@@ -12,6 +12,7 @@ import mage.game.Game;
 import mage.game.permanent.Permanent;
 import mage.target.common.TargetCreaturePermanent;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -73,7 +74,7 @@ class FulgentDistractionEffect extends OneShotEffect {
                     .map(game::getPermanent)
                     .filter(attachment -> attachment.hasSubtype(SubType.EQUIPMENT, game))
                     .map(MageItem::getId)
-                    .collect(Collectors.toSet());
+                    .collect(Collectors.toCollection(LinkedHashSet::new));
             for (UUID attachmentId : attachments) {
                 permanent.removeAttachment(attachmentId, source, game);
             }

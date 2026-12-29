@@ -10,6 +10,7 @@ import mage.constants.Outcome;
 import mage.game.Game;
 import mage.game.permanent.Permanent;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -52,7 +53,7 @@ class TimeAndTideEffect extends OneShotEffect {
 
     @Override
     public boolean apply(Game game, Ability source) {
-        final Set<Permanent> phasein = game.getBattlefield().getPhasedOut(null).stream().filter(Permanent::isCreature).collect(Collectors.toSet());
+        final Set<Permanent> phasein = game.getBattlefield().getPhasedOut(null).stream().filter(Permanent::isCreature).collect(Collectors.toCollection(LinkedHashSet::new));
         final List<UUID> phaseout = game.getBattlefield().getPhasingOut(game, null).stream().filter(Permanent::isCreature).map(Permanent::getId).collect(Collectors.toList());
         return new PhaseOutAllEffect(phaseout).apply(game, source) && phasein.stream().allMatch(perm -> perm.phaseIn(game));
     }

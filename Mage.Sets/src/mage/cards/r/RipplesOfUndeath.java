@@ -16,7 +16,7 @@ import mage.game.Game;
 import mage.players.Player;
 import mage.target.common.TargetCardInGraveyard;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -91,7 +91,7 @@ class RipplesOfUndeathReturnEffect extends OneShotEffect {
 
     private RipplesOfUndeathReturnEffect(final RipplesOfUndeathReturnEffect effect) {
         super(effect);
-        this.milledCards = new HashSet<>(effect.milledCards);
+        this.milledCards = new LinkedHashSet<>(effect.milledCards);
     }
 
     @Override
@@ -115,7 +115,7 @@ class RipplesOfUndeathReturnEffect extends OneShotEffect {
                 .stream()
                 .map(game::getCard)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         if (returned.isEmpty()) {
             return true;
         }

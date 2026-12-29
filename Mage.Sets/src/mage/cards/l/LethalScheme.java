@@ -69,21 +69,21 @@ class LethalSchemeEffect extends OneShotEffect {
     @Override
     public boolean apply(Game game, Ability source) {
         HashSet<MageObjectReference> convokingCreatures = CardUtil.getSourceCostsTag(game, source,
-                ConvokeAbility.convokingCreaturesKey, new HashSet<>());
+                ConvokeAbility.convokingCreaturesKey, new LinkedHashSet<>());
         Set<AbstractMap.SimpleEntry<UUID, Permanent>> playerPermanentsPairs =
                 convokingCreatures
                         .stream()
                         .map(mor->mor.getPermanentOrLKIBattlefield(game))
                         .filter(Objects::nonNull)
                         .map(permanent -> new AbstractMap.SimpleEntry<>(permanent.getControllerId(), permanent))
-                        .collect(Collectors.toSet());
+                        .collect(Collectors.toCollection(LinkedHashSet::new));
 
         Map<Player, Set<Permanent>> permanentsPerPlayer = new HashMap<>();
 
         playerPermanentsPairs.forEach(pair -> {
             Player player = game.getPlayer(pair.getKey());
             if (!permanentsPerPlayer.containsKey(player)) {
-                permanentsPerPlayer.put(player, new HashSet<>());
+                permanentsPerPlayer.put(player, new LinkedHashSet<>());
             }
             permanentsPerPlayer.get(player).add(pair.getValue());
         });

@@ -24,7 +24,7 @@ import mage.target.TargetPermanent;
 import mage.target.common.TargetCardInGraveyard;
 import mage.watchers.common.BlockedAttackerWatcher;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -83,7 +83,7 @@ class GlyphOfReincarnationEffect extends OneShotEffect {
         if (controller != null && targetWall != null) {
             BlockedAttackerWatcher watcher = game.getState().getWatcher(BlockedAttackerWatcher.class);
             if (watcher != null) {
-                Map<UUID, Player> destroyed = new HashMap<>();
+                Map<UUID, Player> destroyed = new LinkedHashMap<>();
                 for (Permanent creature : game.getBattlefield().getActivePermanents(StaticFilters.FILTER_PERMANENT_CREATURE, source.getControllerId(), source, game)) {
                     if (!creature.getId().equals(targetWall.getId())) {
                         if (watcher.creatureHasBlockedAttacker(new MageObjectReference(creature, game), new MageObjectReference(targetWall, game))) {

@@ -20,6 +20,7 @@ import mage.game.permanent.token.MerfolkWhiteBlueToken;
 import mage.players.Player;
 import mage.target.common.TargetNonlandPermanent;
 
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -93,7 +94,7 @@ class WanderwineFarewellEffect extends OneShotEffect {
                 .stream()
                 .map(game::getPermanent)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         int count = permanents.size();
         if (count < 1) {
             return false;

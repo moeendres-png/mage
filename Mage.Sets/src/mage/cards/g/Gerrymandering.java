@@ -1,7 +1,7 @@
 
 package mage.cards.g;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -63,7 +63,7 @@ class GerrymanderingEffect extends OneShotEffect {
 
     @Override
     public boolean apply(Game game, Ability source) {
-        Map<UUID, Integer> playerLandCount = new HashMap<>();
+        Map<UUID, Integer> playerLandCount = new LinkedHashMap<>();
         Player controller = game.getPlayer(source.getControllerId());
         if (controller != null) {
             // Exile all lands.

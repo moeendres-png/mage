@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
 public class CardsLeftGraveyardWatcher extends Watcher {
 
     // Player id -> card ids
-    private final Map<UUID, Set<UUID>> cardsLeftGraveyardThisTurn = new HashMap<>();
+    private final Map<UUID, Set<UUID>> cardsLeftGraveyardThisTurn = new LinkedHashMap<>();
 
     public CardsLeftGraveyardWatcher() {
         super(WatcherScope.GAME);
@@ -37,7 +37,7 @@ public class CardsLeftGraveyardWatcher extends Watcher {
         if (playerId == null) {
             return;
         }
-        cardsLeftGraveyardThisTurn.computeIfAbsent(playerId, k -> new HashSet<>())
+        cardsLeftGraveyardThisTurn.computeIfAbsent(playerId, k -> new LinkedHashSet<>())
                         .add(event.getTargetId());
     }
 
@@ -49,7 +49,7 @@ public class CardsLeftGraveyardWatcher extends Watcher {
                 .stream()
                 .map(game::getCard)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     @Override

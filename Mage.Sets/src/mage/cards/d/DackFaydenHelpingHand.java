@@ -116,7 +116,7 @@ class DackFaydenHelpingHandEffect extends OneShotEffect {
                     .setTargetPointer(new FixedTarget(permanent, game)), source);
         }
 
-        Set<UUID> chosenOpponents = new HashSet<>();
+        Set<UUID> chosenOpponents = new LinkedHashSet<>();
         Map<Permanent, UUID> assignments = new LinkedHashMap<>();
 
         for (Permanent permanent : permanents) {

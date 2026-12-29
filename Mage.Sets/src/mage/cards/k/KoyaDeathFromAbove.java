@@ -102,7 +102,7 @@ class KoyaDeathFromAboveEffect extends OneShotEffect {
                 new ReturnToBattlefieldUnderOwnerControlTargetEffect(false, true);
         DoIfCostPaid doIfCostPaid = new DoIfCostPaid(null, returnEffect, new ManaCostsImpl<>("{3}{B}"));
         doIfCostPaid.setTargetPointer(new FixedTargets(
-                toExile.stream().map(Card::getMainCard).collect(Collectors.toSet()), game));
+                toExile.stream().map(Card::getMainCard).distinct().collect(Collectors.toList()), game));
         game.addDelayedTriggeredAbility(
                 new AtTheBeginOfNextEndStepDelayedTriggeredAbility(doIfCostPaid), source);
         return true;

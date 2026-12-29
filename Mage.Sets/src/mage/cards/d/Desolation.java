@@ -93,7 +93,7 @@ class DesolationEffect extends OneShotEffect {
 
 class DesolationWatcher extends Watcher {
 
-    private final Set<UUID> tappedForManaThisTurnPlayers = new HashSet<>();
+    private final Set<UUID> tappedForManaThisTurnPlayers = new LinkedHashSet<>();
 
     DesolationWatcher() {
         super(WatcherScope.GAME);

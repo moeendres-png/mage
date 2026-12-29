@@ -412,7 +412,7 @@ class ConvokeEffect extends OneShotEffect {
         ConvokePayment.Assignment assignment = payment.assign(new ArrayList<>(creatures.values()));
         payment.pay(assignment);
         SpellAbility spellAbility = spell.getSpellAbility();
-        HashSet<MageObjectReference> convokingCreatures = CardUtil.getSourceCostsTag(game, spellAbility, ConvokeAbility.convokingCreaturesKey, new HashSet<>());
+        HashSet<MageObjectReference> convokingCreatures = CardUtil.getSourceCostsTag(game, spellAbility, ConvokeAbility.convokingCreaturesKey, new LinkedHashSet<>());
         for (int creature = 0; creature < tapped.size(); creature++) {
             Permanent perm = tapped.get(creature);
             convokingCreatures.add(new MageObjectReference(perm, game));

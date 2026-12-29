@@ -18,6 +18,7 @@ import mage.game.permanent.Permanent;
 import mage.players.Player;
 
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -84,7 +85,7 @@ class MartyrsCryEffect extends OneShotEffect {
                 .collect(Collectors.toMap(
                         Function.identity(),
                         uuid -> 1,
-                        Integer::sum
+                        Integer::sum, LinkedHashMap::new
                 ));
         controller.moveCards(new CardsImpl(permanents), Zone.EXILED, source, game);
         game.processAction();

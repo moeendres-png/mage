@@ -1,8 +1,8 @@
 package mage.cards.r;
 
 import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.UUID;
 import mage.MageObject;
@@ -106,7 +106,7 @@ class RicochetEffect extends OneShotEffect {
                 return false;
             }
 
-            Map<Player, Integer> playerRolls = new HashMap<>();
+            Map<Player, Integer> playerRolls = new LinkedHashMap<>();
             for (UUID playerId : game.getPlayerList().copy()) {
                 Player player = game.getPlayer(playerId);
                 if (player != null) {
@@ -120,7 +120,7 @@ class RicochetEffect extends OneShotEffect {
                     playerRolls.put(player, player.rollDice(Outcome.Detriment, source, game, 6)); // bad outcome - ai must choose lowest value
                 }
                 int minValueInMap = Collections.min(playerRolls.values());
-                for (Map.Entry<Player, Integer> mapEntry : new HashSet<>(playerRolls.entrySet())) {
+                for (Map.Entry<Player, Integer> mapEntry : new LinkedHashSet<>(playerRolls.entrySet())) {
                     if (mapEntry.getValue() > minValueInMap) {
                         playerRolls.remove(mapEntry.getKey());
                     }

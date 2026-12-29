@@ -96,7 +96,7 @@ class TeferiTemporalPilgrimEffect extends OneShotEffect {
         if (toLibrary.isEmpty()) {
             return true;
         }
-        HashSet<UUID> ownerIds = new HashSet<>();
+        HashSet<UUID> ownerIds = new LinkedHashSet<>();
         for (Permanent permanent : toLibrary) {
             ownerIds.add(permanent.getOwnerId());
         }

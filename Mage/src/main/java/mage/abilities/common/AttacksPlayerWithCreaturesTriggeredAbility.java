@@ -15,6 +15,7 @@ import mage.target.targetpointer.FixedTarget;
 import mage.target.targetpointer.FixedTargets;
 import mage.util.CardUtil;
 
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -86,7 +87,7 @@ public class AttacksPlayerWithCreaturesTriggeredAbility extends TriggeredAbility
                 .getAttackers(game)
                 .stream()
                 .filter(permanent -> filter.match(permanent, controllerId, this, game))
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         if (attackers.size() < minAttackers || (onlyOpponents && !game.isOpponent(player, attackedId))) {
             return false;
         }

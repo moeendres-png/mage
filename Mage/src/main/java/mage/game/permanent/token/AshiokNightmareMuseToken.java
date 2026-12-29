@@ -13,6 +13,7 @@ import mage.game.Game;
 import mage.players.Player;
 
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -73,7 +74,7 @@ class AshiokNightmareMuseTokenEffect extends OneShotEffect {
                 .map(Player::getLibrary)
                 .map(library -> library.getTopCards(game, 2))
                 .flatMap(Collection::stream)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         return player.moveCards(cards, Zone.EXILED, source, game);
     }
 }

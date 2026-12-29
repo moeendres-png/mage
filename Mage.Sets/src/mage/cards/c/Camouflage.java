@@ -166,7 +166,7 @@ class CamouflageEffect extends ContinuousRuleModifyingEffectImpl {
                     }
 
                     List<List<Permanent>> allPiles = masterMap.get(playerId);
-                    Set<UUID> blockerIds = new HashSet<>();
+                    Set<UUID> blockerIds = new LinkedHashSet<>();
                     for (List<Permanent> pile : allPiles) {
                         if (available.isEmpty()) {
                             break;

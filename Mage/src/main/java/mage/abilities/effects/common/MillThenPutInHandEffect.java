@@ -17,6 +17,7 @@ import mage.players.Player;
 import mage.target.TargetCard;
 import mage.util.CardUtil;
 
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -131,7 +132,7 @@ public class MillThenPutInHandEffect extends OneShotEffect {
                 .stream()
                 .map(game::getCard)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         if (returned.isEmpty()) {
             return applyOtherwiseEffect(game, source);
         }

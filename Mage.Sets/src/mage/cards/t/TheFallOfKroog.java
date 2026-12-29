@@ -87,7 +87,7 @@ class TheFallOfKroogTarget extends TargetPermanent {
                 .map(game::getPlayer)
                 .orElse(null);
         if (player == null) {
-            return new HashSet<>();
+            return new LinkedHashSet<>();
         }
         return super
                 .possibleTargets(sourceControllerId, source, game)
@@ -96,7 +96,7 @@ class TheFallOfKroogTarget extends TargetPermanent {
                 .filter(Objects::nonNull)
                 .filter(permanent -> permanent.isControlledBy(player.getId()))
                 .map(MageItem::getId)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     @Override

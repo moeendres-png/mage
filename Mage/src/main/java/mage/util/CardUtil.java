@@ -1120,7 +1120,7 @@ public final class CardUtil {
                 .flatMap(Collection::stream)
                 .map(Target::getTargets)
                 .flatMap(Collection::stream)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     public static Set<UUID> getAllPossibleTargets(Ability ability, Game game) {
@@ -1130,7 +1130,7 @@ public final class CardUtil {
                 .flatMap(Collection::stream)
                 .map(t -> t.possibleTargets(ability.getControllerId(), ability, game))
                 .flatMap(Collection::stream)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     public static Set<UUID> getAllPossibleTargets(Cost cost, Game game, Ability source) {
@@ -1138,7 +1138,7 @@ public final class CardUtil {
                 .stream()
                 .map(t -> t.possibleTargets(source.getControllerId(), source, game))
                 .flatMap(Collection::stream)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     /**
@@ -1222,7 +1222,7 @@ public final class CardUtil {
                 .mapToInt(valueMapper)
                 .sum();
         int remainingValue = maxValue - selectedValue;
-        Set<UUID> validTargets = new HashSet<>();
+        Set<UUID> validTargets = new LinkedHashSet<>();
         for (UUID id : possibleTargets) {
             MageObject mageObject = game.getObject(id);
             if (mageObject != null && valueMapper.applyAsInt(mageObject) <= remainingValue) {
@@ -1608,7 +1608,7 @@ public final class CardUtil {
      */
     public static boolean castSpellWithAttributes(Player player, Ability source, Game game, Cards cards, FilterCard filter, SpellCastTracker spellCastTracker, boolean playLand, boolean noMana) {
         Outcome outcome = noMana ? Outcome.PlayForFree : Outcome.Benefit;
-        Map<UUID, List<Card>> cardMap = new HashMap<>();
+        Map<UUID, List<Card>> cardMap = new LinkedHashMap<>();
         for (Card card : cards.getCards(game)) {
             List<Card> castableComponents = getCastableComponents(card, filter, source, player, game, spellCastTracker, playLand);
             if (!castableComponents.isEmpty()) {
@@ -2599,7 +2599,7 @@ public final class CardUtil {
      * One single event can be a batch (contain multiple events)
      */
     public static Set<UUID> getEventTargets(GameEvent event) {
-        Set<UUID> res = new HashSet<>();
+        Set<UUID> res = new LinkedHashSet<>();
         if (event instanceof BatchEvent) {
             res.addAll(((BatchEvent<?>) event).getTargetIds());
         } else if (event != null && event.getTargetId() != null) {
@@ -2612,7 +2612,7 @@ public final class CardUtil {
      * One single event can be a batch (contain multiple events)
      */
     public static Set<UUID> getEventSources(GameEvent event) {
-        Set<UUID> res = new HashSet<>();
+        Set<UUID> res = new LinkedHashSet<>();
         if (event instanceof BatchEvent) {
             res.addAll(((BatchEvent<?>) event).getSourceIds());
         } else if (event != null && event.getSourceId() != null) {

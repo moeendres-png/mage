@@ -23,6 +23,7 @@ import mage.game.Game;
 import mage.game.permanent.Permanent;
 import mage.game.permanent.PermanentToken;
 
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -106,7 +107,7 @@ class ArnaKennerudSkycaptainTargetEffect extends OneShotEffect {
                 .map(game::getPermanent)
                 .filter(Objects::nonNull)
                 .filter(p -> !(p instanceof PermanentToken))
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         for (Permanent attachment : attachments) {
             CreateTokenCopyTargetEffect effect = new CreateTokenCopyTargetEffect();
             effect.setSavedPermanent(attachment);

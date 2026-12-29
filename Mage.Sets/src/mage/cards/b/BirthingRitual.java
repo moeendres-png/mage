@@ -21,6 +21,7 @@ import mage.players.Player;
 import mage.target.TargetCard;
 import mage.target.common.TargetSacrifice;
 
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -105,7 +106,7 @@ class BirthingRitualEffect extends OneShotEffect {
                 .stream()
                 .map(game::getCard)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         controller.moveCards(putIntoPlay, Zone.BATTLEFIELD, source, game);
         return endOfApply(cards, controller, game, source);
     }

@@ -16,6 +16,7 @@ import mage.game.permanent.Permanent;
 import mage.target.targetpointer.FixedTarget;
 import mage.target.targetpointer.FixedTargets;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -97,7 +98,7 @@ public class OneOrMoreDamagePlayerTriggeredAbility extends TriggeredAbilityImpl 
                         .map(game::getPermanent)
                         .filter(Objects::nonNull)
                         .map(permanent -> new MageObjectReference(permanent, game))
-                        .collect(Collectors.toSet());
+                        .collect(Collectors.toCollection(LinkedHashSet::new));
                 this.getAllEffects().setTargetPointer(new FixedTargets(attackerSet));
                 break;
             case NONE:

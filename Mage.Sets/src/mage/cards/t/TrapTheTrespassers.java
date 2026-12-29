@@ -92,7 +92,7 @@ class TrapTheTrespassersVote extends VoteHandler<Permanent> {
 
     @Override
     protected Set<Permanent> getPossibleVotes(Ability source, Game game) {
-        return new HashSet<>();
+        return new LinkedHashSet<>();
     }
 
     @Override
@@ -113,6 +113,6 @@ class TrapTheTrespassersVote extends VoteHandler<Permanent> {
                 .values()
                 .stream()
                 .flatMap(Collection::stream)
-                .collect(Collectors.toMap(Function.identity(), x -> 1, Integer::sum));
+                .collect(Collectors.toMap(Function.identity(), x -> 1, Integer::sum, LinkedHashMap::new));
     }
 }

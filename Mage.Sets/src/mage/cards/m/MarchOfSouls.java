@@ -12,7 +12,7 @@ import mage.game.Game;
 import mage.game.permanent.Permanent;
 import mage.game.permanent.token.SpiritWhiteToken;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -56,7 +56,7 @@ class MarchOfSoulsEffect extends OneShotEffect {
 
     @Override
     public boolean apply(Game game, Ability source) {
-        Map<UUID, Integer> playersWithCreatures = new HashMap<>();
+        Map<UUID, Integer> playersWithCreatures = new LinkedHashMap<>();
         for (Permanent p : game.getBattlefield().getActivePermanents(
                 StaticFilters.FILTER_PERMANENT_CREATURES,
                 source.getControllerId(), source, game

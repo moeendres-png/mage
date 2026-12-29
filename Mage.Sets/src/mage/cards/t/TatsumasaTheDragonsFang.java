@@ -21,7 +21,7 @@ import mage.game.permanent.token.TatsumaDragonToken;
 import mage.game.permanent.token.Token;
 import mage.target.targetpointer.FixedTarget;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -85,7 +85,7 @@ class TatsumaTheDragonsFangEffect extends OneShotEffect {
 
 class TatsumaTheDragonsFangTriggeredAbility extends DelayedTriggeredAbility {
 
-    private final Set<UUID> tokens = new HashSet<>();
+    private final Set<UUID> tokens = new LinkedHashSet<>();
 
     public TatsumaTheDragonsFangTriggeredAbility(Token token, Ability source, Game game) {
         super(new ReturnToBattlefieldUnderOwnerControlTargetEffect(false, false).setTargetPointer(new FixedTarget(new MageObjectReference(source, 1))), Duration.Custom, false, false);

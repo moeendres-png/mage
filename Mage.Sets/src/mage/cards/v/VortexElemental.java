@@ -1,6 +1,6 @@
 package mage.cards.v;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 import mage.MageInt;
@@ -77,8 +77,8 @@ class VortexElementalEffect extends OneShotEffect {
         Player controller = game.getPlayer(source.getControllerId());
         if (controller != null) {
             Combat combat = game.getState().getCombat();
-            Set<UUID> creaturesToReturn = new HashSet<>();
-            Set<UUID> playersToShuffle = new HashSet<>();
+            Set<UUID> creaturesToReturn = new LinkedHashSet<>();
+            Set<UUID> playersToShuffle = new LinkedHashSet<>();
             creaturesToReturn.add(source.getSourceId());
             if (combat != null) {
                 for (CombatGroup combatGroup : combat.getGroups()) {

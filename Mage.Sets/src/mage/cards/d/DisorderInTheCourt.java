@@ -86,7 +86,8 @@ class DisorderInTheCourtEffect extends OneShotEffect {
             effect.setTargetPointer(new FixedTargets(toExile
                     .stream()
                     .map(Card::getMainCard)
-                    .collect(Collectors.toSet()), game));
+                    .distinct()
+                    .collect(Collectors.toList()), game));
             game.addDelayedTriggeredAbility(new AtTheBeginOfNextEndStepDelayedTriggeredAbility(effect), source);
         }
         return true;

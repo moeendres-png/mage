@@ -16,7 +16,7 @@ import java.util.stream.Collectors;
  */
 public abstract class VoteHandler<T> {
 
-    protected final Map<UUID, List<T>> playerMap = new HashMap<>();
+    protected final Map<UUID, List<T>> playerMap = new LinkedHashMap<>();
     protected VoteHandlerAI<T> aiVoteHint = null;
     protected boolean secret = false;
 
@@ -162,7 +162,7 @@ public abstract class VoteHandler<T> {
     }
 
     public Set<T> getMostVoted() {
-        Map<T, Integer> map = new HashMap<>();
+        Map<T, Integer> map = new LinkedHashMap<>();
         playerMap
                 .values()
                 .stream()
@@ -174,7 +174,7 @@ public abstract class VoteHandler<T> {
                 .stream()
                 .filter(e -> e.getValue() >= max)
                 .map(Map.Entry::getKey)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     public Set<UUID> getDidntVote(UUID playerId) {
@@ -187,6 +187,6 @@ public abstract class VoteHandler<T> {
                 .filter(e -> e.getValue() != null && !e.getValue().isEmpty())
                 .filter(e -> !e.getValue().stream().allMatch(playerMap.get(playerId)::contains))
                 .map(Map.Entry::getKey)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 }

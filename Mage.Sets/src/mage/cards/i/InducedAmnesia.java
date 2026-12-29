@@ -1,6 +1,6 @@
 package mage.cards.i;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import mage.abilities.Ability;
@@ -123,7 +123,7 @@ class InducedAmnesiaReturnEffect extends OneShotEffect {
             return false;
         }
         Set<Card> cards = exileZone.getCards(game);
-        Map<UUID, Cards> cardsByOwner = new HashMap<>();
+        Map<UUID, Cards> cardsByOwner = new LinkedHashMap<>();
 
         // Group exiled cards by owners (ie: Strionic Resonator)
         for (Card card : cards) {

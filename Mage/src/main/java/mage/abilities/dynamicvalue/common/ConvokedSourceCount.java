@@ -7,7 +7,7 @@ import mage.abilities.keyword.ConvokeAbility;
 import mage.game.Game;
 import mage.util.CardUtil;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 
 /**
  * @author notgreat
@@ -20,7 +20,7 @@ public enum ConvokedSourceCount implements DynamicValue {
 
     @Override
     public int calculate(Game game, Ability sourceAbility, Effect effect) {
-        return CardUtil.getSourceCostsTag(game, sourceAbility, ConvokeAbility.convokingCreaturesKey, new HashSet<>()).size();
+        return CardUtil.getSourceCostsTag(game, sourceAbility, ConvokeAbility.convokingCreaturesKey, new LinkedHashSet<>()).size();
     }
 
     @Override

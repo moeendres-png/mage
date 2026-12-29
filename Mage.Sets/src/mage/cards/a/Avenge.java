@@ -18,8 +18,8 @@ import mage.game.permanent.Permanent;
 import mage.players.Player;
 import mage.watchers.Watcher;
 
-import java.util.HashMap;
-import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -69,7 +69,7 @@ enum AvengeCondition implements Condition {
 
 class AvengeWatcher extends Watcher {
 
-    private final Map<UUID, Set<UUID>> attackedPlayers = new HashMap<>();
+    private final Map<UUID, Set<UUID>> attackedPlayers = new LinkedHashMap<>();
 
     AvengeWatcher() {
         super(WatcherScope.GAME);
@@ -83,7 +83,7 @@ class AvengeWatcher extends Watcher {
                 return;
             case ATTACKER_DECLARED:
                 attackedPlayers
-                        .computeIfAbsent(event.getPlayerId(), x -> new HashSet<>())
+                        .computeIfAbsent(event.getPlayerId(), x -> new LinkedHashSet<>())
                         .add(event.getTargetId());
         }
     }

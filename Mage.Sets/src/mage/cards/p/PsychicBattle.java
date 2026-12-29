@@ -19,7 +19,7 @@ import mage.players.Player;
 import mage.target.targetpointer.FixedTarget;
 
 import java.util.Collections;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -103,7 +103,7 @@ class PsychicBattleEffect extends OneShotEffect {
     public boolean apply(Game game, Ability source) {
         MageObject sourceObject = game.getObject(source);
         if (sourceObject != null) {
-            Map<Player, Integer> manacostMap = new HashMap<>();
+            Map<Player, Integer> manacostMap = new LinkedHashMap<>();
             for (UUID playerId : game.getState().getPlayersInRange(source.getControllerId(), game)) {
                 Player player = game.getPlayer(playerId);
                 if (player != null && player.getLibrary().hasCards()) {

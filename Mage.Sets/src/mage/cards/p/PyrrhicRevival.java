@@ -13,6 +13,7 @@ import mage.counters.Counters;
 import mage.game.Game;
 import mage.players.Player;
 
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -70,7 +71,7 @@ class PyrrhicRevivalEffect extends OneShotEffect {
                 .filter(Objects::nonNull)
                 .flatMap(p -> p.getGraveyard().getCards(game).stream())
                 .filter(c -> c != null && c.isCreature(game))
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         Counters counters = new Counters();
         counters.addCounter(CounterType.M1M1.createInstance());
         for (Card card : toBattlefield) {

@@ -24,7 +24,7 @@ import mage.game.permanent.token.WarriorToken;
 import mage.target.common.TargetControlledPermanent;
 import mage.target.targetpointer.FixedTargets;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -101,7 +101,7 @@ class TheWarGamesEffect extends OneShotEffect {
 
     @Override
     public boolean apply(Game game, Ability source) {
-        Set<UUID> addedTokens = new HashSet<>();
+        Set<UUID> addedTokens = new LinkedHashSet<>();
         for (UUID playerId : game.getState().getPlayersInRange(source.getControllerId(), game)) {
             Token token = new WarriorToken();
             token.putOntoBattlefield(3, game, source, playerId, true, false);
@@ -117,7 +117,8 @@ class TheWarGamesEffect extends OneShotEffect {
                                     addedTokens.stream()
                                             .map(game::getPermanent)
                                             .filter(Objects::nonNull)
-                                            .collect(Collectors.toSet()), game
+                                            .distinct()
+                                            .collect(Collectors.toList()), game
                             )), source
             );
         }

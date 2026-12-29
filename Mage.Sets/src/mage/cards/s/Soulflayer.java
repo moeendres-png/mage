@@ -15,7 +15,7 @@ import mage.game.Game;
 import mage.game.permanent.Permanent;
 import mage.util.CardUtil;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -62,7 +62,7 @@ class SoulflayerEffect extends ContinuousEffectImpl {
     private SoulflayerEffect(final SoulflayerEffect effect) {
         super(effect);
         if (effect.abilitiesToAdd != null) {
-            this.abilitiesToAdd = new HashSet<>();
+            this.abilitiesToAdd = new LinkedHashSet<>();
             for (Ability a : effect.abilitiesToAdd) {
                 this.abilitiesToAdd.add(a.copy());
             }
@@ -81,7 +81,7 @@ class SoulflayerEffect extends ContinuousEffectImpl {
         if (permanent != null) {
             // one time abilities collect
             if (objectReference == null || !objectReference.refersTo(permanent, game)) {
-                abilitiesToAdd = new HashSet<>();
+                abilitiesToAdd = new LinkedHashSet<>();
                 this.objectReference = new MageObjectReference(permanent, game);
                 String keyString = CardUtil.getCardZoneString("delvedCards", source.getSourceId(), game, true);
                 Cards delvedCards = (Cards) game.getState().getValue(keyString);

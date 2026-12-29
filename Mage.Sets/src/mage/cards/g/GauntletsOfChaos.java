@@ -18,7 +18,7 @@ import mage.target.TargetPermanent;
 import mage.target.common.TargetControlledPermanent;
 
 import java.util.EnumSet;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -87,7 +87,7 @@ class GauntletsOfChaosFirstTarget extends TargetControlledPermanent {
     public Set<UUID> possibleTargets(UUID sourceControllerId, Ability source, Game game) {
         Set<CardType> cardTypes = getOpponentPermanentCardTypes(sourceControllerId, game);
 
-        Set<UUID> possibleTargets = new HashSet<>();
+        Set<UUID> possibleTargets = new LinkedHashSet<>();
         MageObject targetSource = game.getObject(source);
         if (targetSource != null) {
             for (Permanent permanent : game.getBattlefield().getActivePermanents(filter, sourceControllerId, source, game)) {
@@ -158,7 +158,7 @@ class GauntletsOfChaosSecondTarget extends TargetPermanent {
 
     @Override
     public Set<UUID> possibleTargets(UUID sourceControllerId, Ability source, Game game) {
-        Set<UUID> possibleTargets = new HashSet<>();
+        Set<UUID> possibleTargets = new LinkedHashSet<>();
 
         Permanent ownPermanent = game.getPermanent(source.getFirstTarget());
         for (Permanent permanent : game.getBattlefield().getActivePermanents(filter, sourceControllerId, source, game)) {

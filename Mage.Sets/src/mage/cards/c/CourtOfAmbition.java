@@ -18,7 +18,7 @@ import mage.players.Player;
 import mage.target.common.TargetDiscard;
 import mage.util.CardUtil;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -71,7 +71,7 @@ class CourtOfAmbitionEffect extends OneShotEffect {
         int discardCount = source.isControlledBy(game.getMonarchId()) ? 2 : 1;
         String message = "Discard " + CardUtil.numberToText(discardCount, "a")
                 + " card" + (discardCount > 1 ? 's' : "") + "? If not you lose " + (discardCount * 3) + " life";
-        Map<UUID, Cards> discardMap = new HashMap<>();
+        Map<UUID, Cards> discardMap = new LinkedHashMap<>();
         for (UUID playerId : game.getOpponents(source.getControllerId())) {
             Player player = game.getPlayer(playerId);
             if (player == null) {

@@ -17,7 +17,7 @@ import mage.game.permanent.Permanent;
 import mage.players.Player;
 import mage.util.CardUtil;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -84,7 +84,7 @@ class BreechesBrazenPlundererTriggeredAbility extends TriggeredAbilityImpl imple
 
     @Override
     public boolean checkTrigger(GameEvent event, Game game) {
-        Set<UUID> opponents = new HashSet<>();
+        Set<UUID> opponents = new LinkedHashSet<>();
         getFilteredEvents((DamagedBatchForPlayersEvent) event, game)
                 .stream()
                 .map(GameEvent::getTargetId)
@@ -112,7 +112,7 @@ class BreechesBrazenPlundererTriggeredAbility extends TriggeredAbilityImpl imple
 
 class BreechesBrazenPlundererEffect extends OneShotEffect {
 
-    private final Set<UUID> opponentIds = new HashSet<>();
+    private final Set<UUID> opponentIds = new LinkedHashSet<>();
 
     BreechesBrazenPlundererEffect(Set<UUID> opponentIds) {
         super(Outcome.Benefit);

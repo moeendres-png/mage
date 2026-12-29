@@ -12,7 +12,7 @@ import mage.game.permanent.Permanent;
 import mage.game.permanent.token.CentaurToken;
 import mage.game.permanent.token.Token;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -58,7 +58,7 @@ class RampageOfTheClansEffect extends OneShotEffect {
 
     @Override
     public boolean apply(Game game, Ability source) {
-        Map<UUID, Integer> playersWithPermanents = new HashMap<>();
+        Map<UUID, Integer> playersWithPermanents = new LinkedHashMap<>();
         for (Permanent p : game.getBattlefield().getActivePermanents(
                 StaticFilters.FILTER_PERMANENT_ARTIFACT_OR_ENCHANTMENT,
                 source.getControllerId(), source, game

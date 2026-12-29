@@ -82,7 +82,7 @@ class CirdanTheShipwrightEffect extends OneShotEffect {
                 player.drawCards(amount, source, game);
             }
         }
-        Map<Player, Card> voteless = new HashMap<>();
+        Map<Player, Card> voteless = new LinkedHashMap<>();
         for (UUID playerId : game.getState().getPlayersInRange(source.getControllerId(), game)) {
             Player player = game.getPlayer(playerId);
             if (player != null && !playerMap.containsKey(playerId)) {
@@ -115,7 +115,7 @@ class CirdanTheShipwrightVote extends VoteHandler<Player> {
                 .stream()
                 .map(game::getPlayer)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     @Override

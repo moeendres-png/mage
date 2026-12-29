@@ -19,6 +19,7 @@ import mage.game.permanent.token.StanggTwinToken;
 import mage.game.permanent.token.Token;
 import mage.target.targetpointer.FixedTargets;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -100,7 +101,7 @@ class StanggEchoWarriorEffect extends OneShotEffect {
                 .map(game::getPermanent)
                 .filter(Objects::nonNull)
                 .filter(p -> p.hasSubtype(SubType.AURA, game) || p.hasSubtype(SubType.EQUIPMENT, game))
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         if (attachments.isEmpty()) {
             return toSacrifice;
         }

@@ -20,7 +20,7 @@ import mage.game.permanent.token.Token;
 import mage.target.TargetPermanent;
 import mage.util.CardUtil;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -113,7 +113,7 @@ class ThePhasingOfZhalfirDestroyEffect extends OneShotEffect {
 
     @Override
     public boolean apply(Game game, Ability source) {
-        Map<UUID, Integer> playerMap = new HashMap<>();
+        Map<UUID, Integer> playerMap = new LinkedHashMap<>();
         for (Permanent permanent : game.getBattlefield().getActivePermanents(
                 StaticFilters.FILTER_PERMANENT_CREATURES,
                 source.getControllerId(), source, game

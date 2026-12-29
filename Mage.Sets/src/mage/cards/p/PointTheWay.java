@@ -17,6 +17,7 @@ import mage.game.Game;
 import mage.players.Player;
 import mage.target.common.TargetCardInLibrary;
 
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -79,7 +80,7 @@ class PointTheWayEffect extends OneShotEffect {
                 .getTargets()
                 .stream()
                 .map(uuid -> player.getLibrary().getCard(uuid, game))
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         player.moveCards(
                 cards, Zone.BATTLEFIELD, source, game, true,
                 false, false, null

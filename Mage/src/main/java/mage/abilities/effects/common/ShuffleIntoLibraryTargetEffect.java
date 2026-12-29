@@ -10,7 +10,7 @@ import mage.constants.Outcome;
 import mage.game.Game;
 import mage.players.Player;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -54,7 +54,7 @@ public class ShuffleIntoLibraryTargetEffect extends OneShotEffect {
             return true;
         }
         // sort the target cards by owner
-        Map<UUID, Cards> cardsByOwner = new HashMap<>();
+        Map<UUID, Cards> cardsByOwner = new LinkedHashMap<>();
         for (Card card : cards.getCards(game)) {
             cardsByOwner.computeIfAbsent(card.getOwnerId(), x -> new CardsImpl()).add(card);
         }

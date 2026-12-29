@@ -1,7 +1,7 @@
 
 package mage.cards.t;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 import mage.abilities.Ability;
@@ -96,7 +96,7 @@ class TideOfWarEffect extends OneShotEffect {
     public boolean apply(Game game, Ability source) {
         Player controller = game.getPlayer(source.getControllerId());
         if (controller != null) {
-            Set<UUID> toSacrifice = new HashSet<>();
+            Set<UUID> toSacrifice = new LinkedHashSet<>();
             if (controller.flipCoin(source, game, true)) {
                 // each blocking creature is sacrificed by its controller
                 for (CombatGroup combatGroup: game.getCombat().getGroups()) {

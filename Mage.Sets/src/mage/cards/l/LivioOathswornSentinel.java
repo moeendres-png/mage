@@ -18,6 +18,7 @@ import mage.game.permanent.Permanent;
 import mage.players.Player;
 import mage.target.TargetPermanent;
 
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -129,7 +130,7 @@ class LivioOathswornSentinelReturnEffect extends OneShotEffect {
                 .stream()
                 .filter(Objects::nonNull)
                 .filter(card -> card.getCounters(game).containsKey(CounterType.AEGIS))
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         return player.moveCards(
                 cards, Zone.BATTLEFIELD, source, game, false,
                 false, true, null

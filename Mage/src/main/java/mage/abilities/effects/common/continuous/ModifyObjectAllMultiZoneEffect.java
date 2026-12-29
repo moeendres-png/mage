@@ -18,6 +18,7 @@ import mage.game.stack.Spell;
 import mage.players.Player;
 import mage.util.CardUtil;
 
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -82,7 +83,7 @@ public class ModifyObjectAllMultiZoneEffect extends ContinuousEffectImpl {
         Set<Card> affectedCards = controller.getGraveyard().stream()
                 .map(game::getCard)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         // on Hand
         controller.getHand().stream()
                 .map(game::getCard)

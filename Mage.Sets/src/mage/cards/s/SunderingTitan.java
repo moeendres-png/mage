@@ -16,7 +16,7 @@ import mage.players.Player;
 import mage.target.Target;
 import mage.target.TargetPermanent;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -66,7 +66,7 @@ class SunderingTitanDestroyLandEffect extends OneShotEffect {
     public boolean apply(Game game, Ability source) {
         Player controller = game.getPlayer(source.getControllerId());
         Permanent sourcePermanent = game.getPermanentOrLKIBattlefield(source.getSourceId());
-        Set<UUID> lands = new HashSet<>();
+        Set<UUID> lands = new LinkedHashSet<>();
         if (controller != null && sourcePermanent != null) {
             for (SubType landName : SubType.getBasicLands()) {
                 FilterLandPermanent filter = new FilterLandPermanent(landName + " to destroy");

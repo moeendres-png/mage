@@ -22,7 +22,7 @@ import mage.players.Player;
 import mage.target.targetpointer.FixedTarget;
 import mage.util.CardUtil;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -82,7 +82,7 @@ class TombstoneStairwellCreateTokenEffect extends OneShotEffect {
             if (object != null) {
                 tokensCreated = (Set<UUID>) object;
             } else {
-                tokensCreated = new HashSet<>();
+                tokensCreated = new LinkedHashSet<>();
             }
 
             for (UUID playerId : game.getState().getPlayersInRange(source.getControllerId(), game)) {

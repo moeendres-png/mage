@@ -65,7 +65,7 @@ class HourOfNeedExileEffect extends OneShotEffect {
         if (controller == null) {
             return false;
         }
-        Map<UUID, Integer> tokenCounts = new HashMap<>(); // For each player, count the number of creatures exiled
+        Map<UUID, Integer> tokenCounts = new LinkedHashMap<>(); // For each player, count the number of creatures exiled
         for (UUID creatureId : getTargetPointer().getTargets(game, source)) {
             Permanent creature = game.getPermanent(creatureId);
             if (creature != null && controller.moveCards(creature, Zone.EXILED, source, game)) {

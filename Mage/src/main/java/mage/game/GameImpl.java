@@ -1447,7 +1447,7 @@ public abstract class GameImpl implements Game {
         state.addAbility(new SimpleStaticAbility(Zone.ALL, new FinalityCounterEffect()), null);
 
         // Handle companions
-        Map<Player, Card> playerCompanionMap = new HashMap<>();
+        Map<Player, Card> playerCompanionMap = new LinkedHashMap<>();
         for (Player player : state.getPlayers().values()) {
             // Make a list of legal companions present in the sideboard
             Set<Card> cards = new LinkedHashSet<>(player.getLibrary().getCards(this));
@@ -2820,7 +2820,7 @@ public abstract class GameImpl implements Game {
         }
 
         // If a Dungeon is on its last room and is not the source of any triggered abilities, it is removed
-        Set<Dungeon> dungeonsToRemove = new HashSet<>();
+        Set<Dungeon> dungeonsToRemove = new LinkedHashSet<>();
         for (CommandObject commandObject : state.getCommand()) {
             if (!(commandObject instanceof Dungeon)) {
                 continue;
@@ -3005,7 +3005,7 @@ public abstract class GameImpl implements Game {
 
         List<Permanent> legendary = new ArrayList<>();
         List<Permanent> worldEnchantment = new ArrayList<>();
-        Map<UUID, Map<UUID, Set<Permanent>>> roleMap = new HashMap<>();
+        Map<UUID, Map<UUID, Set<Permanent>>> roleMap = new LinkedHashMap<>();
         List<FilterCreaturePermanent> usePowerInsteadOfToughnessForDamageLethalityFilters = getState().getActivePowerInsteadOfToughnessForDamageLethalityFilters();
         for (Permanent perm : getBattlefield().getAllActivePermanents()) {
             if (perm.isCreature(this)) {
@@ -3183,8 +3183,8 @@ public abstract class GameImpl implements Game {
                     }
                 }
                 if (perm.hasSubtype(SubType.ROLE, this) && state.getZone(perm.getId()) == Zone.BATTLEFIELD) {
-                    roleMap.computeIfAbsent(perm.getControllerId(), x -> new HashMap<>())
-                            .computeIfAbsent(perm.getAttachedTo(), x -> new HashSet<>())
+                    roleMap.computeIfAbsent(perm.getControllerId(), x -> new LinkedHashMap<>())
+                            .computeIfAbsent(perm.getAttachedTo(), x -> new LinkedHashSet<>())
                             .add(perm);
                 }
             }
@@ -3387,7 +3387,7 @@ public abstract class GameImpl implements Game {
         //704.5k  - World Enchantments
         if (worldEnchantment.size() > 1) {
             int newestCard = -1;
-            Set<UUID> controllerIdOfNewest = new HashSet<>();
+            Set<UUID> controllerIdOfNewest = new LinkedHashSet<>();
             Permanent newestPermanent = null;
             for (Permanent permanent : worldEnchantment) {
                 if (newestCard == -1) {
@@ -3827,7 +3827,7 @@ public abstract class GameImpl implements Game {
         player.leave();
         // 800.4a: effects that give the leaving player control of players end,
         // so any player whose turn it controlled takes back its own decisions.
-        for (UUID controlledId : new HashSet<>(player.getPlayersUnderYourControl())) {
+        for (UUID controlledId : new LinkedHashSet<>(player.getPlayersUnderYourControl())) {
             Player controlled = getPlayer(controlledId);
             if (controlled != null && player.getId().equals(controlled.getTurnControlledBy())) {
                 controlled.setGameUnderYourControl(this, true, true);

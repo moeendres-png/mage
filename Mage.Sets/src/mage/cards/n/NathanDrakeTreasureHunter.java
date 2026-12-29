@@ -120,7 +120,7 @@ class NathanDrakeTreasureHunterCastEffect extends OneShotEffect {
                 .filter(Objects::nonNull)
                 .map(Player::getLibrary)
                 .map(library -> library.getFromTop(game))
-                .collect(Collectors.toSet()));
+                .collect(Collectors.toList()));
         if (cards.isEmpty()) {
             return false;
         }

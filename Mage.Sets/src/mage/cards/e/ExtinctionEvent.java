@@ -13,8 +13,8 @@ import mage.filter.predicate.mageobject.ManaValueParityPredicate;
 import mage.game.Game;
 import mage.players.Player;
 
+import java.util.LinkedHashSet;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * @author TheElk801
@@ -73,9 +73,9 @@ class ExtinctionEventEffect extends OneShotEffect {
                 "Odd", "Even", source, game
         ) ? oddFilter : evenFilter;
         return player.moveCards(
-                game.getBattlefield().getActivePermanents(
+                new LinkedHashSet<>(game.getBattlefield().getActivePermanents(
                         filter, source.getControllerId(), source, game
-                ).stream().collect(Collectors.toSet()), Zone.EXILED, source, game
+                )), Zone.EXILED, source, game
         );
     }
 }

@@ -113,7 +113,7 @@ class FrontlineHeroismEffect extends OneShotEffect {
                 .stream()
                 .map(game::getPermanent)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         Permanent permanent;
         switch (permanents.size()) {
             case 0:

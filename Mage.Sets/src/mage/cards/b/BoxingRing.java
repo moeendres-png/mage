@@ -28,7 +28,7 @@ import mage.target.TargetPermanent;
 import mage.util.CardUtil;
 import mage.watchers.Watcher;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -124,7 +124,7 @@ enum BoxingRingCondition implements Condition {
 
 class BoxingRingWatcher extends Watcher {
 
-    private final Set<MageObjectReference> morSet = new HashSet<>();
+    private final Set<MageObjectReference> morSet = new LinkedHashSet<>();
 
     BoxingRingWatcher() {
         super(WatcherScope.GAME);

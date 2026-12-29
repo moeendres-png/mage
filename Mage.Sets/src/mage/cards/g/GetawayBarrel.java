@@ -71,7 +71,7 @@ class GetawayBarrelEffect extends OneShotEffect {
         player.revealCards(source.getSourceObject(game).getIdName(), cards, game);
 
         // Put a random creature card from among them onto the battlefield.
-        CardsImpl creatureCards = new CardsImpl(cards.getCards(game).stream().filter(card -> card.isCreature(game)).collect(Collectors.toSet()));
+        CardsImpl creatureCards = new CardsImpl(cards.getCards(game).stream().filter(card -> card.isCreature(game)).collect(Collectors.toList()));
         if (!creatureCards.isEmpty()) {
             CardImpl creature = (CardImpl) creatureCards.getRandom(game);
             if (creature != null) {

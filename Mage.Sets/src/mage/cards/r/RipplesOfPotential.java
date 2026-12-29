@@ -1,7 +1,7 @@
 package mage.cards.r;
 
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -116,7 +116,7 @@ class RipplesOfPotentialEffect extends OneShotEffect {
 
 class RipplesOfPotentialWatcher extends Watcher {
 
-    private final Set<MageObjectReference> proliferatedPermanents = new HashSet<>();
+    private final Set<MageObjectReference> proliferatedPermanents = new LinkedHashSet<>();
 
     RipplesOfPotentialWatcher() {
         super(WatcherScope.CARD);

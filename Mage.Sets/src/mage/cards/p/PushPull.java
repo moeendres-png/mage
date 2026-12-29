@@ -27,6 +27,7 @@ import mage.target.common.TargetCardInASingleGraveyard;
 import mage.target.common.TargetCreaturePermanent;
 import mage.target.targetpointer.FixedTargets;
 
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -95,7 +96,7 @@ class PullEffect extends OneShotEffect {
             .stream()
             .map(game::getCard)
             .filter(Objects::nonNull)
-            .collect(Collectors.toSet());
+            .collect(Collectors.toCollection(LinkedHashSet::new));
         if (controller == null || cards.isEmpty()
             || !controller.moveCards(cards, Zone.BATTLEFIELD, source, game)) {
             return false;
@@ -104,7 +105,7 @@ class PullEffect extends OneShotEffect {
         Set<Permanent> permanents = cards.stream()
                 .map(card -> CardUtil.getPermanentFromCardPutToBattlefield(card, game))
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         if (permanents.isEmpty()) {
             return false;
         }

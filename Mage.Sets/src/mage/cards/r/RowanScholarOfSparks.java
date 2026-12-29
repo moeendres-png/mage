@@ -29,6 +29,7 @@ import mage.target.TargetPermanent;
 import mage.target.common.TargetCreaturePermanent;
 import mage.watchers.common.CardsAmountDrawnThisTurnWatcher;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -168,7 +169,7 @@ class WillScholarOfFrostEffect extends OneShotEffect {
                 .filter(Objects::nonNull)
                 .collect(Collectors.toMap(
                         Function.identity(),
-                        x -> 1, Integer::sum
+                        x -> 1, Integer::sum, LinkedHashMap::new
                 ));
         player.moveCards(cards, Zone.EXILED, source, game);
         for (Map.Entry<UUID, Integer> entry : playerMap.entrySet()) {

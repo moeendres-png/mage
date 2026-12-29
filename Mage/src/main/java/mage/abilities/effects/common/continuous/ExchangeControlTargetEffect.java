@@ -1,8 +1,8 @@
 
 package mage.abilities.effects.common.continuous;
 
-import java.util.HashMap;
-import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -28,8 +28,8 @@ public class ExchangeControlTargetEffect extends ContinuousEffectImpl {
     private boolean withSource;
     private boolean withSecondTarget;
     private boolean destroyAttachedAuras;
-    private Map<UUID, Integer> zoneChangeCounter = new HashMap<>();
-    private Map<UUID, UUID> lockedControllers = new HashMap<>();  // Controllers for each permanent that is enforced by this effect
+    private Map<UUID, Integer> zoneChangeCounter = new LinkedHashMap<>();
+    private Map<UUID, UUID> lockedControllers = new LinkedHashMap<>();  // Controllers for each permanent that is enforced by this effect
 
     public ExchangeControlTargetEffect(Duration duration, String rule) {
         this(duration, rule, false);
@@ -57,8 +57,8 @@ public class ExchangeControlTargetEffect extends ContinuousEffectImpl {
         this.withSource = effect.withSource;
         this.withSecondTarget = effect.withSecondTarget;
         this.destroyAttachedAuras = effect.destroyAttachedAuras;
-        this.lockedControllers = new HashMap<>(effect.lockedControllers);
-        this.zoneChangeCounter = new HashMap<>(effect.zoneChangeCounter);
+        this.lockedControllers = new LinkedHashMap<>(effect.lockedControllers);
+        this.zoneChangeCounter = new LinkedHashMap<>(effect.zoneChangeCounter);
     }
 
     @Override
@@ -118,7 +118,7 @@ public class ExchangeControlTargetEffect extends ContinuousEffectImpl {
 
     @Override
     public boolean apply(Game game, Ability source) {
-        Set<UUID> toDelete = new HashSet<>();
+        Set<UUID> toDelete = new LinkedHashSet<>();
         for (Map.Entry<UUID, Integer> entry : zoneChangeCounter.entrySet()) {
             Permanent permanent = game.getPermanent(entry.getKey());
             if (permanent == null || permanent.getZoneChangeCounter(game) != entry.getValue()) {
@@ -131,7 +131,7 @@ public class ExchangeControlTargetEffect extends ContinuousEffectImpl {
             if (destroyAttachedAuras) {
                 FilterPermanent filter = new FilterPermanent();
                 filter.add(SubType.AURA.getPredicate());
-                for (UUID attachmentId : new HashSet<>(permanent.getAttachments())) {
+                for (UUID attachmentId : new LinkedHashSet<>(permanent.getAttachments())) {
                     Permanent attachment = game.getPermanent(attachmentId);
                     if (filter.match(attachment, game)) {
                         attachment.destroy(source, game, false);

@@ -15,6 +15,7 @@ import mage.game.Controllable;
 import mage.game.Game;
 import mage.players.Player;
 
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -73,7 +74,7 @@ class DepopulateEffect extends OneShotEffect {
                 .getActivePermanents(filter, source.getControllerId(), game)
                 .stream()
                 .map(Controllable::getControllerId)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         for (UUID playerId : game.getState().getPlayersInRange(source.getControllerId(), game)) {
             if (!players.contains(playerId)) {
                 continue;

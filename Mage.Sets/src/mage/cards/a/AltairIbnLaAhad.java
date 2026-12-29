@@ -24,7 +24,6 @@ import mage.target.common.TargetCardInYourGraveyard;
 import mage.target.targetpointer.FixedTargets;
 import mage.util.CardUtil;
 
-import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -123,7 +122,7 @@ class AltairIbnLaAhadTokenEffect extends OneShotEffect {
                 .stream()
                 .filter(card -> card.getCounters(game).containsKey(CounterType.MEMORY))
                 .filter(card -> card.isCreature(game))
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         if (cards.isEmpty()) {
             return false;
         }

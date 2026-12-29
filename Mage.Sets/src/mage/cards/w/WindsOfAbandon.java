@@ -17,7 +17,7 @@ import mage.players.Player;
 import mage.target.TargetPermanent;
 import mage.target.common.TargetCardInLibrary;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -69,7 +69,7 @@ class WindsOfAbandonEffect extends OneShotEffect {
         if (controller == null) {
             return false;
         }
-        Map<UUID, Integer> playerAmount = new HashMap<>();
+        Map<UUID, Integer> playerAmount = new LinkedHashMap<>();
         CardsImpl cards = new CardsImpl();
 
         for (UUID targetid : getTargetPointer().getTargets(game, source)) {

@@ -10,7 +10,7 @@ import mage.game.Game;
 import mage.game.permanent.token.ZombieToken;
 import mage.players.Player;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -57,7 +57,7 @@ class AwakenTheErstwhileEffect extends OneShotEffect {
         Player controller = game.getPlayer(source.getControllerId());
         if (controller != null) {
             // discard hands
-            Map<UUID, Integer> cardsAmount = new HashMap<>();
+            Map<UUID, Integer> cardsAmount = new LinkedHashMap<>();
             for (UUID playerId : game.getState().getPlayersInRange(controller.getId(), game)) {
                 Player player = game.getPlayer(playerId);
                 if (player != null) {

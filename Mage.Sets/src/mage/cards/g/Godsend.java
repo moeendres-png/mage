@@ -62,7 +62,7 @@ public final class Godsend extends CardImpl {
 
 class GodsendTriggeredAbility extends TriggeredAbilityImpl {
 
-    private Set<UUID> possibleTargets = new HashSet<>();
+    private Set<UUID> possibleTargets = new LinkedHashSet<>();
 
     GodsendTriggeredAbility() {
         super(Zone.BATTLEFIELD, new GodsendExileEffect(), true);

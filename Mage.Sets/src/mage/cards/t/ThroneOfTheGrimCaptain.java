@@ -29,6 +29,7 @@ import mage.target.common.TargetCardInExile;
 import mage.target.common.TargetCardInGraveyardBattlefieldOrStack;
 import mage.util.CardUtil;
 
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -132,7 +133,7 @@ class ThroneOfTheGrimCaptainTarget extends TargetCardInGraveyardBattlefieldOrSta
                 return permanent;
             }
             return game.getCard(uuid);
-        }).filter(Objects::nonNull).collect(Collectors.toSet());
+        }).filter(Objects::nonNull).collect(Collectors.toCollection(LinkedHashSet::new));
         return subtypeAssigner.getRoleCount(cards, game) <= 4;
     }
 }

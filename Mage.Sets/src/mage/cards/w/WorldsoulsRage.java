@@ -16,6 +16,7 @@ import mage.target.TargetCard;
 import mage.target.common.TargetAnyTarget;
 import mage.util.CardUtil;
 
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -91,7 +92,7 @@ class WorldsoulsRageEffect extends OneShotEffect {
                 .stream()
                 .map(game::getCard)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         if (chosenCards.isEmpty()) {
             return false;
         }

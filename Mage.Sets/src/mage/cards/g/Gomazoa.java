@@ -75,7 +75,7 @@ class GomazoaEffect extends OneShotEffect {
             return false;
         }
         List<Permanent> permanents = new ArrayList<>();
-        Set<UUID> playersToShuffle = new HashSet<>();
+        Set<UUID> playersToShuffle = new LinkedHashSet<>();
         Permanent gomazoa = source.getSourcePermanentIfItStillExists(game);
         if (gomazoa != null) {
             permanents.add(gomazoa);

@@ -96,7 +96,7 @@ class ChandraHopesBeaconEffect extends OneShotEffect {
                 .map(game::getCard)
                 .filter(card -> card.isInstantOrSorcery(game))
                 .map(MageItem::getId)
-                .collect(Collectors.toSet()));
+                .collect(Collectors.toList()));
         game.addEffect(new ChandraHopesBeaconPlayEffect(instantsOrSorceries, game), source);
         return true;
     }
@@ -104,7 +104,7 @@ class ChandraHopesBeaconEffect extends OneShotEffect {
 
 class ChandraHopesBeaconPlayEffect extends AsThoughEffectImpl {
 
-    private final Set<MageObjectReference> morSet = new HashSet<>();
+    private final Set<MageObjectReference> morSet = new LinkedHashSet<>();
 
     ChandraHopesBeaconPlayEffect(Cards cards, Game game) {
         super(AsThoughEffectType.CAST_FROM_NOT_OWN_HAND_ZONE, Duration.UntilEndOfYourNextTurn, Outcome.Benefit);
@@ -140,7 +140,7 @@ class ChandraHopesBeaconPlayEffect extends AsThoughEffectImpl {
 class ChandraHopesBeaconWatcher extends Watcher {
 
     private final Map<MageObjectReference, Set<MageObjectReference>> morMap = new HashMap<>();
-    private static final Set<MageObjectReference> emptySet = new HashSet<>();
+    private static final Set<MageObjectReference> emptySet = new LinkedHashSet<>();
 
     ChandraHopesBeaconWatcher() {
         super(WatcherScope.GAME);
@@ -157,7 +157,7 @@ class ChandraHopesBeaconWatcher extends Watcher {
         if (mor == null || spell == null) {
             return;
         }
-        morMap.computeIfAbsent(mor, x -> new HashSet<>())
+        morMap.computeIfAbsent(mor, x -> new LinkedHashSet<>())
                 .add(new MageObjectReference(spell.getMainCard(), game, -1));
     }
 

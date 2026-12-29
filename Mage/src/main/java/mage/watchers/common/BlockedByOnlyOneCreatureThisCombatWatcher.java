@@ -15,7 +15,7 @@ import mage.watchers.Watcher;
  */
 public class BlockedByOnlyOneCreatureThisCombatWatcher extends Watcher {
 
-    private final Map<CombatGroup, UUID> blockedByOneCreature = new HashMap<>();
+    private final Map<CombatGroup, UUID> blockedByOneCreature = new LinkedHashMap<>();
 
     public BlockedByOnlyOneCreatureThisCombatWatcher() {
         super(WatcherScope.GAME);
@@ -45,7 +45,7 @@ public class BlockedByOnlyOneCreatureThisCombatWatcher extends Watcher {
     }
 
     public Set<CombatGroup> getBlockedOnlyByCreature(UUID creature) {
-        Set<CombatGroup> combatGroups = new HashSet<>();
+        Set<CombatGroup> combatGroups = new LinkedHashSet<>();
         for (Map.Entry<CombatGroup, UUID> entry : blockedByOneCreature.entrySet()) {
             if (entry.getValue() != null) {
                 if (entry.getValue().equals(creature)) {

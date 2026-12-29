@@ -100,7 +100,7 @@ class TruthOrTaleEffect extends OneShotEffect {
 
             List<Card> chosen = choice ? pile1 : pile2;
             if (!chosen.isEmpty()) {
-                Cards chosenCards = new CardsImpl(new HashSet<>(chosen));
+                Cards chosenCards = new CardsImpl(new LinkedHashSet<>(chosen));
                 TargetCard finalChosenCardTarget = new TargetCard(Zone.LIBRARY,new FilterCard("card to put into your hand"));
                 if (controller.choose(Outcome.DrawCard, chosenCards, finalChosenCardTarget, source, game)){
                     Card finalChosenCard = game.getCard(finalChosenCardTarget.getFirstTarget());

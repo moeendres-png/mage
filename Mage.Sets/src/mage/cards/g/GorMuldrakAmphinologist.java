@@ -19,7 +19,7 @@ import mage.game.permanent.token.SalamanderWarriorToken;
 import mage.game.permanent.token.Token;
 import mage.util.CardUtil;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -84,7 +84,7 @@ class GorMuldrakAmphinologistEffect extends OneShotEffect {
 
     @Override
     public boolean apply(Game game, Ability source) {
-        Map<UUID, Integer> creatureMap = new HashMap<>();
+        Map<UUID, Integer> creatureMap = new LinkedHashMap<>();
         game.getState()
                 .getPlayersInRange(source.getControllerId(), game)
                 .stream()

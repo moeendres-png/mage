@@ -21,6 +21,7 @@ import mage.target.common.TargetControlledPermanent;
 import mage.target.common.TargetCreaturePermanentAmount;
 
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -110,12 +111,12 @@ class InfernalHarvestAdditionalCost extends VariableCostImpl {
                 return false;
             }
             return paid = player.moveCards(
-                    this.getTargets().stream()
+                    new LinkedHashSet<>(this.getTargets().stream()
                             .map(Target::getTargets)
                             .flatMap(Collection::stream)
                             .map(game::getCard)
                             .filter(Objects::nonNull)
-                            .collect(Collectors.toSet()),
+                            .collect(Collectors.toList())),
                     Zone.HAND, ability, game
             );
         }

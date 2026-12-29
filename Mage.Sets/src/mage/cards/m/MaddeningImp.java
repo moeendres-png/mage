@@ -23,7 +23,7 @@ import mage.game.permanent.Permanent;
 import mage.players.Player;
 import mage.watchers.common.AttackedThisTurnWatcher;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -108,7 +108,7 @@ class MaddeningImpCreateDelayedTriggeredAbilityEffect extends OneShotEffect {
     public boolean apply(Game game, Ability source) {
         Player player = game.getPlayer(game.getActivePlayerId());
         if (player != null) {
-            Set<MageObjectReference> activeCreatures = new HashSet<>();
+            Set<MageObjectReference> activeCreatures = new LinkedHashSet<>();
             for (Permanent creature : game.getBattlefield().getAllActivePermanents(filter, player.getId(), game)) {
                 if (creature != null) {
                     activeCreatures.add(new MageObjectReference(creature, game));
@@ -135,7 +135,7 @@ class MaddeningImpDelayedDestroyEffect extends OneShotEffect {
 
     private MaddeningImpDelayedDestroyEffect(final MaddeningImpDelayedDestroyEffect effect) {
         super(effect);
-        this.activeCreatures = new HashSet<>(effect.activeCreatures);
+        this.activeCreatures = new LinkedHashSet<>(effect.activeCreatures);
     }
 
     @Override

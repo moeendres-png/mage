@@ -14,6 +14,7 @@ import mage.game.permanent.Permanent;
 import mage.players.Player;
 
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -74,7 +75,7 @@ class TrazynTheInfiniteEffect extends ContinuousEffectImpl {
                 .map(card -> card.getAbilities(game))
                 .flatMap(Collection::stream)
                 .filter(Ability::isActivatedAbility)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         for (Ability ability : abilities) {
             permanent.addAbility(ability, source.getSourceId(), game, true);
         }

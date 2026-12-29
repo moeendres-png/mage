@@ -27,6 +27,7 @@ import mage.target.common.TargetCardInYourGraveyard;
 import mage.target.common.TargetControlledCreaturePermanent;
 import mage.util.CardUtil;
 
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -112,7 +113,7 @@ class MantleOfTheAncientsEffect extends OneShotEffect {
             return false;
         }
         Set<Card> cards = getTargetPointer().getTargets(game, source).stream().map(game::getCard).filter(Objects::nonNull)
-                .filter(card -> !permanent.cantBeAttachedBy(card, source, game, true)).collect(Collectors.toSet());
+                .filter(card -> !permanent.cantBeAttachedBy(card, source, game, true)).collect(Collectors.toCollection(LinkedHashSet::new));
         if (cards.isEmpty()) {
             return false;
         }

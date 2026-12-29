@@ -16,6 +16,7 @@ import mage.target.targetpointer.FixedTarget;
 import mage.util.CardUtil;
 
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -72,7 +73,7 @@ class SoulfireEruptionEffect extends OneShotEffect {
                 .stream()
                 .map(Target::getTargets)
                 .flatMap(Collection::stream)
-                .collect(Collectors.toSet())) {
+                .collect(Collectors.toCollection(LinkedHashSet::new))) {
             Permanent permanent = game.getPermanent(targetId);
             Player player = game.getPlayer(targetId);
             if (permanent == null && player == null) {

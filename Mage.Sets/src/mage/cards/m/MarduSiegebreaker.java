@@ -33,7 +33,7 @@ import mage.util.CardUtil;
 import mage.util.functions.CopyTokenFunction;
 
 import java.util.Collections;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -124,7 +124,7 @@ class MarduSiegebreakerEffect extends OneShotEffect {
         if (card == null) {
             return false;
         }
-        Set<MageObjectReference> addedTokens = new HashSet<>();
+        Set<MageObjectReference> addedTokens = new LinkedHashSet<>();
         Token token = CopyTokenFunction.createTokenCopy(card, game);
         for (UUID opponentId : game.getOpponents(source.getControllerId())) {
             token.putOntoBattlefield(1, game, source, source.getControllerId(), true, true, Collections.singleton(opponentId));

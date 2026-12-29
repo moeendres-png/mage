@@ -17,7 +17,7 @@ import mage.game.permanent.Permanent;
 import mage.game.permanent.token.PhyrexianBeastToken;
 import mage.players.Player;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -79,7 +79,7 @@ class EzurisPredationEffect extends OneShotEffect {
             FilterCreaturePermanent filterCreature = new FilterCreaturePermanent();
             filterCreature.add(TargetController.OPPONENT.getControllerPredicate());
             List<Permanent> creaturesOfOpponents = game.getBattlefield().getActivePermanents(filterCreature, source.getControllerId(), source, game);
-            Set<MageObjectReference> morSet = new HashSet<>();
+            Set<MageObjectReference> morSet = new LinkedHashSet<>();
             if (!creaturesOfOpponents.isEmpty()) {
                 CreateTokenEffect effect = new CreateTokenEffect(new PhyrexianBeastToken(), creaturesOfOpponents.size());
                 effect.apply(game, source);

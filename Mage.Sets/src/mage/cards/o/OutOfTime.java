@@ -72,7 +72,7 @@ class OutOfTimePhaseOutEffect extends OneShotEffect {
                 StaticFilters.FILTER_PERMANENT_CREATURE, source.getControllerId(), source, game);
         int numCreatures = creatures.size();
         if (numCreatures > 0) {
-            Set<UUID> creatureIds = new HashSet<>(numCreatures);
+            Set<UUID> creatureIds = new LinkedHashSet<>(numCreatures);
             for (Permanent creature : creatures) {
                 creature.untap(game);
                 creatureIds.add(creature.getId());

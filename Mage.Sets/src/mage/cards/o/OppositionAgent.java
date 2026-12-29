@@ -17,6 +17,7 @@ import mage.game.permanent.Permanent;
 import mage.players.Player;
 import mage.util.CardUtil;
 
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -86,7 +87,7 @@ class OppositionAgentReplacementEffect extends ReplacementEffectImpl {
         Set<Card> cardsToExile = se.getSearchedTarget().getTargets().stream()
                 .map(id -> targetPlayer.getLibrary().getCard(id, game))
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         if (cardsToExile.isEmpty()) {
             return false;
         }

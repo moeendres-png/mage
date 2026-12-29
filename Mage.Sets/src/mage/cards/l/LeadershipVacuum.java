@@ -1,6 +1,6 @@
 package mage.cards.l;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.UUID;
 import mage.abilities.Ability;
 import mage.abilities.effects.OneShotEffect;
@@ -71,7 +71,7 @@ class LeadershipVacuumEffect extends OneShotEffect {
             return false;
         }
         return player.moveCards(
-                new HashSet<>(game.getBattlefield().getAllActivePermanents(filter, player.getId(), game)),
+                new LinkedHashSet<>(game.getBattlefield().getAllActivePermanents(filter, player.getId(), game)),
                 Zone.COMMAND, source, game);
     }
 }

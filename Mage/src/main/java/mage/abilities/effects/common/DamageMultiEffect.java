@@ -20,7 +20,7 @@ import java.util.*;
 public class DamageMultiEffect extends OneShotEffect {
 
     private String sourceName = "{this}";
-    private final Set<MageObjectReference> damagedSet = new HashSet<>();
+    private final Set<MageObjectReference> damagedSet = new LinkedHashSet<>();
 
     public DamageMultiEffect() {
         super(Outcome.Damage);

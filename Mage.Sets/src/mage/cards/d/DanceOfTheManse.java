@@ -101,7 +101,7 @@ class DanceOfTheManseEffect extends OneShotEffect {
                 .flatMap(Collection::stream)
                 .map(game::getCard)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet()));
+                .collect(Collectors.toList()));
         player.moveCards(cards, Zone.BATTLEFIELD, source, game);
         if (CardUtil.getSourceCostsTag(game, source, "X", 0) < 6) {
             return true;

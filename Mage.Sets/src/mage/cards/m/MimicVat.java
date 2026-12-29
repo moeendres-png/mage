@@ -20,6 +20,7 @@ import mage.players.Player;
 import mage.target.TargetCard;
 import mage.target.targetpointer.FixedTarget;
 
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -80,7 +81,7 @@ class MimicVatEffect extends OneShotEffect {
             Set<Card> toGraveyard = permanent.getImprinted().stream()
                     .map(game::getCard)
                     .filter(Objects::nonNull)
-                    .collect(Collectors.toSet());
+                    .collect(Collectors.toCollection(LinkedHashSet::new));
             controller.moveCards(toGraveyard, Zone.GRAVEYARD, source, game);
             permanent.clearImprinted(game);
 

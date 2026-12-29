@@ -20,6 +20,7 @@ import mage.players.Player;
 import mage.target.TargetPermanent;
 import mage.target.common.TargetCreaturePermanent;
 
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -117,7 +118,7 @@ class Vault11VotersDilemmaVote extends VoteHandler<Permanent> {
                         source.getControllerId(), source, game
                 )
                 .stream()
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     @Override

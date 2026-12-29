@@ -167,7 +167,7 @@ public abstract class PlayerImpl implements Player, Serializable {
     protected boolean isGameUnderControl = true; // TODO: replace with allTurnControllers.isEmpty
     protected UUID turnController; // null on own control TODO: replace with allTurnControllers.last
     protected List<UUID> turnControllers = new ArrayList<>(); // TODO: remove
-    protected Set<UUID> playersUnderYourControl = new HashSet<>(); // TODO: replace with game method and search in allTurnControllers
+    protected Set<UUID> playersUnderYourControl = new LinkedHashSet<>(); // TODO: replace with game method and search in allTurnControllers
 
     protected Set<UUID> usersAllowedToSeeHandCards = new HashSet<>();
     protected List<UUID> attachments = new ArrayList<>();
@@ -2028,7 +2028,7 @@ public abstract class PlayerImpl implements Player, Serializable {
     @Override
     public void untap(Game game) {
         // create list of all "notMoreThan" effects to track which one are consumed
-        Map<Entry<RestrictionUntapNotMoreThanEffect, Set<Ability>>, Integer> notMoreThanEffectsUsage = new HashMap<>();
+        Map<Entry<RestrictionUntapNotMoreThanEffect, Set<Ability>>, Integer> notMoreThanEffectsUsage = new LinkedHashMap<>();
         for (Entry<RestrictionUntapNotMoreThanEffect, Set<Ability>> restrictionEffect
                 : game.getContinuousEffects().getApplicableRestrictionUntapNotMoreThanEffects(this, game).entrySet()) {
             notMoreThanEffectsUsage.put(restrictionEffect, restrictionEffect.getKey().getNumber());

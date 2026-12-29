@@ -1,6 +1,7 @@
 package mage.cards.f;
 
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.UUID;
 
 import mage.abilities.Ability;
@@ -58,7 +59,7 @@ class FadeFromHistoryTokenEffect extends OneShotEffect {
 
     @Override
     public boolean apply(Game game, Ability source) {
-        HashSet<UUID> playerIds = new HashSet<>();
+        HashSet<UUID> playerIds = new LinkedHashSet<>();
         for (Permanent permanent : game.getBattlefield().getActivePermanents(StaticFilters.FILTER_PERMANENT_ARTIFACT_OR_ENCHANTMENT, source.getControllerId(), source, game)) {
             playerIds.add(permanent.getControllerId());
         }

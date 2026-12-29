@@ -1,7 +1,7 @@
 
 package mage.cards.d;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 import mage.abilities.Ability;
@@ -94,7 +94,7 @@ class DualNatureCreateTokenEffect extends OneShotEffect {
             if (object != null) {
                 tokensCreated = (Set<UUID>) object;
             } else {
-                tokensCreated = new HashSet<>();
+                tokensCreated = new LinkedHashSet<>();
             }
             for (Permanent perm : effect.getAddedPermanents()) {
                 if (perm != null) {
