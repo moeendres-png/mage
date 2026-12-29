@@ -2001,7 +2001,7 @@ public class HumanPlayer extends PlayerImpl {
             }
         }
         if (!playersToAttackIfAble.isEmpty()) {
-            Set<UUID> checkPlayersToAttackIfAble = new HashSet<>(playersToAttackIfAble);
+            Set<UUID> checkPlayersToAttackIfAble = new LinkedHashSet<>(playersToAttackIfAble);
             for (CombatGroup combatGroup : game.getCombat().getGroups()) {
                 checkPlayersToAttackIfAble.remove(combatGroup.getDefendingPlayerId());
             }
@@ -2189,7 +2189,7 @@ public class HumanPlayer extends PlayerImpl {
             TargetAttackingCreature target = new TargetAttackingCreature();
             Permanent blocker = game.getPermanent(blockerId);
             Set<UUID> allAttackers = target.possibleTargets(playerId, null, game);
-            Set<UUID> possibleAttackersToBlock = new HashSet<>();
+            Set<UUID> possibleAttackersToBlock = new LinkedHashSet<>();
             for (UUID attackerId : allAttackers) {
                 CombatGroup group = game.getCombat().findGroup(attackerId);
                 if (group != null && blocker != null && group.canBlock(blocker, game)) {

@@ -78,7 +78,7 @@ public class TargetOptimization {
     }
 
     private static Map<String, ArrayList<UUID>> createGroups(Game game, Set<UUID> possibleTargets, int maxPossibleTargetsToSimulate, boolean isLoose) {
-        Map<String, ArrayList<UUID>> targetGroups = new HashMap<>();
+        Map<String, ArrayList<UUID>> targetGroups = new LinkedHashMap<>();
 
         possibleTargets.forEach(id -> {
             String groupKey = "";

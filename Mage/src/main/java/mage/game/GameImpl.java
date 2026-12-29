@@ -2820,7 +2820,7 @@ public abstract class GameImpl implements Game {
         }
 
         // If a Dungeon is on its last room and is not the source of any triggered abilities, it is removed
-        Set<Dungeon> dungeonsToRemove = new HashSet<>();
+        Set<Dungeon> dungeonsToRemove = new LinkedHashSet<>();
         for (CommandObject commandObject : state.getCommand()) {
             if (!(commandObject instanceof Dungeon)) {
                 continue;

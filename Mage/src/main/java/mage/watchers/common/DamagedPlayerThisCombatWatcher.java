@@ -19,9 +19,9 @@ public class DamagedPlayerThisCombatWatcher extends Watcher {
     // Gets cleared post combat damage step.
 
     // Player ID -> List of permanents they controlled that dealt damage
-    private final Map<UUID, List<MageObjectReference>> permanents = new HashMap<>();
+    private final Map<UUID, List<MageObjectReference>> permanents = new LinkedHashMap<>();
     // MOR -> Player they dealt damage to
-    private final Map<MageObjectReference, UUID> damageTarget = new HashMap<>();
+    private final Map<MageObjectReference, UUID> damageTarget = new LinkedHashMap<>();
 
     public DamagedPlayerThisCombatWatcher() {
         super(WatcherScope.GAME);
@@ -56,6 +56,6 @@ public class DamagedPlayerThisCombatWatcher extends Watcher {
     public Set<MageObjectReference> getPermanents(UUID controllerID, UUID damagedPlayerID) {
         return permanents.getOrDefault(controllerID, Collections.emptyList()).stream()
                          .filter((mor) -> damagedPlayerID.equals(damageTarget.get(mor)))
-                         .collect(Collectors.toSet());
+                         .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 }

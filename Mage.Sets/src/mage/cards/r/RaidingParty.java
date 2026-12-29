@@ -26,7 +26,7 @@ import mage.players.Player;
 import mage.target.Target;
 import mage.target.TargetPermanent;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -91,7 +91,7 @@ class RaidingPartyEffect extends OneShotEffect {
     public boolean apply(Game game, Ability source) {
         Permanent sourcePermanent = game.getPermanentOrLKIBattlefield(source.getSourceId());
         if (sourcePermanent != null) {
-            Set<UUID> plainsToSave = new HashSet<>();
+            Set<UUID> plainsToSave = new LinkedHashSet<>();
             for (UUID playerId : game.getState().getPlayersInRange(source.getControllerId(), game)) {
                 Player player = game.getPlayer(playerId);
                 if (player != null) {

@@ -1,5 +1,6 @@
 package mage.abilities.effects.common.combat;
 
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -84,7 +85,7 @@ public class ReselectDefenderAttackedByTargetEffect extends OneShotEffect {
 
             Set<UUID> defenders = includePermanents ?
                 game.getCombat().getDefenders() :
-                game.getCombat().getAttackablePlayers(game).stream().collect(Collectors.toSet());
+                game.getCombat().getAttackablePlayers(game).stream().collect(Collectors.toCollection(LinkedHashSet::new));
 
             // Select the new defender
             TargetDefender defender = new TargetDefender(defenders);

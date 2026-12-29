@@ -1,7 +1,7 @@
 
 package mage.cards.s;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 import mage.abilities.Ability;
@@ -84,7 +84,7 @@ class SeasonsPastTarget extends TargetCardInYourGraveyard {
 
     @Override
     public Set<UUID> possibleTargets(UUID sourceControllerId, Ability source, Game game) {
-        Set<Integer> usedCMC = new HashSet<>();
+        Set<Integer> usedCMC = new LinkedHashSet<>();
         for (UUID targetId : this.getTargets()) {
             Card card = game.getCard(targetId);
             if (card != null) {
@@ -92,7 +92,7 @@ class SeasonsPastTarget extends TargetCardInYourGraveyard {
             }
         }
         Set<UUID> possibleTargets = super.possibleTargets(sourceControllerId, source, game);
-        Set<UUID> leftPossibleTargets = new HashSet<>();
+        Set<UUID> leftPossibleTargets = new LinkedHashSet<>();
         for (UUID targetId : possibleTargets) {
             Card card = game.getCard(targetId);
             if (card != null && !usedCMC.contains(card.getManaValue())) {
@@ -105,7 +105,7 @@ class SeasonsPastTarget extends TargetCardInYourGraveyard {
     @Override
     public boolean canTarget(UUID playerId, UUID objectId, Ability source, Game game) {
         if (super.canTarget(playerId, objectId, source, game)) {
-            Set<Integer> usedCMC = new HashSet<>();
+            Set<Integer> usedCMC = new LinkedHashSet<>();
             for (UUID targetId : this.getTargets()) {
                 Card card = game.getCard(targetId);
                 if (card != null) {

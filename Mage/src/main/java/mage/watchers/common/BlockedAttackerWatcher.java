@@ -18,7 +18,7 @@ public class BlockedAttackerWatcher extends Watcher {
 
     // key: blocking creatures
     // value: set of creatures blocked
-    private final Map<MageObjectReference, Set<MageObjectReference>> blockerMap = new HashMap<>();
+    private final Map<MageObjectReference, Set<MageObjectReference>> blockerMap = new LinkedHashMap<>();
 
     /**
      * Game default watcher
@@ -30,7 +30,7 @@ public class BlockedAttackerWatcher extends Watcher {
     @Override
     public void watch(GameEvent event, Game game) {
         if (event.getType() == GameEvent.EventType.BLOCKER_DECLARED) {
-            blockerMap.computeIfAbsent(new MageObjectReference(event.getSourceId(), game), k -> new HashSet<>())
+            blockerMap.computeIfAbsent(new MageObjectReference(event.getSourceId(), game), k -> new LinkedHashSet<>())
                     .add(new MageObjectReference(event.getTargetId(), game));
         }
     }
@@ -55,6 +55,6 @@ public class BlockedAttackerWatcher extends Watcher {
                 .stream()
                 .map(m -> m.getPermanent(game))
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 }

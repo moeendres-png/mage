@@ -17,7 +17,6 @@ import mage.target.common.TargetCardInYourGraveyard;
 import mage.target.targetadjustment.TargetAdjuster;
 import mage.util.CardUtil;
 
-import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -66,9 +65,9 @@ class LongRestTarget extends TargetCardInYourGraveyard {
 
     @Override
     public Set<UUID> possibleTargets(UUID sourceControllerId, Ability source, Game game) {
-        Set<UUID> possibleTargets = new HashSet<>();
+        Set<UUID> possibleTargets = new LinkedHashSet<>();
 
-        Set<Integer> usedManaValues = new HashSet<>();
+        Set<Integer> usedManaValues = new LinkedHashSet<>();
         for (UUID targetId : this.getTargets()) {
             Card card = game.getCard(targetId);
             if (card != null) {

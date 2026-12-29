@@ -83,7 +83,7 @@ class BringerOfTheLastGiftEffect extends OneShotEffect {
             toSacrifice.addAll(game.getBattlefield().getActivePermanents(StaticFilters.FILTER_PERMANENT_CREATURE, playerId, game));
         }
 
-        Set<UUID> notReturned = new HashSet<>();
+        Set<UUID> notReturned = new LinkedHashSet<>();
         for (Permanent p : toSacrifice) {
             if (p.getId().equals(source.getSourceId())) {
                 continue;
@@ -105,7 +105,7 @@ class BringerOfTheLastGiftEffect extends OneShotEffect {
             toReturn.addAll(player.getGraveyard().getCards(StaticFilters.FILTER_CARD_CREATURE, game));
         }
 
-        toReturn.removeAll(notReturned.stream().map(game::getCard).collect(Collectors.toSet()));
+        toReturn.removeAll(notReturned.stream().map(game::getCard).collect(Collectors.toCollection(LinkedHashSet::new)));
         controller.moveCards(toReturn, Zone.BATTLEFIELD, source, game, false, false, true, null);
         return true;
     }
