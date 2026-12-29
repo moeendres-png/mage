@@ -156,7 +156,7 @@ public class SpellAbility extends ActivatedAbilityImpl {
             }
 
             // play from not own hand
-            Set<ApprovingObject> approvingObjects = new HashSet<>();
+            Set<ApprovingObject> approvingObjects = new LinkedHashSet<>();
             approvingObjects.addAll(game.getContinuousEffects().asThough(getSourceId(), AsThoughEffectType.PLAY_FROM_NOT_OWN_HAND_ZONE, this, playerId, game));
             approvingObjects.addAll(game.getContinuousEffects().asThough(getSourceId(), AsThoughEffectType.CAST_FROM_NOT_OWN_HAND_ZONE, this, playerId, game));
             if (approvingObjects.isEmpty() && getSpellAbilityType().equals(SpellAbilityType.ADVENTURE_SPELL)) {

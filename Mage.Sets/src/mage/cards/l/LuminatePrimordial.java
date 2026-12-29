@@ -89,7 +89,8 @@ class LuminatePrimordialEffect extends OneShotEffect {
                 .stream()
                 .collect(Collectors.toMap(
                         Controllable::getControllerId,
-                        permanent -> permanent.getPower().getValue()
+                        permanent -> permanent.getPower().getValue(),
+                        Integer::sum, LinkedHashMap::new
                 ));
         controller.moveCards(permanents, Zone.EXILED, source, game);
         for (Map.Entry<UUID, Integer> entry : map.entrySet()) {

@@ -12,6 +12,7 @@ import mage.players.Player;
 import mage.target.TargetPermanent;
 import mage.util.CardUtil;
 
+import java.util.LinkedHashSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -123,7 +124,7 @@ class TheDayOfTheDoctorChooseEffect extends OneShotEffect {
             return false;
         }
         player.moveCards(
-                game.getBattlefield()
+                new LinkedHashSet<>(game.getBattlefield()
                         .getActivePermanents(
                                 StaticFilters.FILTER_PERMANENT_CREATURE,
                                 source.getControllerId(), source, game
@@ -131,7 +132,7 @@ class TheDayOfTheDoctorChooseEffect extends OneShotEffect {
                         .stream()
                         .filter(permanent -> !target.getTargets()
                                 .contains(permanent.getId()))
-                        .collect(Collectors.toSet()),
+                        .collect(Collectors.toList())),
                 Zone.EXILED, source, game
         );
         player.damage(13, source, game);

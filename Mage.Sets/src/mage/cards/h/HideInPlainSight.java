@@ -13,6 +13,7 @@ import mage.constants.PutCards;
 import mage.game.Game;
 import mage.players.Player;
 
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -58,7 +59,7 @@ class HideInPlainSightEffect extends LookLibraryAndPickControllerEffect {
 
     @Override
     public boolean actionWithPickedCards(Game game, Ability source, Player player, Cards pickedCards, Cards otherCards) {
-        Set<Card> cards =  pickedCards.stream().map(game::getCard).filter(Objects::nonNull).collect(Collectors.toSet());
+        Set<Card> cards =  pickedCards.stream().map(game::getCard).filter(Objects::nonNull).collect(Collectors.toCollection(LinkedHashSet::new));
         boolean result = !(ManifestEffect.doManifestCards(game, source, player, cards, true)).isEmpty();
         result |= putLookedCards.moveCards(player, otherCards, source, game);
         return result;

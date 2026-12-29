@@ -45,7 +45,7 @@ public class TargetOptimization {
         // - add random target from random group until fill all remainingAmount condition
 
         // use one target per group
-        Set<UUID> newPossibleTargets = new HashSet<>();
+        Set<UUID> newPossibleTargets = new LinkedHashSet<>();
         targetGroups.forEach((groupKey, groupTargets) -> {
             UUID targetId = RandomUtil.randomFromCollection(groupTargets);
             if (targetId != null) {

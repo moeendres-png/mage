@@ -1608,7 +1608,7 @@ public final class CardUtil {
      */
     public static boolean castSpellWithAttributes(Player player, Ability source, Game game, Cards cards, FilterCard filter, SpellCastTracker spellCastTracker, boolean playLand, boolean noMana) {
         Outcome outcome = noMana ? Outcome.PlayForFree : Outcome.Benefit;
-        Map<UUID, List<Card>> cardMap = new HashMap<>();
+        Map<UUID, List<Card>> cardMap = new LinkedHashMap<>();
         for (Card card : cards.getCards(game)) {
             List<Card> castableComponents = getCastableComponents(card, filter, source, player, game, spellCastTracker, playLand);
             if (!castableComponents.isEmpty()) {

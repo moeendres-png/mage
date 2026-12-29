@@ -98,7 +98,7 @@ public abstract class PermanentImpl extends CardImpl implements Permanent {
     protected MageObjectReference attacking; // refers to defenderId if attacking, null if not attacking
     protected Set<UUID> entersAttackingDefenders; // enters the battlefield attacking one of them (508.4), null if not
     protected int blocking;
-    protected final Set<MageObjectReference> blockingSet = new HashSet<>(); // refers to blocked creatures
+    protected final Set<MageObjectReference> blockingSet = new LinkedHashSet<>(); // refers to blocked creatures
     // number of creatures the permanent can block
     protected int maxBlocks = 1;
     // minimal number of creatures the creature can be blocked by
@@ -1855,7 +1855,7 @@ public abstract class PermanentImpl extends CardImpl implements Permanent {
 
     @Override
     public Set<MageObjectReference> getBlockingRefs() {
-        return new HashSet<>(blockingSet);
+        return new LinkedHashSet<>(blockingSet);
     }
 
     @Override

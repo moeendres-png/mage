@@ -1,7 +1,7 @@
 
 package mage.cards.s;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -62,7 +62,7 @@ class ScrapMasteryEffect extends OneShotEffect {
     public boolean apply(Game game, Ability source) {
         Player controller = game.getPlayer(source.getControllerId());
         if (controller != null) {
-            Map<UUID, Set<Card>> exiledCards = new HashMap<>();
+            Map<UUID, Set<Card>> exiledCards = new LinkedHashMap<>();
             // exile artifacts from graveyard
             for (UUID playerId : game.getState().getPlayersInRange(controller.getId(), game)) {
                 Player player = game.getPlayer(playerId);

@@ -76,7 +76,7 @@ class AnrakyrTheTravellerEffect extends OneShotEffect {
         Set<Card> cards = player.getHand().getCards(filter, source.getControllerId(), source, game);
         cards.addAll(player.getGraveyard().getCards(filter, source.getControllerId(), source, game));
 
-        Map<UUID, List<Card>> cardMap = new HashMap<>();
+        Map<UUID, List<Card>> cardMap = new LinkedHashMap<>();
         for (Card card : cards) {
             List<Card> castableComponents = CardUtil.getCastableComponents(card, filter, source, player, game, null, false);
             if (!castableComponents.isEmpty()) {

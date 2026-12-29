@@ -24,7 +24,7 @@ import mage.players.Player;
 import mage.target.TargetCard;
 import mage.util.CardUtil;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -115,7 +115,7 @@ class SanwellAvengerAceEffect extends OneShotEffect {
     // also see Anrakyr the Traveller
     // this sort of thing probably deserves refactoring
     private static void castSpell(Cards cards, Player player, Ability source, Game game) {
-        Map<UUID, List<Card>> cardMap = new HashMap<>();
+        Map<UUID, List<Card>> cardMap = new LinkedHashMap<>();
         for (Card card : cards.getCards(game)) {
             List<Card> castableComponents = CardUtil.getCastableComponents(card, filter, source, player, game, null, false);
             if (!castableComponents.isEmpty()) {

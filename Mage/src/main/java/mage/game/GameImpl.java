@@ -1447,7 +1447,7 @@ public abstract class GameImpl implements Game {
         state.addAbility(new SimpleStaticAbility(Zone.ALL, new FinalityCounterEffect()), null);
 
         // Handle companions
-        Map<Player, Card> playerCompanionMap = new HashMap<>();
+        Map<Player, Card> playerCompanionMap = new LinkedHashMap<>();
         for (Player player : state.getPlayers().values()) {
             // Make a list of legal companions present in the sideboard
             Set<Card> cards = new LinkedHashSet<>(player.getLibrary().getCards(this));
