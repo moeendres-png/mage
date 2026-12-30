@@ -325,6 +325,7 @@ public final class StarTrek extends ExpansionSet {
         cards.add(new SetCardInfo("Make It So", 71, Rarity.COMMON, mage.cards.m.MakeItSo.class));
         cards.add(new SetCardInfo("Malfunctioning Holodeck", 22, Rarity.COMMON, mage.cards.m.MalfunctioningHolodeck.class, NON_FULL_USE_VARIOUS));
         cards.add(new SetCardInfo("Malfunctioning Holodeck", 571, Rarity.COMMON, mage.cards.m.MalfunctioningHolodeck.class, NON_FULL_USE_VARIOUS));
+        cards.add(new SetCardInfo("Marooned", 72, Rarity.COMMON, mage.cards.m.Marooned.class));
         cards.add(new SetCardInfo("Melkotian Adjudicator", 73, Rarity.COMMON, mage.cards.m.MelkotianAdjudicator.class));
         cards.add(new SetCardInfo("Miles O'Brien, Transporter Ops", 24, Rarity.RARE, mage.cards.m.MilesOBrienTransporterOps.class, NON_FULL_USE_VARIOUS));
         cards.add(new SetCardInfo("Miles O'Brien, Transporter Ops", 447, Rarity.RARE, mage.cards.m.MilesOBrienTransporterOps.class, NON_FULL_USE_VARIOUS));
