@@ -1992,7 +1992,7 @@ public abstract class GameImpl implements Game {
         clearAllBookmarks();
         try {
             applyEffects();
-            while (!isPaused() && !checkIfGameIsOver() && !this.getTurn().isEndTurnRequested()) {
+            while (!isPaused() && !checkIfGameIsOver() && !this.getTurn().isEndStepRequested()) {
                 if (!resuming) {
                     state.getPlayers().resetPassed();
                     state.getPlayerList().setCurrent(activePlayerId);
@@ -2145,7 +2145,7 @@ public abstract class GameImpl implements Game {
                 if (!wasError) {
                     checkInfiniteLoop(top.getSourceId());
                 }
-                if (!getTurn().isEndTurnRequested()) {
+                if (!getTurn().isEndStepRequested()) {
                     while (state.hasSimultaneousEvents()) {
                         state.handleSimultaneousEvent(this);
                     }
@@ -2719,7 +2719,7 @@ public abstract class GameImpl implements Game {
             if (!checkStateBasedActions()) {
                 // nothing happened so check triggers
                 state.handleSimultaneousEvent(this);
-                if (isPaused() || checkIfGameIsOver() || getTurn().isEndTurnRequested() || !checkTriggered()) {
+                if (isPaused() || checkIfGameIsOver() || getTurn().isEndStepRequested() || !checkTriggered()) {
                     break;
                 }
             }
@@ -3824,16 +3824,25 @@ public abstract class GameImpl implements Game {
         }
         logger.debug("Start leave game: " + player.getName());
         rememberLeftPlayersGames(Collections.singletonList(playerId));
+        fireEvent(GameEvent.getEvent(GameEvent.EventType.LEAVES_GAME, null, null, playerId));
         player.leave();
         // 800.4a: effects that give the leaving player control of players end,
         // so any player whose turn it controlled takes back its own decisions.
-        for (UUID controlledId : new LinkedHashSet<>(player.getPlayersUnderYourControl())) {
-            Player controlled = getPlayer(controlledId);
-            if (controlled != null && player.getId().equals(controlled.getTurnControlledBy())) {
-                controlled.setGameUnderYourControl(this, true, true);
-                informPlayers(controlled.getLogName() + " is no longer controlled by " + player.getLogName()
-                        + " (that player left the game)");
+        // Control effects of other players continue.
+        for (Player controlled : getPlayers().values()) {
+            if (controlled == player) {
+                continue;
             }
+            boolean wasInControl = playerId.equals(controlled.getTurnControlledBy());
+            controlled.getTurnControllers().removeIf(playerId::equals);
+            if (!wasInControl) {
+                continue;
+            }
+            // the restore below takes the current controller from the end of the list
+            controlled.getTurnControllers().add(playerId);
+            controlled.setGameUnderYourControl(this, true, false);
+            informPlayers(controlled.getLogName() + " is no longer controlled by " + player.getLogName()
+                    + " (that player left the game)");
         }
         player.resetOtherTurnsControlled();
         if (checkIfGameIsOver()) {

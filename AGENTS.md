@@ -15,6 +15,9 @@ Pushing to this repository and moving the Lab's pin need the Owner's go. Prepare
 report head, tests and expected effect, then wait. No force push, no deletion of branches, no rewrite
 of history.
 
+Everything else is the session's decision (Lab `AGENTS.md` §8, register E27): what to build, port or
+remove, architecture, order of work and this file. One go covers what it names, nothing after it.
+
 ## What a change must keep
 
 - **Correct rules before speed.** Behaviour follows the current Comprehensive Rules, Oracle text and

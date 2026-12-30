@@ -424,6 +424,7 @@ public class GameEvent implements Serializable {
         SHUFFLE_LIBRARY, LIBRARY_SHUFFLED,
         ENCHANT_PLAYER, ENCHANTED_PLAYER,
         CAN_TAKE_MULLIGAN,
+        LEAVES_GAME, // playerId is about to leave the game, their objects are still there (CR 800.4a)
         SCRY, SCRIED, SCRY_TO_BOTTOM,
         SURVEIL, SURVEILED,
         SURVEILED_INTO_GRAVEYARD, // a card surveil put into its owner's graveyard; targetId = card, playerId = surveilling player
@@ -431,6 +432,8 @@ public class GameEvent implements Serializable {
         PROLIFERATE, PROLIFERATED,
         FATESEALED,
         FLIP_COIN, FLIP_COINS, COIN_FLIPPED,
+        COINS_FLIPPED, // once for all coins of one instruction (after all results); playerId flipped amount coins
+        SELECTED_AT_RANDOM, // playerId selected one or more targets or chose one or more modes at random
         REPLACE_ROLLED_DIE, // for Clam-I-Am workaround only
         ROLL_DIE, DIE_ROLLED,
         ROLL_DICE, DICE_ROLLED,
@@ -766,6 +769,12 @@ public class GameEvent implements Serializable {
          playerId   player who chose the modes
          */
         FACED_DILEMMA,
+        /* for checking whether a permanent can be returned to hand to pay a beam me up cost
+         targetId   the permanent to be returned
+         sourceId   of the ability
+         playerId   controller of the permanent (the player paying the cost)
+         */
+        CAN_BEAM_UP,
         // custom events - must store some unique data to track
         CUSTOM_EVENT;
 

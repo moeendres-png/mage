@@ -76,7 +76,7 @@ public class TurnMods extends ArrayList<TurnMod> implements Serializable, Copyab
         ListIterator<TurnMod> it = this.listIterator(this.size());
         while (it.hasPrevious()) {
             TurnMod turnMod = it.previous();
-            if (turnMod.getNewControllerId() != null && turnMod.getPlayerId().equals(playerId)) {
+            if (turnMod.getNewControllerId() != null && turnMod.getNewControllerPhase() == null && turnMod.getPlayerId().equals(playerId)) {
                 lastNewControllerMod = turnMod;
                 it.remove();
             }
@@ -86,7 +86,7 @@ public class TurnMods extends ArrayList<TurnMod> implements Serializable, Copyab
         it = this.listIterator(this.size());
         while (it.hasPrevious()) {
             TurnMod turnMod = it.previous();
-            if (turnMod.getNewControllerId() != null && turnMod.getPlayerId().equals(playerId)) {
+            if (turnMod.getNewControllerId() != null && turnMod.getNewControllerPhase() == null && turnMod.getPlayerId().equals(playerId)) {
                 it.remove();
             }
         }
@@ -96,6 +96,24 @@ public class TurnMods extends ArrayList<TurnMod> implements Serializable, Copyab
             this.add(lastNewControllerMod.getSubsequentTurnMod());
         }
 
+        return lastNewControllerMod;
+    }
+
+    /**
+     * Control during the next phase only. The last created effect wins, all other for the same phase are outdated.
+     */
+    public TurnMod useNextNewPhaseController(UUID playerId, TurnPhase phase) {
+        TurnMod lastNewControllerMod = null;
+        ListIterator<TurnMod> it = this.listIterator(this.size());
+        while (it.hasPrevious()) {
+            TurnMod turnMod = it.previous();
+            if (turnMod.getNewControllerId() != null && turnMod.getNewControllerPhase() == phase && turnMod.getPlayerId().equals(playerId)) {
+                if (lastNewControllerMod == null) {
+                    lastNewControllerMod = turnMod;
+                }
+                it.remove();
+            }
+        }
         return lastNewControllerMod;
     }
 

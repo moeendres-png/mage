@@ -533,6 +533,10 @@ public abstract class TargetImpl implements Target {
             // can select next target
         } while (true);
 
+        if (isRandom() && !this.getTargets().isEmpty()) {
+            game.fireEvent(GameEvent.getEvent(GameEvent.EventType.SELECTED_AT_RANDOM, source == null ? null : source.getId(), source, playerId));
+        }
+
         chosen = isChosen(game);
         return chosen && !this.getTargets().isEmpty();
     }

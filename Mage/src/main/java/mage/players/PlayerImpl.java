@@ -852,7 +852,7 @@ public abstract class PlayerImpl implements Player, Serializable {
     @Override
     public Cards discard(int amount, boolean random, boolean payForCost, Ability source, Game game) {
         if (random) {
-            return discard(getRandomToDiscard(amount, source, game), payForCost, source, game);
+            return doDiscard(getRandomToDiscard(amount, source, game), payForCost, source, game, true);
         }
         return discard(amount, amount, payForCost, source, game);
     }
@@ -864,6 +864,10 @@ public abstract class PlayerImpl implements Player, Serializable {
 
     @Override
     public Cards discard(Cards cards, boolean payForCost, Ability source, Game game) {
+        return doDiscard(cards, payForCost, source, game, false);
+    }
+
+    private Cards doDiscard(Cards cards, boolean payForCost, Ability source, Game game, boolean random) {
         Cards discardedCards = new CardsImpl();
         if (cards == null) {
             return discardedCards;
@@ -874,7 +878,7 @@ public abstract class PlayerImpl implements Player, Serializable {
             }
         }
         if (!discardedCards.isEmpty()) {
-            game.fireEvent(new DiscardedCardsEvent(source, playerId, discardedCards.size(), discardedCards));
+            game.fireEvent(new DiscardedCardsEvent(source, playerId, discardedCards.size(), discardedCards, random));
         }
         return discardedCards;
     }
@@ -952,7 +956,7 @@ public abstract class PlayerImpl implements Player, Serializable {
         game.fireEvent(GameEvent.getEvent(GameEvent.EventType.DISCARDED_CARD, card.getId(), source, playerId));
 
         if (fireFinalEvent) {
-            game.fireEvent(new DiscardedCardsEvent(source, playerId, 1, new CardsImpl(card)));
+            game.fireEvent(new DiscardedCardsEvent(source, playerId, 1, new CardsImpl(card), false));
         }
         return true;
     }
@@ -2280,6 +2284,17 @@ public abstract class PlayerImpl implements Player, Serializable {
 
     @Override
     public int loseLife(int amount, Game game, Ability source, boolean atCombat, UUID attackerId) {
+        // attackerId is the source of the damage
+        return doLoseLife(amount, game, source, atCombat, attackerId,
+                attackerId == null ? LifeLostEvent.Cause.EFFECT : LifeLostEvent.Cause.DAMAGE);
+    }
+
+    @Override
+    public int payLife(int amount, Game game, Ability source) {
+        return doLoseLife(amount, game, source, false, null, LifeLostEvent.Cause.PAYMENT);
+    }
+
+    private int doLoseLife(int amount, Game game, Ability source, boolean atCombat, UUID attackerId, LifeLostEvent.Cause cause) {
         if (!canLoseLife || !this.isInGame()) {
             return 0;
         }
@@ -2296,7 +2311,7 @@ public abstract class PlayerImpl implements Player, Serializable {
                         + (atCombat ? " at combat" : "") + CardUtil.getSourceLogName(game, " from ", needId, "", ""));
             }
             if (event.getAmount() > 0) {
-                LifeLostEvent lifeLostEvent = new LifeLostEvent(playerId, source, event.getAmount(), atCombat);
+                LifeLostEvent lifeLostEvent = new LifeLostEvent(playerId, source, event.getAmount(), atCombat, cause);
                 game.fireEvent(lifeLostEvent);
                 game.getState().addSimultaneousLifeLossToBatch(lifeLostEvent, game);
             }
@@ -3213,6 +3228,9 @@ public abstract class PlayerImpl implements Player, Serializable {
             }
             game.fireEvent(event.createFlippedEvent());
             results.add(event.isWinnable() ? event.getResult() == event.getChosen() : event.getResult());
+        }
+        if (!results.isEmpty()) {
+            game.fireEvent(GameEvent.getEvent(GameEvent.EventType.COINS_FLIPPED, playerId, source, playerId, results.size()));
         }
         return results;
     }

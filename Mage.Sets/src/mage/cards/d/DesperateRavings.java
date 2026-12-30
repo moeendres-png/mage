@@ -5,10 +5,8 @@ import mage.abilities.Ability;
 import mage.abilities.costs.mana.ManaCostsImpl;
 import mage.abilities.effects.OneShotEffect;
 import mage.abilities.keyword.FlashbackAbility;
-import mage.cards.Card;
 import mage.cards.CardImpl;
 import mage.cards.CardSetInfo;
-import mage.cards.Cards;
 import mage.constants.CardType;
 import mage.constants.Outcome;
 import mage.constants.TimingRule;
@@ -63,9 +61,7 @@ class DesperateRavingsEffect extends OneShotEffect {
         Player player = game.getPlayer(source.getControllerId());
         if (player != null) {
             player.drawCards(2, source, game);
-            Cards hand = player.getHand();
-            Card card = hand.getRandom(game);
-            player.discard(card, false, source, game);
+            player.discard(1, true, false, source, game);
             return true;
         }
         return false;

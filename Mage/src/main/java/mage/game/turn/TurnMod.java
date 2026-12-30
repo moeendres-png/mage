@@ -33,6 +33,7 @@ public class TurnMod implements Serializable, Copyable<TurnMod> {
     private final UUID playerId;
 
     private UUID newControllerId;
+    private TurnPhase newControllerPhase; // for control during the next phase only (null = whole turn)
 
     private boolean extraTurn;
     private boolean skipTurn;
@@ -58,6 +59,7 @@ public class TurnMod implements Serializable, Copyable<TurnMod> {
         this.id = mod.id;
         this.playerId = mod.playerId;
         this.newControllerId = mod.newControllerId;
+        this.newControllerPhase = mod.newControllerPhase;
         this.extraTurn = mod.extraTurn;
         this.skipTurn = mod.skipTurn;
         this.extraPhase = mod.extraPhase;
@@ -113,6 +115,16 @@ public class TurnMod implements Serializable, Copyable<TurnMod> {
     public TurnMod withNewController(UUID newControllerId, TurnMod nextSubsequentTurnMod) {
         this.newControllerId = newControllerId;
         this.subsequentTurnMod = nextSubsequentTurnMod;
+        lock();
+        return this;
+    }
+
+    /**
+     * Control a player during that player's next phase of the given type only (example: Secret of Bloodbending)
+     */
+    public TurnMod withNewPhaseController(UUID newControllerId, TurnPhase newControllerPhase) {
+        this.newControllerId = newControllerId;
+        this.newControllerPhase = newControllerPhase;
         lock();
         return this;
     }
@@ -223,6 +235,13 @@ public class TurnMod implements Serializable, Copyable<TurnMod> {
 
     public UUID getNewControllerId() {
         return newControllerId;
+    }
+
+    /**
+     * @return null for a control of the whole turn
+     */
+    public TurnPhase getNewControllerPhase() {
+        return newControllerPhase;
     }
 
     public UUID getId() {

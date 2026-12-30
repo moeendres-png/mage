@@ -24,7 +24,7 @@ import mage.game.Game;
 import java.util.UUID;
 
 /**
- * @author Claude
+ * @author PedroSeraggi
  */
 public final class KhanVengefulHeart extends CardImpl {
 
@@ -32,10 +32,10 @@ public final class KhanVengefulHeart extends CardImpl {
         super(ownerId, setInfo, new CardType[]{CardType.CREATURE}, "{2}{B}{B}");
 
         this.supertype.add(SuperType.LEGENDARY);
-        this.subtype.add(SubType.HUMAN, SubType.WARRIOR);
+        this.subtype.add(SubType.HUMAN);
+        this.subtype.add(SubType.WARRIOR);
         this.power = new MageInt(5);
         this.toughness = new MageInt(3);
-
 
         // When Khan enters, you may sacrifice another creature or artifact. If you do, draw two cards.
         this.addAbility(new EntersBattlefieldTriggeredAbility(new DoIfCostPaid(
@@ -60,7 +60,7 @@ public final class KhanVengefulHeart extends CardImpl {
 class KhanVengefulHeartEffect extends AsThoughEffectImpl {
 
     KhanVengefulHeartEffect() {
-        super(AsThoughEffectType.CAST_FROM_NOT_OWN_HAND_ZONE, Duration.EndOfGame, Outcome.Benefit);
+        super(AsThoughEffectType.CAST_FROM_NOT_OWN_HAND_ZONE, Duration.EndOfGame, Outcome.PutCreatureInPlay);
         staticText = "you may cast this card from exile";
     }
 
@@ -79,13 +79,14 @@ class KhanVengefulHeartEffect extends AsThoughEffectImpl {
     }
 
     @Override
-    public boolean applies(UUID sourceId, Ability source, UUID affectedControllerId, Game game) {
-        if (!sourceId.equals(source.getSourceId())) {
+    public boolean applies(UUID objectId, Ability source, UUID affectedControllerId, Game game) {
+        if (!objectId.equals(source.getSourceId())) {
             return false;
         }
-        Card card = game.getCard(sourceId);
+        Card card = game.getCard(objectId);
         return card != null
+                && !card.isFaceDown(game)
                 && card.isOwnedBy(affectedControllerId)
-                && game.getState().getZone(sourceId) == Zone.EXILED;
+                && game.getState().getZone(objectId) == Zone.EXILED;
     }
 }

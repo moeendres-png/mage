@@ -1,6 +1,7 @@
 package mage.abilities.keyword;
 
 import mage.abilities.Ability;
+import mage.abilities.common.CrewStationTripledPowerAbility;
 import mage.abilities.common.SimpleActivatedAbility;
 import mage.abilities.costs.common.TapTargetCost;
 import mage.abilities.effects.OneShotEffect;
@@ -65,6 +66,11 @@ class StationAbilityEffect extends OneShotEffect {
         return new StationAbilityEffect(this);
     }
 
+    private static int getStationPower(Permanent creature, Game game) {
+        int power = creature.getPower().getValue();
+        return creature.getAbilities(game).containsClass(CrewStationTripledPowerAbility.class) ? 3 * power : power;
+    }
+
     @Override
     public boolean apply(Game game, Ability source) {
         Permanent permanent = source.getSourcePermanentIfItStillExists(game);
@@ -79,7 +85,7 @@ class StationAbilityEffect extends OneShotEffect {
         for (Permanent creature : creatures) {
             GameEvent event = GameEvent.getEvent(
                     GameEvent.EventType.STATION_PERMANENT, creature.getId(),
-                    source, source.getControllerId(), creature.getPower().getValue()
+                    source, source.getControllerId(), getStationPower(creature, game)
             );
             if (game.replaceEvent(event)) {
                 continue;

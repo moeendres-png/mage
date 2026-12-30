@@ -5,6 +5,7 @@ import mage.abilities.Ability;
 import mage.abilities.common.ControllerAssignCombatDamageToBlockersAbility;
 import mage.abilities.common.ControllerDivideCombatDamageAbility;
 import mage.abilities.common.DamageAsThoughNotBlockedAbility;
+import mage.abilities.common.NegativePowerCombatDamageAbility;
 import mage.abilities.keyword.*;
 import mage.constants.AsThoughEffectType;
 import mage.constants.MultiAmountType;
@@ -844,7 +845,11 @@ public class CombatGroup implements Serializable, Copyable<CombatGroup> {
         if (game.getCombat().useToughnessForDamage(permanent, game)) {
             return Math.max(0, permanent.getToughness().getValue());
         } else {
-            return Math.max(0, permanent.getPower().getValue());
+            int power = permanent.getPower().getValue();
+            if (power < 0 && permanent.getAbilities(game).containsClass(NegativePowerCombatDamageAbility.class)) {
+                return -power;
+            }
+            return Math.max(0, power);
         }
     }
 

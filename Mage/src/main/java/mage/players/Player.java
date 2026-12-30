@@ -144,6 +144,13 @@ public interface Player extends MageItem, Copyable<Player> {
     int loseLife(int amount, Game game, Ability source, boolean atCombat);
 
     /**
+     * Life loss as a payment. Use CardUtil.tryPayLife in cards.
+     */
+    default int payLife(int amount, Game game, Ability source) {
+        return loseLife(amount, game, source, false);
+    }
+
+    /**
      * @param amount
      * @param game
      * @param source can be null for default game events life lifelink damage

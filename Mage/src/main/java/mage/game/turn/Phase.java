@@ -28,6 +28,7 @@ public abstract class Phase implements Serializable {
     protected UUID activePlayerId;
     protected Step currentStep;
     protected int count;
+    protected UUID phaseController = null; // another player controls the active player during this phase only
 
     public abstract Phase copy();
 
@@ -44,6 +45,7 @@ public abstract class Phase implements Serializable {
             this.currentStep = phase.currentStep.copy();
         }
         this.count = phase.count;
+        this.phaseController = phase.phaseController;
         for (Step step : phase.steps) {
             this.steps.add(step.copy());
         }
@@ -84,6 +86,9 @@ public abstract class Phase implements Serializable {
                 }
                 if (game.getTurn().isEndTurnRequested() && step.getType() != PhaseStep.CLEANUP) {
                     continue;
+                }
+                if (game.getTurn().isEndPhaseRequested()) {
+                    break;
                 }
                 currentStep = step;
                 TurnMod skipStepMod = game.getState().getTurnMods().useNextSkipStep(activePlayerId, getStep().getType());
@@ -145,6 +150,9 @@ public abstract class Phase implements Serializable {
             if (game.isPaused() || game.checkIfGameIsOver()) {
                 return false;
             }
+            if (game.getTurn().isEndPhaseRequested()) {
+                break;
+            }
             currentStep = step;
             TurnMod skipStepMod = game.getState().getTurnMods().useNextSkipStep(activePlayerId, currentStep.getType());
             if (skipStepMod == null) {
@@ -174,15 +182,53 @@ public abstract class Phase implements Serializable {
 
     public boolean beginPhase(Game game, UUID activePlayerId) {
         if (!game.replaceEvent(new GameEvent(event, null, null, activePlayerId))) {
+            startPhaseControl(game, activePlayerId);
             game.fireEvent(new GameEvent(preEvent, null, null, activePlayerId));
             return true;
         }
         return false;
     }
 
+    /**
+     * Control during that phase only, the control of the whole turn is in Turn (rule 722)
+     */
+    private void startPhaseControl(Game game, UUID activePlayerId) {
+        phaseController = null;
+        TurnMod mod = game.getState().getTurnMods().useNextNewPhaseController(activePlayerId, type);
+        if (mod == null || mod.getNewControllerId().equals(activePlayerId)) {
+            return;
+        }
+        Player newController = game.getPlayer(mod.getNewControllerId());
+        if (newController != null && newController.isInGame()
+                && newController.controlPlayersTurn(game, activePlayerId, mod.getInfo())) {
+            phaseController = newController.getId();
+        }
+    }
+
+    private void endPhaseControl(Game game, UUID activePlayerId) {
+        UUID controllerId = phaseController;
+        phaseController = null;
+        Player player = game.getPlayer(activePlayerId);
+        // the controller can have left the game during the phase, then its control is over already
+        if (controllerId != null && player != null && !player.isGameUnderControl()
+                && controllerId.equals(player.getTurnControlledBy())) {
+            // back to the player itself or to the controller of the whole turn
+            player.setGameUnderYourControl(game, true, false);
+        }
+    }
+
     public void endPhase(Game game, UUID activePlayerId) {
+        if (game.getTurn().isEndPhaseRequested()) {
+            // the phase was ended by an effect, so there was no end of combat step
+            game.getTurn().setEndPhaseRequested(false);
+            if (type == TurnPhase.COMBAT) {
+                game.getCombat().endCombat(game);
+                game.getState().removeEocEffects(game);
+            }
+        }
         game.fireEvent(new GameEvent(postEvent, null, null, activePlayerId));
         game.getState().getTriggers().removeAbilitiesOfNonExistingSources(game); // e.g. tokens that left the battlefield
+        endPhaseControl(game, activePlayerId);
     }
 
     public void prePriority(Game game, UUID activePlayerId) {

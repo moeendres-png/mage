@@ -1,5 +1,6 @@
 package mage.abilities;
 
+import mage.game.events.GameEvent;
 import java.util.*;
 import java.util.stream.Stream;
 
@@ -414,6 +415,7 @@ public class Modes extends LinkedHashMap<UUID, Mode> implements Copyable<Modes> 
             if (this.isRandom && (chooseInsteadOfRandomCondition == null || !chooseInsteadOfRandomCondition.apply(game, source))) {
                 // TODO: research rules of Cult of Skaro after WHO release (is it random from all modes or from available/valid)
                 this.addSelectedMode(availableModes.get(game.getRulesRandom().nextInt(availableModes.size())).getId()); // WS54: game-scoped
+                game.fireEvent(GameEvent.getEvent(GameEvent.EventType.SELECTED_AT_RANDOM, source.getId(), source, source.getControllerId()));
                 return isSelectedValid(source, game);
             }
 
