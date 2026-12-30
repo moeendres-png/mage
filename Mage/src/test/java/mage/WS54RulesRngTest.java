@@ -12,6 +12,7 @@ import org.junit.Test;
 import java.lang.reflect.Field;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -297,7 +298,8 @@ public class WS54RulesRngTest {
         List<String> base = shuffleNames(materializedOrder(buildSemanticDeck(UUID.randomUUID())),
                 new GameRandom(SEED_A));
         List<String> changedDeclared = declaredOrder();
-        changedDeclared.set(0, "Forest"); // one Plains less, one Forest more
+        // the same cards, two different ones swapped: only the order tells the inputs apart
+        Collections.swap(changedDeclared, changedDeclared.indexOf("Plains"), changedDeclared.indexOf("Forest"));
         List<String> changed = materializedOrder(buildDeck(UUID.randomUUID(), changedDeclared));
         assertEquals("production setup keeps the changed input", changedDeclared, changed);
         assertNotEquals("detector must fire on changed setup input",

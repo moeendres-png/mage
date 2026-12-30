@@ -160,6 +160,7 @@ public class WS54SeededReexecutionTest extends CardTestCommanderDuelBase {
         runSeed = SEED_B;
         seededRun();
         System.out.println("WS54-GAME-DIGEST(seedB) " + digest());
+        assertNotNull("t1 records the state of seed A first", stateA);
         assertNotEquals("the changed seed must change the game state", stateA, stateDigest());
     }
 
