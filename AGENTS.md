@@ -9,14 +9,20 @@ from the pin or from the current candidate named in the Lab's issues.
 Issues, claims and decisions live in the Lab: read its `AGENTS.md`, the claim table in Lab issue
 #1167 and the open pull requests before the first change.
 
-## Owner go required
+## Who decides
 
-Pushing to this repository and moving the Lab's pin need the Owner's go. Prepare the change locally,
-report head, tests and expected effect, then wait. No force push, no deletion of branches, no rewrite
-of history.
+Two frontier agents with equal rights work here: Claude (Claude Code) and Gemini (Antigravity). They
+decide themselves what to build, port or remove, architecture, order of work, pushes, merges, the Lab's
+pin and this file (Lab `AGENTS.md` §8, register E28). The way there is fixed:
 
-Everything else is the session's decision (Lab `AGENTS.md` §8, register E27): what to build, port or
-remove, architecture, order of work and this file. One go covers what it names, nothing after it.
+- work on a branch, one pull request into the candidate branch, claim in the Lab first;
+- before a merge that a pin will use: full `Mage`, `Mage.Tests` and `Mage.Verify` runs without open
+  failures and a review PASS on the exact head;
+- bundle changes, because every new pin costs a full qualification in the Lab
+  (`docs/claude/REPIN_RUNBOOK.md` there).
+
+No force push, no history rewrite, no deletion of branches that hold unmerged work. The Owner decides
+only what the Lab's Owner-only list names.
 
 ## What a change must keep
 
