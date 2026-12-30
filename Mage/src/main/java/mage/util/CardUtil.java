@@ -657,6 +657,40 @@ public final class CardUtil {
         return getExileZoneId(getObjectZoneString(SOURCE_EXILE_ZONE_TEXT, objectId, game, zoneChangeCounter, false), game);
     }
 
+    /**
+     * Remember the exile zone of the cards which were just exiled with the source (use it after the move).
+     * Needs for permissions which must be active on the spell too, e.g. "mana of any type can be spent to cast it":
+     * the card is already on the stack while the mana is paid.
+     */
+    public static void rememberExiledWithSource(Game game, Ability source, Collection<Card> cards) {
+        for (Card card : cards) {
+            UUID mainCardId = card.getMainCard().getId();
+            if (game.getState().getZone(mainCardId) == Zone.EXILED) {
+                game.getState().setValue(
+                        getObjectZoneString("ExiledWithSource", mainCardId, game, game.getState().getZoneChangeCounter(mainCardId), false),
+                        getExileZoneId(game, source)
+                );
+            }
+        }
+    }
+
+    /**
+     * Is it a card in exile, which was exiled with the source permanent (see rememberExiledWithSource), or a spell
+     * which was cast from there. Use it in static abilities of the source permanent.
+     */
+    public static boolean isExiledWithSource(Game game, Ability source, UUID objectId, boolean allowSpell) {
+        UUID mainCardId = getMainCardId(game, objectId);
+        int zcc = game.getState().getZoneChangeCounter(mainCardId);
+        Zone zone = game.getState().getZone(mainCardId);
+        if (zone == Zone.STACK && allowSpell) {
+            zcc--;
+        } else if (zone != Zone.EXILED) {
+            return false;
+        }
+        UUID exileId = getExileZoneId(game, source.getSourceId(), game.getState().getZoneChangeCounter(source.getSourceId()));
+        return exileId.equals(game.getState().getValue(getObjectZoneString("ExiledWithSource", mainCardId, game, zcc, false)));
+    }
+
     public static UUID getExileZoneId(String key, Game game) {
         UUID exileId = (UUID) game.getState().getValue(key);
         if (exileId == null) {

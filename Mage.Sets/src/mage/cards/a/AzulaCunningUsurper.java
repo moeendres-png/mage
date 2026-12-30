@@ -11,7 +11,6 @@ import mage.abilities.keyword.FirebendingAbility;
 import mage.cards.*;
 import mage.constants.*;
 import mage.filter.StaticFilters;
-import mage.game.ExileZone;
 import mage.game.Game;
 import mage.players.ManaPoolItem;
 import mage.players.Player;
@@ -99,11 +98,13 @@ class AzulaCunningUsurperExileEffect extends OneShotEffect {
             player.choose(Outcome.Exile, target, source, game);
             cards.add(target.getFirstTarget());
         }
-        return player.moveCardsToExile(
+        player.moveCardsToExile(
                 cards.getCards(game), source, game, true,
                 CardUtil.getExileZoneId(game, source),
                 CardUtil.getSourceLogName(game, source)
         );
+        CardUtil.rememberExiledWithSource(game, source, cards.getCards(game));
+        return true;
     }
 }
 
@@ -137,15 +138,14 @@ class AzulaCunningUsurperCastEffect extends AsThoughEffectImpl {
         if (card == null || card.isLand(game)) {
             return false;
         }
-        ExileZone exileZone = game.getState().getExile().getExileZone(CardUtil.getExileZoneId(game, source));
-        return exileZone != null && exileZone.contains(objectId);
+        return CardUtil.isExiledWithSource(game, source, objectId, false);
     }
 }
 
 class AzulaCunningUsurperFlashEffect extends AsThoughEffectImpl {
 
     AzulaCunningUsurperFlashEffect() {
-        super(AsThoughEffectType.CAST_FROM_NOT_OWN_HAND_ZONE, Duration.WhileOnBattlefield, Outcome.Benefit);
+        super(AsThoughEffectType.CAST_AS_INSTANT, Duration.WhileOnBattlefield, Outcome.Benefit);
         staticText = "and you may cast them as though they had flash";
     }
 
@@ -172,8 +172,7 @@ class AzulaCunningUsurperFlashEffect extends AsThoughEffectImpl {
         if (card == null || card.isLand(game)) {
             return false;
         }
-        ExileZone exileZone = game.getState().getExile().getExileZone(CardUtil.getExileZoneId(game, source));
-        return exileZone != null && exileZone.contains(objectId);
+        return CardUtil.isExiledWithSource(game, source, objectId, false);
     }
 }
 
@@ -207,8 +206,7 @@ class AzulaCunningUsurperManaEffect extends AsThoughEffectImpl implements AsThou
         if (card == null || card.isLand(game)) {
             return false;
         }
-        ExileZone exileZone = game.getState().getExile().getExileZone(CardUtil.getExileZoneId(game, source));
-        return exileZone != null && exileZone.contains(objectId);
+        return CardUtil.isExiledWithSource(game, source, objectId, true);
     }
 
     @Override
