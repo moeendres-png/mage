@@ -285,6 +285,21 @@ public abstract class CardImpl extends MageObjectImpl implements Card {
                 flash.setAbilityName(this.getName());
                 all.add(flash);
             }
+            // same for beam me up (example: Scotty, Miracle Worker)
+            if (this.isInstantOrSorcery(game)
+                    && mainCardState != null
+                    && !mainCardState.hasLostAllAbilities()) {
+                for (Ability ability : mainCardState.getAbilities()) {
+                    if (ability instanceof BeamMeUpAbility) {
+                        BeamMeUpAbility beam = new BeamMeUpAbility(this, this.getManaCost(), ((BeamMeUpAbility) ability).getExcludedCreatureId());
+                        beam.setSourceId(this.getId());
+                        beam.setControllerId(this.getOwnerId());
+                        beam.setSpellAbilityType(this.getSpellAbility().getSpellAbilityType());
+                        beam.setAbilityName(this.getName());
+                        all.add(beam);
+                    }
+                }
+            }
         }
 
         return all;
