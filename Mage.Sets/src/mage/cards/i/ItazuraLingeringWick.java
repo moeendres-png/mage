@@ -86,9 +86,9 @@ class ItazuraLingeringWickEffect extends OneShotEffect {
 
         // nothing is shown until everybody has chosen
         Map<UUID, Integer> numbers = new LinkedHashMap<>();
-        for (UUID playerId : game.getState().getPlayersInRange(controller.getId(), game)) {
+        for (UUID playerId : game.getOpponents(controller.getId())) {
             Player opponent = game.getPlayer(playerId);
-            if (opponent != null && controller.hasOpponent(playerId, game)) {
+            if (opponent != null) {
                 numbers.put(playerId, opponent.getAmount(0, Integer.MAX_VALUE, "Secretly choose a number (0 or greater)", source, game));
             }
         }

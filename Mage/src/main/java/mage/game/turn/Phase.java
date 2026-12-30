@@ -28,7 +28,7 @@ public abstract class Phase implements Serializable {
     protected UUID activePlayerId;
     protected Step currentStep;
     protected int count;
-    protected boolean phaseControlled = false; // another player controls the active player during this phase only
+    protected UUID phaseController = null; // another player controls the active player during this phase only
 
     public abstract Phase copy();
 
@@ -45,7 +45,7 @@ public abstract class Phase implements Serializable {
             this.currentStep = phase.currentStep.copy();
         }
         this.count = phase.count;
-        this.phaseControlled = phase.phaseControlled;
+        this.phaseController = phase.phaseController;
         for (Step step : phase.steps) {
             this.steps.add(step.copy());
         }
@@ -193,24 +193,25 @@ public abstract class Phase implements Serializable {
      * Control during that phase only, the control of the whole turn is in Turn (rule 722)
      */
     private void startPhaseControl(Game game, UUID activePlayerId) {
-        phaseControlled = false;
+        phaseController = null;
         TurnMod mod = game.getState().getTurnMods().useNextNewPhaseController(activePlayerId, type);
         if (mod == null || mod.getNewControllerId().equals(activePlayerId)) {
             return;
         }
         Player newController = game.getPlayer(mod.getNewControllerId());
-        if (newController != null && newController.isInGame()) {
-            phaseControlled = newController.controlPlayersTurn(game, activePlayerId, mod.getInfo());
+        if (newController != null && newController.isInGame()
+                && newController.controlPlayersTurn(game, activePlayerId, mod.getInfo())) {
+            phaseController = newController.getId();
         }
     }
 
     private void endPhaseControl(Game game, UUID activePlayerId) {
-        if (!phaseControlled) {
-            return;
-        }
-        phaseControlled = false;
+        UUID controllerId = phaseController;
+        phaseController = null;
         Player player = game.getPlayer(activePlayerId);
-        if (player != null && !player.isGameUnderControl()) {
+        // the controller can have left the game during the phase, then its control is over already
+        if (controllerId != null && player != null && !player.isGameUnderControl()
+                && controllerId.equals(player.getTurnControlledBy())) {
             // back to the player itself or to the controller of the whole turn
             player.setGameUnderYourControl(game, true, false);
         }

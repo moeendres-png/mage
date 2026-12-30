@@ -183,10 +183,8 @@ class TheUnluckiestPlaneswalkerAuraEffect extends OneShotEffect {
     private Player chooseOpponent(Player controller, Permanent aura, Ability source, Game game) {
         // 303.4j an Aura can be attached only to a player it can legally enchant
         List<UUID> candidates = game
-                .getState()
-                .getPlayersInRange(controller.getId(), game)
+                .getOpponents(controller.getId())
                 .stream()
-                .filter(playerId -> controller.hasOpponent(playerId, game))
                 .filter(playerId -> canEnchant(aura, game.getPlayer(playerId), game))
                 .collect(Collectors.toList());
         if (candidates.size() < 2) {

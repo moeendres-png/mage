@@ -92,6 +92,28 @@ public class TheUnluckiestPlaneswalkerMultiplayerTest extends CardTestCommander4
     }
 
     @Test
+    public void test_MoveAura_NotToPlayerWhoLeftThisTurn() {
+        addCard(Zone.BATTLEFIELD, playerA, UNLUCKIEST);
+        addCard(Zone.HAND, playerD, "Curse of the Pierced Heart"); // {1}{R}
+        addCard(Zone.BATTLEFIELD, playerD, "Mountain", 2);
+
+        castSpell(2, PhaseStep.PRECOMBAT_MAIN, playerD, "Curse of the Pierced Heart", playerA);
+        setChoice(playerD, false);
+        concede(5, PhaseStep.PRECOMBAT_MAIN, playerB);
+        concede(5, PhaseStep.PRECOMBAT_MAIN, playerC);
+        activateAbility(5, PhaseStep.POSTCOMBAT_MAIN, playerA, "-3:");
+        // only one opponent is left, so there is no choice
+        runCode("check", 5, PhaseStep.END_TURN, playerA, (info, player, game) -> {
+            Assert.assertEquals(info, 0, playerA.getAttachments().size());
+            Assert.assertEquals(info, 1, playerD.getAttachments().size());
+        });
+
+        setStrictChooseMode(true);
+        setStopAt(5, PhaseStep.END_TURN);
+        execute();
+    }
+
+    @Test
     public void test_DiscardDrawAndMoveAuras() {
         addCard(Zone.BATTLEFIELD, playerA, UNLUCKIEST);
         addCard(Zone.BATTLEFIELD, playerA, "Grizzly Bears"); // 2/2

@@ -3828,13 +3828,21 @@ public abstract class GameImpl implements Game {
         player.leave();
         // 800.4a: effects that give the leaving player control of players end,
         // so any player whose turn it controlled takes back its own decisions.
-        for (UUID controlledId : new LinkedHashSet<>(player.getPlayersUnderYourControl())) {
-            Player controlled = getPlayer(controlledId);
-            if (controlled != null && player.getId().equals(controlled.getTurnControlledBy())) {
-                controlled.setGameUnderYourControl(this, true, true);
-                informPlayers(controlled.getLogName() + " is no longer controlled by " + player.getLogName()
-                        + " (that player left the game)");
+        // Control effects of other players continue.
+        for (Player controlled : getPlayers().values()) {
+            if (controlled == player) {
+                continue;
             }
+            boolean wasInControl = playerId.equals(controlled.getTurnControlledBy());
+            controlled.getTurnControllers().removeIf(playerId::equals);
+            if (!wasInControl) {
+                continue;
+            }
+            // the restore below takes the current controller from the end of the list
+            controlled.getTurnControllers().add(playerId);
+            controlled.setGameUnderYourControl(this, true, false);
+            informPlayers(controlled.getLogName() + " is no longer controlled by " + player.getLogName()
+                    + " (that player left the game)");
         }
         player.resetOtherTurnsControlled();
         if (checkIfGameIsOver()) {
