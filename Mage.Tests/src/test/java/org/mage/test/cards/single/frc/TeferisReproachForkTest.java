@@ -47,6 +47,9 @@ public class TeferisReproachForkTest extends CardTestPlayerBase {
         addCard(Zone.BATTLEFIELD, playerB, "Forest");
 
         castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, reproach, playerB);
+        // gone until the target's next turn
+        checkPermanentCount("bears phased out", 1, PhaseStep.POSTCOMBAT_MAIN, playerB, "Grizzly Bears", 0);
+        checkPermanentCount("lands stay", 1, PhaseStep.POSTCOMBAT_MAIN, playerB, "Forest", 1);
         setStrictChooseMode(true);
         setStopAt(2, PhaseStep.PRECOMBAT_MAIN);
         execute();

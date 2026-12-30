@@ -37,6 +37,7 @@ public class WS212SeededRulesConsumersTest extends CardTestCommanderDuelBase {
     private static final long SEED_B = 0xBEEF212BL;
 
     private static String digestA;
+    private static String stateA;
 
     private long runSeed = SEED_A;
     private int stopTurn = 2;
@@ -60,7 +61,16 @@ public class WS212SeededRulesConsumersTest extends CardTestCommanderDuelBase {
         execute();
     }
 
+    // full digest: game state plus the recorded seed authority
     private String digest() {
+        return stateDigest()
+                + "|seed=" + currentGame.getRulesSeed()
+                + ",explicit=" + currentGame.isRulesSeedExplicit()
+                + ",calls=" + currentGame.getRulesRandomCalls();
+    }
+
+    // game state only: nothing in it names the seed, so a difference shows that the seed steers the game
+    private String stateDigest() {
         StringBuilder sb = new StringBuilder();
         sb.append("turn=").append(currentGame.getTurnNum());
         sb.append("|active=").append(nameOf(currentGame.getActivePlayerId()));
@@ -72,9 +82,6 @@ public class WS212SeededRulesConsumersTest extends CardTestCommanderDuelBase {
             sb.append(",grave=").append(String.join("~", graveNames(p)));
             sb.append(",battle=").append(sortedNames(battleNames(p)));
         }
-        sb.append("|seed=").append(currentGame.getRulesSeed());
-        sb.append(",explicit=").append(currentGame.isRulesSeedExplicit());
-        sb.append(",calls=").append(currentGame.getRulesRandomCalls());
         return sb.toString();
     }
 
@@ -132,6 +139,7 @@ public class WS212SeededRulesConsumersTest extends CardTestCommanderDuelBase {
     public void t1_captureSeedA() {
         seededRun();
         digestA = digest();
+        stateA = stateDigest();
         assertTrue("credited seed must be explicit", currentGame.isRulesSeedExplicit());
         assertEquals(SEED_A, currentGame.getRulesSeed());
         assertTrue("init shuffles must consume the Rules stream", currentGame.getRulesRandomCalls() > 0);
@@ -152,7 +160,8 @@ public class WS212SeededRulesConsumersTest extends CardTestCommanderDuelBase {
         runSeed = SEED_B;
         seededRun();
         System.out.println("WS212-GAME-DIGEST(seedB) " + digest());
-        assertNotEquals("detector must fire on changed seed", digestA, digest());
+        assertNotNull("t1 records the state of seed A first", stateA);
+        assertNotEquals("the changed seed must change the game state", stateA, stateDigest());
     }
 
     // In-game shuffle reproducibility: the production shuffleLibrary path on twins.

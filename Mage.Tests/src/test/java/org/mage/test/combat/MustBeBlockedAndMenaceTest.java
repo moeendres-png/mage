@@ -18,6 +18,7 @@ import mage.filter.common.FilterCreaturePermanent;
 import mage.filter.predicate.mageobject.NamePredicate;
 import mage.game.Game;
 import mage.game.permanent.Permanent;
+import mage.util.ThreadUtils;
 import org.junit.Assert;
 import org.junit.Test;
 import org.mage.test.player.TestComputerPlayer;
@@ -239,9 +240,14 @@ public class MustBeBlockedAndMenaceTest extends CardTestPlayerBase {
                 new String[]{X, PLAIN, "Mogg Flunkies", "Vinebred Brawler"}));
     }
 
-    /** Many attackers with the requirement: the search for the maximum stays quick. */
-    @Test
+    /**
+     * Many attackers with the requirement: the search for the maximum stays quick. The timeout is
+     * generous for a slow machine; a search over every combination of 30 blockers would not end.
+     */
+    @Test(timeout = 120_000)
     public void test_ManyRequirements() {
+        // the timeout runs the test in its own thread, game code accepts only a game thread
+        ThreadUtils.setGameThreadStatus(currentGame.getId(), "");
         addAllAttack();
         addCard(Zone.BATTLEFIELD, playerA, PLAIN, 30);
         addCard(Zone.BATTLEFIELD, playerA, MENACE, 10);

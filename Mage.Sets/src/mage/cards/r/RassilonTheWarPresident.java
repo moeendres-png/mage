@@ -45,7 +45,9 @@ public final class RassilonTheWarPresident extends CardImpl {
         // At the beginning of your upkeep, you lose 2 life and exile the top card of your library.
         // You may play that card for as long as it remains exiled.
         Ability ability = new BeginningOfUpkeepTriggeredAbility(new LoseLifeSourceControllerEffect(2));
-        ability.addEffect(new ExileTopXMayPlayUntilEffect(1, Duration.Custom).concatBy("and"));
+        ability.addEffect(new ExileTopXMayPlayUntilEffect(1, Duration.Custom)
+                .setText("exile the top card of your library. You may play that card for as long as it remains exiled")
+                .concatBy("and"));
         this.addAbility(ability);
 
         // Each noncreature spell you cast from exile has conspire.

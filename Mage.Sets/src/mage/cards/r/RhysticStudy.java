@@ -63,8 +63,9 @@ class RhysticStudyDrawEffect extends OneShotEffect {
         MageObject sourceObject = source.getSourceObject(game);
         if (controller != null && opponent != null && sourceObject != null) {
             // The paying player decides first; the controller decides whether to draw only
-            // afterwards, and only if the cost wasn't paid (official ruling). A player can
-            // only choose to pay a cost they are able to pay.
+            // afterwards, and only if the cost wasn't paid (official ruling). canPay of a mana
+            // cost is always true, so the player is asked even without the mana for it; a
+            // payment that fails counts as not paid.
             Cost cost = ManaUtil.createManaCost(1, false);
             if (cost.canPay(source, source, opponent.getId(), game)
                     && opponent.chooseUse(Outcome.Benefit, "Pay {1}?", source, game)) {
