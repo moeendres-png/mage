@@ -346,6 +346,7 @@ public final class MarvelSuperHeroesCommander extends ExpansionSet {
         cards.add(new SetCardInfo("Hulk's Thunderclap", 725, Rarity.UNCOMMON, mage.cards.h.HulksThunderclap.class));
         cards.add(new SetCardInfo("Hulkbuster Armor", 107, Rarity.RARE, mage.cards.h.HulkbusterArmor.class, NON_FULL_USE_VARIOUS));
         cards.add(new SetCardInfo("Hulkbuster Armor", 438, Rarity.RARE, mage.cards.h.HulkbusterArmor.class, NON_FULL_USE_VARIOUS));
+        cards.add(new SetCardInfo("Hulkling, Young Avenger", 689, Rarity.RARE, mage.cards.h.HulklingYoungAvenger.class));
         cards.add(new SetCardInfo("Hull Breach", 185, Rarity.COMMON, mage.cards.h.HullBreach.class));
         cards.add(new SetCardInfo("Human Torch", 3, Rarity.MYTHIC, mage.cards.h.HumanTorch.class, NON_FULL_USE_VARIOUS));
         cards.add(new SetCardInfo("Human Torch", 877, Rarity.MYTHIC, mage.cards.h.HumanTorch.class, NON_FULL_USE_VARIOUS));
@@ -530,6 +531,7 @@ public final class MarvelSuperHeroesCommander extends ExpansionSet {
         cards.add(new SetCardInfo("Photon, Lady of Light", 606, Rarity.UNCOMMON, mage.cards.p.PhotonLadyOfLight.class));
         cards.add(new SetCardInfo("Photon, Mighty Marvel", 369, Rarity.RARE, mage.cards.p.PhotonMightyMarvel.class, NON_FULL_USE_VARIOUS));
         cards.add(new SetCardInfo("Photon, Mighty Marvel", 58, Rarity.RARE, mage.cards.p.PhotonMightyMarvel.class, NON_FULL_USE_VARIOUS));
+        cards.add(new SetCardInfo("Pick Up the Pace", 702, Rarity.RARE, mage.cards.p.PickUpThePace.class));
         cards.add(new SetCardInfo("Plaza of Heroes", 255, Rarity.RARE, mage.cards.p.PlazaOfHeroes.class, NON_FULL_USE_VARIOUS));
         cards.add(new SetCardInfo("Plaza of Heroes", 483, Rarity.RARE, mage.cards.p.PlazaOfHeroes.class, NON_FULL_USE_VARIOUS));
         cards.add(new SetCardInfo("Plains", 866, Rarity.LAND, mage.cards.basiclands.Plains.class, NON_FULL_USE_VARIOUS));

@@ -3824,6 +3824,7 @@ public abstract class GameImpl implements Game {
         }
         logger.debug("Start leave game: " + player.getName());
         rememberLeftPlayersGames(Collections.singletonList(playerId));
+        fireEvent(GameEvent.getEvent(GameEvent.EventType.LEAVES_GAME, null, null, playerId));
         player.leave();
         // 800.4a: effects that give the leaving player control of players end,
         // so any player whose turn it controlled takes back its own decisions.

@@ -3396,6 +3396,11 @@ public class TestPlayer implements Player {
     }
 
     @Override
+    public int payLife(int amount, Game game, Ability source) {
+        return computerPlayer.payLife(amount, game, source);
+    }
+
+    @Override
     public boolean isCanGainLife() {
         return computerPlayer.isCanGainLife();
     }

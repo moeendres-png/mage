@@ -219,6 +219,8 @@ class CrewCost extends CostImpl {
         } else if (permanent.getAbilities(game).containsClass(CrewIncreasedPowerAbility.class)
                 || permanent.getAbilities(game).containsClass(CrewSaddleIncreasedPowerAbility.class)) {
             return permanent.getPower().getValue() + 2;
+        } else if (permanent.getAbilities(game).containsClass(CrewStationTripledPowerAbility.class)) {
+            return permanent.getPower().getValue() * 3;
         } else {
             return permanent.getPower().getValue();
         }

@@ -31,6 +31,7 @@ public final class MysteryBoosterCommanderEdition extends ExpansionSet {
         cards.add(new SetCardInfo("Case of the Lost Witness", 62, Rarity.UNCOMMON, mage.cards.c.CaseOfTheLostWitness.class));
         cards.add(new SetCardInfo("Chaos Warp", 72, Rarity.RARE, mage.cards.c.ChaosWarp.class, FUTURE_ART));
         cards.add(new SetCardInfo("Chief Magistrate of Mercadia", 35, Rarity.RARE, mage.cards.c.ChiefMagistrateOfMercadia.class));
+        cards.add(new SetCardInfo("Chira, All In", 21, Rarity.RARE, mage.cards.c.ChiraAllIn.class));
         cards.add(new SetCardInfo("Chromatic Lantern", 73, Rarity.RARE, mage.cards.c.ChromaticLantern.class, FUTURE_ART));
         cards.add(new SetCardInfo("Davvol, Evincar of Rath", 36, Rarity.RARE, mage.cards.d.DavvolEvincarOfRath.class));
         cards.add(new SetCardInfo("Dragon's Smile", 22, Rarity.RARE, mage.cards.d.DragonsSmile.class));
@@ -53,6 +54,7 @@ public final class MysteryBoosterCommanderEdition extends ExpansionSet {
         cards.add(new SetCardInfo("Homer, the Hermit", 40, Rarity.RARE, mage.cards.h.HomerTheHermit.class));
         cards.add(new SetCardInfo("Istvan, Butcher of Eln", 14, Rarity.RARE, mage.cards.i.IstvanButcherOfEln.class));
         cards.add(new SetCardInfo("Itazura, Lingering Wick", 41, Rarity.RARE, mage.cards.i.ItazuraLingeringWick.class));
+        cards.add(new SetCardInfo("Jabs, Mistress of Mockery", 23, Rarity.RARE, mage.cards.j.JabsMistressOfMockery.class));
         cards.add(new SetCardInfo("Jandor, Fortuned Traveler", 42, Rarity.RARE, mage.cards.j.JandorFortunedTraveler.class));
         cards.add(new SetCardInfo("Jeweled Amulet", 75, Rarity.UNCOMMON, mage.cards.j.JeweledAmulet.class, FUTURE_ART));
         cards.add(new SetCardInfo("Joven and Chandler", 24, Rarity.RARE, mage.cards.j.JovenAndChandler.class));
@@ -63,6 +65,7 @@ public final class MysteryBoosterCommanderEdition extends ExpansionSet {
         cards.add(new SetCardInfo("Maular, the Next Evolution", 31, Rarity.RARE, mage.cards.m.MaularTheNextEvolution.class));
         cards.add(new SetCardInfo("Meatsqueak, Hoard Lord", 32, Rarity.RARE, mage.cards.m.MeatsqueakHoardLord.class));
         cards.add(new SetCardInfo("Mind Stone", 76, Rarity.UNCOMMON, mage.cards.m.MindStone.class, FUTURE_ART));
+        cards.add(new SetCardInfo("Miss Highwater", 16, Rarity.RARE, mage.cards.m.MissHighwater.class));
         cards.add(new SetCardInfo("Nephilim Epochal", 47, Rarity.RARE, mage.cards.n.NephilimEpochal.class));
         cards.add(new SetCardInfo("Nivea, Beloved Battlemage", 3, Rarity.RARE, mage.cards.n.NiveaBelovedBattlemage.class));
         cards.add(new SetCardInfo("Olag and Miau, New Friends", 48, Rarity.RARE, mage.cards.o.OlagAndMiauNewFriends.class));
@@ -72,6 +75,7 @@ public final class MysteryBoosterCommanderEdition extends ExpansionSet {
         cards.add(new SetCardInfo("Path of Ancestry", 80, Rarity.COMMON, mage.cards.p.PathOfAncestry.class, FUTURE_ART));
         cards.add(new SetCardInfo("Rikala, Homarid King", 49, Rarity.RARE, mage.cards.r.RikalaHomaridKing.class));
         cards.add(new SetCardInfo("Ruby Collector", 61, Rarity.UNCOMMON, mage.cards.r.RubyCollector.class));
+        cards.add(new SetCardInfo("Sahir, Visitor in Darkness", 18, Rarity.RARE, mage.cards.s.SahirVisitorInDarkness.class));
         cards.add(new SetCardInfo("Sash and Waistcoat, Unmen", 11, Rarity.RARE, mage.cards.s.SashAndWaistcoatUnmen.class));
         cards.add(new SetCardInfo("Selenia, the Cursed Heart", 50, Rarity.RARE, mage.cards.s.SeleniaTheCursedHeart.class));
         cards.add(new SetCardInfo("Seluma, Light of Aysen", 4, Rarity.RARE, mage.cards.s.SelumaLightOfAysen.class));
@@ -92,6 +96,7 @@ public final class MysteryBoosterCommanderEdition extends ExpansionSet {
         cards.add(new SetCardInfo("Venser, Visionary Traveler", 55, Rarity.RARE, mage.cards.v.VenserVisionaryTraveler.class));
         cards.add(new SetCardInfo("Whtz, the Bibliophile", 57, Rarity.RARE, mage.cards.w.WhtzTheBibliophile.class));
         cards.add(new SetCardInfo("Worzel, the Protector", 5, Rarity.RARE, mage.cards.w.WorzelTheProtector.class));
+        cards.add(new SetCardInfo("Yume, Chronicler of Valor", 6, Rarity.RARE, mage.cards.y.YumeChroniclerOfValor.class));
         cards.add(new SetCardInfo("Zagorka, Mother of Sanctum", 58, Rarity.RARE, mage.cards.z.ZagorkaMotherOfSanctum.class));
     }
 }

@@ -1873,7 +1873,7 @@ public final class CardUtil {
             // Waiting on actual ruling of Ashiok, Wicked Manipulator.
             return true;
         }
-        int lostLife = player.loseLife(lifeToPay, game, source, false);
+        int lostLife = player.payLife(lifeToPay, game, source);
         if (lostLife > 0) {
             game.fireEvent(GameEvent.getEvent(GameEvent.EventType.LIFE_PAID, player.getId(), source, player.getId(), lostLife));
             return true;
