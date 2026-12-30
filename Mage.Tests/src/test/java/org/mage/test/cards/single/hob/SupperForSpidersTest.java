@@ -19,7 +19,7 @@ public class SupperForSpidersTest extends CardTestPlayerBase {
         addCard(Zone.HAND, playerA, "Lightning Bolt");
         addCard(Zone.HAND, playerA, "Murder");
         addCard(Zone.BATTLEFIELD, playerA, "Swamp", 10);
-        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 1);
+        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 2); // one can pay the generic mana of Murder
         addCard(Zone.BATTLEFIELD, playerA, "Grizzly Bears");
         addCard(Zone.BATTLEFIELD, playerA, "Soul Warden"); // life for other creatures
         addCard(Zone.BATTLEFIELD, playerB, "Serra Angel");
