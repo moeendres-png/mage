@@ -3,6 +3,7 @@ package mage.cards.s;
 import mage.MageInt;
 import mage.abilities.Ability;
 import mage.abilities.TriggeredAbilityImpl;
+import mage.abilities.condition.Condition;
 import mage.abilities.condition.common.SourceOnBattlefieldOrCommandZoneCondition;
 import mage.abilities.effects.common.DamageControllerEffect;
 import mage.abilities.effects.common.DrawCardSourceControllerEffect;
@@ -44,7 +45,7 @@ public final class SahirVisitorInDarkness extends CardImpl {
                 Zone.ALL, TargetController.YOU,
                 new DamageControllerEffect(1).setText("{this} deals 1 damage to you. " +
                         "This ability triggers only if {this} is in the command zone or on the battlefield"), false
-        ).withTriggerCondition(SourceOnBattlefieldOrCommandZoneCondition.instance).setAbilityWord(AbilityWord.EMINENCE));
+        ).withTriggerCondition(SahirVisitorInDarknessCondition.instance).setAbilityWord(AbilityWord.EMINENCE));
 
         // Whenever a source you control deals exactly 1 damage to you and whenever a spell or ability you control causes you to lose exactly 1 life, put a +1/+1 counter on Sahir. If this is the second time this ability has resolved this turn, draw a card.
         Ability ability = new SahirVisitorInDarknessTriggeredAbility();
@@ -59,6 +60,20 @@ public final class SahirVisitorInDarkness extends CardImpl {
     @Override
     public SahirVisitorInDarkness copy() {
         return new SahirVisitorInDarkness(this);
+    }
+}
+
+enum SahirVisitorInDarknessCondition implements Condition {
+    instance;
+
+    @Override
+    public boolean apply(Game game, Ability source) {
+        return SourceOnBattlefieldOrCommandZoneCondition.instance.apply(game, source);
+    }
+
+    @Override
+    public String toString() {
+        return ""; // the text is part of the effect
     }
 }
 

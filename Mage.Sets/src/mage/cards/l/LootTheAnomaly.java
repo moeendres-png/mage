@@ -52,7 +52,7 @@ public final class LootTheAnomaly extends CardImpl {
         this.addAbility(new ActivateIfConditionActivatedAbility(
                 new BoostSourceEffect(-2, 0, Duration.EndOfTurn),
                 new SacrificeTargetCost(filter), ThresholdCondition.instance
-        ).setAbilityWord(AbilityWord.THRESHOLD));
+        ).withConditionText("Activate only if there are seven or more cards in your graveyard").setAbilityWord(AbilityWord.THRESHOLD));
     }
 
     private LootTheAnomaly(final LootTheAnomaly card) {

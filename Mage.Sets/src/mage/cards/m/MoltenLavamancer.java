@@ -33,7 +33,7 @@ public final class MoltenLavamancer extends CardImpl {
         // Whenever a source you control deals noncombat damage to one or more of your opponents during your turn, you create a 1/1 red Elemental creature token. This ability triggers only once each turn.
         this.addAbility(new SourceDealsNoncombatDamageToOpponentTriggeredAbility(
                 new CreateTokenEffect(new RedElementalToken()).setText("you create a 1/1 red Elemental creature token")
-        ).setTriggerPhrase("Whenever a source you control deals noncombat damage to one or more of your opponents during your turn, ")
+        ).setTriggerPhrase("Whenever a source you control deals noncombat damage to one or more of your opponents, ")
                 .withTriggerCondition(MyTurnCondition.instance)
                 .setTriggersLimitEachTurn(1));
     }
