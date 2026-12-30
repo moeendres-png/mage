@@ -1,8 +1,6 @@
 package mage.cards.m;
 
-import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Stream;
 
 import mage.MageObject;
 import mage.abilities.Ability;
@@ -16,9 +14,7 @@ import mage.constants.Duration;
 import mage.constants.Outcome;
 import mage.constants.TurnPhase;
 import mage.game.Game;
-import mage.game.combat.Combat;
 import mage.game.events.GameEvent;
-import mage.game.stack.Spell;
 
 /**
  *
@@ -101,25 +97,7 @@ class MandateOfPeaceEndCombatEffect extends OneShotEffect {
 
     @Override
     public boolean apply(Game game, Ability source) {
-        Combat combat = game.getCombat();
-        Set<UUID> attackerIds = combat.getAttackers();
-        Set<UUID> blockerIds = combat.getBlockers();
-        Stream.concat(blockerIds.stream(), attackerIds.stream())
-                .map(id -> game.getPermanent(id))
-                .filter(e -> e != null)
-                .forEach(permanent -> permanent.removeFromCombat(game));
-        combat.endCombat(game);
-        if (!game.getStack().isEmpty()) {
-            game.getStack().stream()
-                    .filter(Spell.class::isInstance)
-                    .forEach(stackObject -> ((Spell) stackObject).moveToExile(null, "", null, game));
-
-            // TODO: need copy tests, see #12911
-            game.getStack().stream()
-                    .filter(Ability.class::isInstance)
-                    .forEach(stackObject -> game.getStack().remove(stackObject, game));
-        }
-        return true;
+        return game.getTurn().endCombatPhase(game, source);
     }
 
     @Override

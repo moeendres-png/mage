@@ -1992,7 +1992,7 @@ public abstract class GameImpl implements Game {
         clearAllBookmarks();
         try {
             applyEffects();
-            while (!isPaused() && !checkIfGameIsOver() && !this.getTurn().isEndTurnRequested()) {
+            while (!isPaused() && !checkIfGameIsOver() && !this.getTurn().isEndStepRequested()) {
                 if (!resuming) {
                     state.getPlayers().resetPassed();
                     state.getPlayerList().setCurrent(activePlayerId);
@@ -2145,7 +2145,7 @@ public abstract class GameImpl implements Game {
                 if (!wasError) {
                     checkInfiniteLoop(top.getSourceId());
                 }
-                if (!getTurn().isEndTurnRequested()) {
+                if (!getTurn().isEndStepRequested()) {
                     while (state.hasSimultaneousEvents()) {
                         state.handleSimultaneousEvent(this);
                     }
@@ -2719,7 +2719,7 @@ public abstract class GameImpl implements Game {
             if (!checkStateBasedActions()) {
                 // nothing happened so check triggers
                 state.handleSimultaneousEvent(this);
-                if (isPaused() || checkIfGameIsOver() || getTurn().isEndTurnRequested() || !checkTriggered()) {
+                if (isPaused() || checkIfGameIsOver() || getTurn().isEndStepRequested() || !checkTriggered()) {
                     break;
                 }
             }

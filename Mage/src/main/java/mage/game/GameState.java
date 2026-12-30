@@ -855,7 +855,7 @@ public class GameState implements Serializable, Copyable<GameState> {
     }
 
     public void handleSimultaneousEvent(Game game) {
-        if (!simultaneousEvents.isEmpty() && !getTurn().isEndTurnRequested()) {
+        if (!simultaneousEvents.isEmpty() && !getTurn().isEndStepRequested()) {
             // it can happen, that the events add new simultaneous events, so copy the list before
             List<GameEvent> eventsToHandle = new ArrayList<>();
             List<GameEvent> eventGroups = createEventGroups(simultaneousEvents, game);

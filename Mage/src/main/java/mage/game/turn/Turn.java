@@ -31,6 +31,7 @@ public class Turn implements Serializable {
     private final List<Phase> phases = new ArrayList<>();
     private boolean declareAttackersStepStarted = false;
     private boolean endTurn; // indicates that an end turn effect has resolved.
+    private boolean endPhase = false; // indicates that an end the (combat) phase effect has resolved.
 
     public Turn() {
         endTurn = false;
@@ -51,6 +52,7 @@ public class Turn implements Serializable {
         }
         this.declareAttackersStepStarted = turn.declareAttackersStepStarted;
         this.endTurn = turn.endTurn;
+        this.endPhase = turn.endPhase;
 
     }
 
@@ -322,6 +324,30 @@ public class Turn implements Serializable {
         // Ending the turn this way (Time Stop) means the following things happen in order:
 
         setEndTurnRequested(true);
+        exileStackAndEndCombat(game, source);
+
+        // 4) The current phase and/or step ends.
+        // The game skips straight to the cleanup step. The cleanup step happens in its entirety.
+        // this is caused by the endTurnRequest state
+    }
+
+    /**
+     * Used for some spells that end the combat phase (e.g. Mandate of Peace). Same process as for the turn, but the game
+     * skips to the next phase: the remaining steps of the combat phase don't happen, so there are no
+     * "at end of combat" triggers. Do nothing outside of a combat phase (rule 724.2).
+     *
+     * @return false if it's no combat phase
+     */
+    public boolean endCombatPhase(Game game, Ability source) {
+        if (currentPhase == null || currentPhase.getType() != TurnPhase.COMBAT) {
+            return false;
+        }
+        endPhase = true;
+        exileStackAndEndCombat(game, source);
+        return true;
+    }
+
+    private void exileStackAndEndCombat(Game game, Ability source) {
 
         // 1) All spells and abilities on the stack are exiled. This includes (e.g.) Time Stop, though it will continue to resolve.
         // It also includes spells and abilities that can't be countered.
@@ -350,10 +376,6 @@ public class Turn implements Serializable {
         // seems like trigger events have to be removed: http://tabakrules.tumblr.com/post/122350751009/days-undoing-has-been-officially-spoiled-on
         game.getState().clearTriggeredAbilities();
         game.checkStateAndTriggered(); // triggered effects don't go to stack because check of endTurnRequested
-
-        // 4) The current phase and/or step ends.
-        // The game skips straight to the cleanup step. The cleanup step happens in its entirety.
-        // this is caused by the endTurnRequest state
     }
 
     public boolean isDeclareAttackersStepStarted() {
@@ -370,6 +392,21 @@ public class Turn implements Serializable {
 
     public boolean isEndTurnRequested() {
         return endTurn;
+    }
+
+    public void setEndPhaseRequested(boolean endPhase) {
+        this.endPhase = endPhase;
+    }
+
+    public boolean isEndPhaseRequested() {
+        return endPhase;
+    }
+
+    /**
+     * The current step ends without further priority or triggers on the stack (end the turn or the combat phase)
+     */
+    public boolean isEndStepRequested() {
+        return endTurn || endPhase;
     }
 
     public Turn copy() {
