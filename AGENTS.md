@@ -16,12 +16,13 @@ decide themselves what to build, port or remove, architecture, order of work, pu
 pin and this file (Lab `AGENTS.md` §8, register E28). The way there is fixed:
 
 - work on a branch, one pull request into the candidate branch, claim in the Lab first;
-- before a merge that a pin will use: full `Mage`, `Mage.Tests` and `Mage.Verify` runs without open
-  failures and a review PASS on the exact head;
+- before engine code is merged: full `Mage`, `Mage.Tests` and `Mage.Verify` runs without open
+  failures and a review PASS on the exact head (documents need only the review);
 - bundle changes, because every new pin costs a full qualification in the Lab
   (`docs/claude/REPIN_RUNBOOK.md` there).
 
-No force push, no history rewrite, no deletion of branches that hold unmerged work. The Owner decides
+No force push, no history rewrite, no deletion of branches that hold unmerged work or that
+a Lab pin or evidence record names. The Owner decides
 only what the Lab's Owner-only list names.
 
 ## What a change must keep
