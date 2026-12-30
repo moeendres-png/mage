@@ -19,6 +19,7 @@ import mage.constants.SubLayer;
 import mage.constants.SubType;
 import mage.constants.SuperType;
 import mage.constants.WatcherScope;
+import mage.constants.Zone;
 import mage.filter.common.FilterCreaturePermanent;
 import mage.filter.predicate.Predicates;
 import mage.filter.predicate.permanent.AttackingPredicate;
@@ -157,7 +158,11 @@ class TheMuckslingerGangUpdateEffect extends ContinuousEffectImpl {
         if (mainCard != card && !(mainCard instanceof DoubleFacedCard && ((DoubleFacedCard) mainCard).getLeftHalfCard() == card)) {
             return false; // only the characteristics of the front face exist outside the battlefield and the stack
         }
-        switch (game.getState().getZone(mainCard.getId())) {
+        Zone zone = game.getState().getZone(mainCard.getId());
+        if (zone == null) {
+            return false;
+        }
+        switch (zone) {
             case HAND:
             case LIBRARY:
             case GRAVEYARD:
