@@ -1,6 +1,8 @@
 package org.mage.test.cards.single.msc;
 
+import mage.abilities.Ability;
 import mage.constants.MultiplayerAttackOption;
+import mage.constants.Outcome;
 import mage.constants.PhaseStep;
 import mage.constants.RangeOfInfluence;
 import mage.constants.Zone;
@@ -8,10 +10,22 @@ import mage.game.FreeForAll;
 import mage.game.Game;
 import mage.game.GameException;
 import mage.game.mulligan.MulliganType;
+import mage.target.Target;
+import mage.target.common.TargetDefender;
+import org.junit.Assert;
 import org.junit.Test;
+import org.mage.test.player.TestComputerPlayer;
+import org.mage.test.player.TestPlayer;
 import org.mage.test.serverside.base.impl.CardTestPlayerAPIImpl;
 
 import java.io.FileNotFoundException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Insatiable Hunger in a four-player game: "Galactus attacks an opponent with the most life
@@ -24,6 +38,14 @@ import java.io.FileNotFoundException;
 public class GalactusDevourerOfWorldsMultiplayerTest extends CardTestPlayerAPIImpl {
 
     private static final String GALACTUS = "Galactus, Devourer of Worlds";
+
+    /** Defender names offered at each forced-attack choice; shared with the copies of the player. */
+    private final List<Set<String>> offeredDefenders = new ArrayList<>();
+
+    @Override
+    protected TestPlayer createNewPlayer(String playerName, RangeOfInfluence rangeOfInfluence) {
+        return new RecordingPlayer(new TestComputerPlayer(playerName, rangeOfInfluence), offeredDefenders);
+    }
 
     @Override
     protected Game createNewGameAndPlayers() throws GameException, FileNotFoundException {
@@ -88,20 +110,53 @@ public class GalactusDevourerOfWorldsMultiplayerTest extends CardTestPlayerAPIIm
         assertLife(playerD, 20);
     }
 
-    @Test(expected = AssertionError.class)
+    @Test
     public void testLowerLifeOpponentIsNotAChoice() {
-        // same tie as above: PlayerD (10 life) is not among the defenders Galactus must attack,
-        // so naming it leaves the forced-attack choice unanswered and strict mode fails.
-        // Without the multi-defender requirement every opponent would be a legal choice.
+        // same tie as above: PlayerD (10 life) is not among the defenders Galactus must attack.
+        // Without the requirement for the tied defenders every opponent would be offered.
         setStrictChooseMode(true);
         addCard(Zone.BATTLEFIELD, playerA, GALACTUS);
         setLife(playerB, 25);
         setLife(playerC, 25);
         setLife(playerD, 10);
 
-        addTarget(playerA, playerD);
+        addTarget(playerA, playerB);
 
         setStopAt(1, PhaseStep.END_TURN);
         execute();
+
+        Assert.assertEquals("one forced-attack choice between the tied opponents",
+                Collections.singletonList(new HashSet<>(Arrays.asList("PlayerB", "PlayerC"))), offeredDefenders);
+    }
+
+    /** Test player that records which defenders a forced attack offers. */
+    static final class RecordingPlayer extends TestPlayer {
+
+        private final List<Set<String>> offered;
+
+        private RecordingPlayer(TestComputerPlayer computerPlayer, List<Set<String>> offered) {
+            super(computerPlayer);
+            this.offered = offered;
+        }
+
+        private RecordingPlayer(final RecordingPlayer player) {
+            super(player);
+            this.offered = player.offered;
+        }
+
+        @Override
+        public RecordingPlayer copy() {
+            return new RecordingPlayer(this);
+        }
+
+        @Override
+        public boolean chooseTarget(Outcome outcome, Target target, Ability source, Game game) {
+            if (target instanceof TargetDefender) {
+                offered.add(target.possibleTargets(getId(), source, game).stream()
+                        .map(id -> game.getPlayer(id) == null ? id.toString() : game.getPlayer(id).getName())
+                        .collect(Collectors.toSet()));
+            }
+            return super.chooseTarget(outcome, target, source, game);
+        }
     }
 }

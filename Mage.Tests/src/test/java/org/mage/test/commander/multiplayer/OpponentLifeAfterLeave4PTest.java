@@ -14,8 +14,9 @@ import org.mage.test.serverside.base.impl.CardTestPlayerAPIImpl;
 import java.io.FileNotFoundException;
 
 /**
- * F-23 regression (4P Commander): "if an opponent has more life than you" right after the only
- * opponent with more life left the game in the same turn (Beza, the Bounding Spring).
+ * F-23 regression guard (4P Commander): "if an opponent has more life than you" right after the only
+ * opponent with more life left the game in the same turn (Beza, the Bounding Spring). The current
+ * upstream base of this fork already excludes players who left from {@code game.getOpponents}.
  */
 public class OpponentLifeAfterLeave4PTest extends CardTestPlayerAPIImpl {
 

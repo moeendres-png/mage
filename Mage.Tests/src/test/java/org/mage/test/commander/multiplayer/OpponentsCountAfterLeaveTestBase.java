@@ -20,11 +20,11 @@ import java.util.List;
  * F-23 (Commander Simulator Next): "the number of opponents you have" right after an opponent
  * left the game in the same turn.
  * <p>
- * A player who left the game is no longer in the game and so is no longer an opponent. The
- * pinned {@code OpponentsCount} counted {@code game.getOpponents(controller)} without excluding
- * players who left, which keeps them until the ranges of influence are recalculated at the next
- * turn, so e.g. Inspired Sphinx ("When this creature enters, draw a card for each opponent you
- * have.") drew for a player who had already conceded.
+ * A player who left the game is no longer in the game and so is no longer an opponent. These are
+ * regression guards: an engine in which {@code game.getOpponents(controller)} kept players who left
+ * until the ranges of influence were recalculated at the next turn drew for a player who had already
+ * conceded, e.g. with Inspired Sphinx ("When this creature enters, draw a card for each opponent you
+ * have."). The current upstream base of this fork already excludes them.
  * <p>
  * The first player does not skip its first draw in a multiplayer game, so A's hand holds one card
  * before the Sphinx resolves.

@@ -150,6 +150,10 @@ public abstract class CommanderZoneApnapTestBase extends CardTestPlayerAPIImpl {
      * Lab #720: one owner's commanders are asked in a deterministic order, graveyard order
      * for the graveyard path and name order for the exile path. A hash-ordered set made this
      * order vary between JVMs, which broke twin replay of otherwise identical games.
+     * <p>
+     * The expected order is a literal: Rograkh entered the battlefield before Ardenn, so a
+     * sweeper that moves creatures in battlefield order puts Rograkh into the graveyard first;
+     * from exile Ardenn comes first by name.
      */
     protected void assertPartnerAskOrder(TestPlayer owner, boolean exilePath) {
         List<String> ownerAsks = new ArrayList<>();
@@ -158,15 +162,15 @@ public abstract class CommanderZoneApnapTestBase extends CardTestPlayerAPIImpl {
                 ownerAsks.add(ask.substring(ask.indexOf(':') + 1));
             }
         }
-        List<String> expected;
-        if (exilePath) {
-            expected = new ArrayList<>(ownerAsks);
-            expected.sort(String::compareTo);
-        } else {
-            expected = graveyardAtFirstAsk.get(owner.getName());
-        }
+        List<String> expected = exilePath
+                ? java.util.Arrays.asList(ARDENN, ROGRAKH)
+                : java.util.Arrays.asList(ROGRAKH, ARDENN);
         Assert.assertEquals("partner commanders are asked in a deterministic order; asks=" + asks,
                 expected, ownerAsks);
+        if (!exilePath) {
+            Assert.assertEquals("the questions follow the graveyard order",
+                    graveyardAtFirstAsk.get(owner.getName()), ownerAsks);
+        }
     }
 
     // ------------------------------------------------------------ scenarios

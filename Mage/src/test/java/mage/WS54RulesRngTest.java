@@ -35,6 +35,8 @@ public class WS54RulesRngTest {
     private static final long SEED_B = 0xDEADBEEFL;
     private static final int DECK_SIZE = 60;
     private static final int FRESH_CONSTRUCTIONS = 25;
+    private static final String EXPECTED_P5_DIGEST =
+            "WS54-P5 seed=828927513140 pre=PPPPPPPPPPPPPPPPPPPPIIIIIIIIIIIIIIIIIIIIFFFFFFFFFFFFFFFFFFFF post=FPIFFFIPFPPPFIFFPFIFPPPPFPIIIIIIPFIFPFPFFIPFPIIIPIFIPPIPFIIF calls=59";
 
     private static final class TrackedLibrary {
         final Library library = new Library(UUID.randomUUID());
@@ -58,12 +60,16 @@ public class WS54RulesRngTest {
     }
 
     private static Deck buildSemanticDeck(UUID ownerId) throws Exception {
+        return buildDeck(ownerId, declaredOrder());
+    }
+
+    private static Deck buildDeck(UUID ownerId, List<String> declared) throws Exception {
         Deck deck = new Deck();
         Field cardsField = Deck.class.getDeclaredField("cards");
         cardsField.setAccessible(true);
         @SuppressWarnings("unchecked")
         Set<Card> cards = (Set<Card>) cardsField.get(deck);
-        for (String name : declaredOrder()) {
+        for (String name : declared) {
             cards.add(stubCard(name, ownerId));
         }
         return deck;
@@ -285,26 +291,30 @@ public class WS54RulesRngTest {
         assertNotEquals("detector must fire on changed seed", base, mutated);
     }
 
-    // N-input: changed setup input is detected.
+    // N-input: a changed setup input, taken through production materialization and shuffle, is detected.
     @Test
     public void testNegative_ChangedSetupInputDetected() throws Exception {
-        List<String> preOrder = materializedOrder(buildSemanticDeck(UUID.randomUUID()));
-        List<String> base = shuffleNames(preOrder, new GameRandom(SEED_A));
-        List<String> changed = new ArrayList<>(preOrder);
-        changed.set(0, changed.get(1).equals("Plains") ? "Island" : "Plains");
+        List<String> base = shuffleNames(materializedOrder(buildSemanticDeck(UUID.randomUUID())),
+                new GameRandom(SEED_A));
+        List<String> changedDeclared = declaredOrder();
+        changedDeclared.set(0, "Forest"); // one Plains less, one Forest more
+        List<String> changed = materializedOrder(buildDeck(UUID.randomUUID(), changedDeclared));
+        assertEquals("production setup keeps the changed input", changedDeclared, changed);
         assertNotEquals("detector must fire on changed setup input",
                 base, shuffleNames(changed, new GameRandom(SEED_A)));
     }
 
-    // N-outcome: a perturbed recorded outcome is detected by the comparator.
+    // N-outcome: a replay that is perturbed by one unrecorded Rules draw no longer matches the record.
     @Test
     public void testNegative_PerturbedOutcomeDetected() throws Exception {
         List<String> preOrder = materializedOrder(buildSemanticDeck(UUID.randomUUID()));
         List<String> recorded = shuffleNames(preOrder, new GameRandom(SEED_A));
-        List<String> tampered = new ArrayList<>(recorded);
-        tampered.set(tampered.size() - 1,
-                tampered.get(tampered.size() - 1).equals("Plains") ? "Island" : "Plains");
-        assertNotEquals("comparator must fire on a perturbed recorded outcome", recorded, tampered);
+        assertEquals("a faithful replay reproduces the record",
+                recorded, shuffleNames(preOrder, new GameRandom(SEED_A)));
+        GameRandom perturbed = new GameRandom(SEED_A);
+        perturbed.nextInt(2); // one draw that the record does not contain
+        assertNotEquals("comparator must fire on a perturbed replay",
+                recorded, shuffleNames(preOrder, perturbed));
     }
 
     // N-mutant: a test-only planted fault (non-game-scoped source) is detected: the
@@ -340,7 +350,7 @@ public class WS54RulesRngTest {
         return lib.currentNamesTopFirst();
     }
 
-    // P5 support: prints a UUID-agnostic semantic digest for fresh-process comparison.
+    // P5: the UUID-agnostic semantic digest is fixed, so every fresh process has to reproduce it.
     @Test
     public void testP5_FreshProcessDigest() throws Exception {
         List<String> preOrder = materializedOrder(buildSemanticDeck(UUID.randomUUID()));
@@ -351,8 +361,7 @@ public class WS54RulesRngTest {
                 + " post=" + compact(shuffled)
                 + " calls=" + rng.getCallsCount();
         System.out.println(digest);
-        assertEquals(DECK_SIZE, shuffled.size());
-        assertEquals(DECK_SIZE - 1 + 1, preOrder.size());
+        assertEquals("digest must not change between processes", EXPECTED_P5_DIGEST, digest);
     }
 
     private static String compact(List<String> names) {

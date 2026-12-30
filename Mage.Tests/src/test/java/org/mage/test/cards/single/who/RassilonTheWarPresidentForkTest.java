@@ -2,6 +2,7 @@ package org.mage.test.cards.single.who;
 
 import mage.constants.PhaseStep;
 import mage.constants.Zone;
+import org.junit.Assert;
 import org.junit.Test;
 import org.mage.test.serverside.base.CardTestPlayerBase;
 
@@ -15,6 +16,19 @@ public class RassilonTheWarPresidentForkTest extends CardTestPlayerBase {
 
     private static final String rassilon = "Rassilon, the War President";
     private static final String murder = "Murder"; // {1}{B}{B} instant: destroy target creature
+
+    @Test
+    public void testUpkeepRuleText() {
+        addCard(Zone.BATTLEFIELD, playerA, rassilon);
+        setStrictChooseMode(true);
+        setStopAt(1, PhaseStep.UPKEEP);
+        execute();
+
+        Assert.assertTrue("rules: " + getPermanent(rassilon, playerA).getRules(currentGame),
+                getPermanent(rassilon, playerA).getRules(currentGame).contains(
+                        "At the beginning of your upkeep, you lose 2 life and exile the top card of your library. "
+                                + "You may play that card for as long as it remains exiled."));
+    }
 
     @Test
     public void testUpkeepExilesTopCardLosesLifeAndTheCardIsPlayable() {
