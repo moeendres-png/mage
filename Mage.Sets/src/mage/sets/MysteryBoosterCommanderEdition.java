@@ -84,6 +84,7 @@ public final class MysteryBoosterCommanderEdition extends ExpansionSet {
         cards.add(new SetCardInfo("Thomil, the Destroyer", 19, Rarity.RARE, mage.cards.t.ThomilTheDestroyer.class));
         cards.add(new SetCardInfo("Thought Vessel", 78, Rarity.UNCOMMON, mage.cards.t.ThoughtVessel.class, FUTURE_ART));
         cards.add(new SetCardInfo("Tolabow, Loch Rascal", 12, Rarity.RARE, mage.cards.t.TolabowLochRascal.class));
+        cards.add(new SetCardInfo("Tresserhorn's Lord, Returned", 52, Rarity.RARE, mage.cards.t.TresserhornsLordReturned.class));
         cards.add(new SetCardInfo("Tsagan, Raider Warlord", 53, Rarity.RARE, mage.cards.t.TsaganRaiderWarlord.class));
         cards.add(new SetCardInfo("Uugguu, the Omniplasm", 54, Rarity.RARE, mage.cards.u.UugguuTheOmniplasm.class));
         cards.add(new SetCardInfo("Valko Indorian", 60, Rarity.RARE, mage.cards.v.ValkoIndorian.class));
