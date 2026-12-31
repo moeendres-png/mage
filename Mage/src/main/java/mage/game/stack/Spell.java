@@ -283,9 +283,8 @@ public class Spell extends StackObjectImpl implements Card {
         // original controller will be reset after spell's resolve
         if (commandedByPlayerId != null && !commandedByPlayerId.equals(getControllerId())) {
             Player newTurnController = game.getPlayer(commandedByPlayerId);
-            if (newTurnController != null && newTurnController.isInGame()) {
-                newTurnController.controlPlayersTurn(game, controller.getId(), commandedByInfo);
-            } else {
+            if (newTurnController == null || !newTurnController.isInGame()
+                    || !newTurnController.controlPlayersTurn(game, controller.getId(), commandedByInfo)) {
                 this.commandedByPlayerId = null;
                 this.commandedByInfo = null;
             }

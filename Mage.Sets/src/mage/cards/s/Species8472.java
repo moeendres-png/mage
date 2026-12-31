@@ -19,7 +19,9 @@ import mage.constants.SubType;
 import mage.filter.StaticFilters;
 import mage.filter.common.FilterCreaturePermanent;
 import mage.game.Game;
+import mage.game.command.CommandObject;
 import mage.game.events.GameEvent;
+import mage.game.permanent.Permanent;
 import mage.game.stack.StackAbility;
 import mage.game.stack.StackObject;
 
@@ -98,13 +100,25 @@ class Species8472Effect extends ContinuousRuleModifyingEffectImpl {
             return false;
         }
         Ability stackAbility = stackObject.getStackAbility();
-        MageObject sourceObject = stackAbility.getSourceObject(game);
-        if (sourceObject == null || !sourceObject.isArtifact(game)) {
-            return false;
-        }
-        java.util.UUID sourceControllerId = game.getControllerId(sourceObject.getId());
-        if (sourceControllerId == null) {
-            sourceControllerId = stackAbility.getControllerId();
+        Permanent sourcePermanent = stackAbility.getSourcePermanentOrLKI(game);
+        UUID sourceControllerId;
+        if (sourcePermanent != null) {
+            if (!sourcePermanent.isArtifact(game)) {
+                return false;
+            }
+            sourceControllerId = sourcePermanent.getControllerId();
+        } else {
+            MageObject sourceObject = stackAbility.getSourceObject(game);
+            if (sourceObject == null || !sourceObject.isArtifact(game)) {
+                return false;
+            }
+            if (sourceObject instanceof StackObject) {
+                sourceControllerId = ((StackObject) sourceObject).getControllerId();
+            } else if (sourceObject instanceof CommandObject) {
+                sourceControllerId = ((CommandObject) sourceObject).getControllerId();
+            } else {
+                sourceControllerId = stackAbility.getControllerId();
+            }
         }
         return game.getOpponents(source.getControllerId()).contains(sourceControllerId);
     }

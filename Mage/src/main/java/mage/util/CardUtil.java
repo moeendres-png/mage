@@ -1482,6 +1482,10 @@ public final class CardUtil {
      * @param givePauseForResponse if you want to give controller time to watch opponent's hand (if you remove control effect in the end of code)
      */
     public static boolean takeControlUnderPlayerStart(Game game, Ability source, Player controller, Player playerUnderControl, boolean givePauseForResponse) {
+        if (controller == null || playerUnderControl == null
+                || !controller.isInGame() || !playerUnderControl.isInGame()) {
+            return false;
+        }
         // game logs added in child's call
         if (!controller.controlPlayersTurn(game, playerUnderControl.getId(), CardUtil.getSourceLogName(game, source))) {
             return false;

@@ -2,6 +2,7 @@ package org.mage.test.cards.single.trk;
 
 import mage.constants.PhaseStep;
 import mage.constants.Zone;
+import mage.counters.CounterType;
 import org.junit.Test;
 import org.mage.test.serverside.base.CardTestPlayerBase;
 
@@ -66,7 +67,7 @@ public class AllGoodThingsTest extends CardTestPlayerBase {
         addCard(Zone.BATTLEFIELD, playerA, "All Good Things...");
         addCard(Zone.BATTLEFIELD, playerA, "Omen Machine"); // prevents drawing cards so chapters I-III exile nothing
 
-        addCounters(1, PhaseStep.PRECOMBAT_MAIN, playerA, "All Good Things...", mage.counters.CounterType.LORE, 4);
+        addCounters(1, PhaseStep.PRECOMBAT_MAIN, playerA, "All Good Things...", CounterType.LORE, 4);
         setChoice(playerA, "III - Draw two cards"); // stack order for simultaneous chapter III and IV triggers
 
         setStrictChooseMode(true);
