@@ -1481,10 +1481,14 @@ public final class CardUtil {
      * @param playerUnderControl
      * @param givePauseForResponse if you want to give controller time to watch opponent's hand (if you remove control effect in the end of code)
      */
-    public static void takeControlUnderPlayerStart(Game game, Ability source, Player controller, Player playerUnderControl, boolean givePauseForResponse) {
+    public static boolean takeControlUnderPlayerStart(Game game, Ability source, Player controller, Player playerUnderControl, boolean givePauseForResponse) {
+        if (controller == null || playerUnderControl == null
+                || !controller.isInGame() || !playerUnderControl.isInGame()) {
+            return false;
+        }
         // game logs added in child's call
         if (!controller.controlPlayersTurn(game, playerUnderControl.getId(), CardUtil.getSourceLogName(game, source))) {
-            return;
+            return false;
         }
 
         // give pause, so new controller can look around battlefield and hands before finish controlling choose dialog
@@ -1497,6 +1501,7 @@ public final class CardUtil {
                 }
             }
         }
+        return true;
     }
 
     /**
@@ -1507,6 +1512,10 @@ public final class CardUtil {
      * @param playerUnderControl
      */
     public static void takeControlUnderPlayerEnd(Game game, Ability source, Player controller, Player playerUnderControl) {
+        if (controller == null || playerUnderControl == null
+                || !controller.getId().equals(playerUnderControl.getTurnControlledBy())) {
+            return;
+        }
         playerUnderControl.setGameUnderYourControl(game, true, false);
         if (!playerUnderControl.getTurnControlledBy().equals(controller.getId())) {
             game.informPlayers(controller.getLogName() + " return control of the turn to " + playerUnderControl.getLogName() + CardUtil.getSourceLogName(game, source));

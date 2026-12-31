@@ -19,7 +19,9 @@ import mage.constants.SubType;
 import mage.filter.StaticFilters;
 import mage.filter.common.FilterCreaturePermanent;
 import mage.game.Game;
+import mage.game.command.CommandObject;
 import mage.game.events.GameEvent;
+import mage.game.permanent.Permanent;
 import mage.game.stack.StackAbility;
 import mage.game.stack.StackObject;
 
@@ -90,15 +92,34 @@ class Species8472Effect extends ContinuousRuleModifyingEffectImpl {
 
     @Override
     public boolean applies(GameEvent event, Ability source, Game game) {
-        if (!event.getTargetId().equals(source.getSourceId())
-                || !game.getOpponents(source.getControllerId()).contains(event.getPlayerId())) {
+        if (!event.getTargetId().equals(source.getSourceId())) {
             return false;
         }
         StackObject stackObject = game.getStack().getStackObject(event.getSourceId());
         if (!(stackObject instanceof StackAbility)) {
             return false;
         }
-        MageObject sourceObject = stackObject.getStackAbility().getSourceObject(game);
-        return sourceObject != null && sourceObject.isArtifact(game);
+        Ability stackAbility = stackObject.getStackAbility();
+        Permanent sourcePermanent = stackAbility.getSourcePermanentOrLKI(game);
+        UUID sourceControllerId;
+        if (sourcePermanent != null) {
+            if (!sourcePermanent.isArtifact(game)) {
+                return false;
+            }
+            sourceControllerId = sourcePermanent.getControllerId();
+        } else {
+            MageObject sourceObject = stackAbility.getSourceObject(game);
+            if (sourceObject == null || !sourceObject.isArtifact(game)) {
+                return false;
+            }
+            if (sourceObject instanceof StackObject) {
+                sourceControllerId = ((StackObject) sourceObject).getControllerId();
+            } else if (sourceObject instanceof CommandObject) {
+                sourceControllerId = ((CommandObject) sourceObject).getControllerId();
+            } else {
+                sourceControllerId = stackAbility.getControllerId();
+            }
+        }
+        return game.getOpponents(source.getControllerId()).contains(sourceControllerId);
     }
 }

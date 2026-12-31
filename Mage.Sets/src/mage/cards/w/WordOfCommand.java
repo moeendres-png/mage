@@ -97,7 +97,7 @@ class WordOfCommandEffect extends OneShotEffect {
             }
 
             // You control that player until Word of Command finishes resolving
-            CardUtil.takeControlUnderPlayerStart(game, source, controller, targetPlayer, true);
+            boolean tookControl = CardUtil.takeControlUnderPlayerStart(game, source, controller, targetPlayer, true);
 
             // The player plays that card if able
             if (card != null) {
@@ -143,16 +143,18 @@ class WordOfCommandEffect extends OneShotEffect {
                 }
                 game.getContinuousEffects().removeInactiveEffects(game);
                 Spell spell = game.getSpell(card.getId());
-                if (spell != null) {
+                if (spell != null && tookControl && controller.isInGame()) {
                     spell.setCommandedBy(controller.getId(), CardUtil.getSourceLogName(game, source)); // If the chosen card is cast as a spell, you control the player while that spell is resolving
                 }
             }
 
-            wordOfCommand = game.getSpell(source.getSourceId());
-            if (wordOfCommand != null) {
-                wordOfCommand.setCommandedBy(controller.getId(), CardUtil.getSourceLogName(game, source)); // You control the player until Word of Command finishes resolving
-            } else {
-                CardUtil.takeControlUnderPlayerEnd(game, source, controller, targetPlayer);
+            if (tookControl) {
+                wordOfCommand = game.getSpell(source.getSourceId());
+                if (wordOfCommand != null && controller.isInGame()) {
+                    wordOfCommand.setCommandedBy(controller.getId(), CardUtil.getSourceLogName(game, source)); // You control the player until Word of Command finishes resolving
+                } else {
+                    CardUtil.takeControlUnderPlayerEnd(game, source, controller, targetPlayer);
+                }
             }
             return true;
         }

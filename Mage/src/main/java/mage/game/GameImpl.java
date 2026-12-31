@@ -2172,10 +2172,10 @@ public abstract class GameImpl implements Game {
                     Player turnController = getPlayer(commandedBy);
                     if (turnController != null) {
                         Player targetPlayer = getPlayer(spellControllerId);
-                        if (targetPlayer != null) {
+                        if (targetPlayer != null && commandedBy.equals(targetPlayer.getTurnControlledBy())) {
                             targetPlayer.setGameUnderYourControl(this, true, false);
                             informPlayers(turnController.getLogName() + " lost control over " + targetPlayer.getLogName());
-                            if (targetPlayer.getTurnControlledBy().equals(turnController.getId())) {
+                            if (!targetPlayer.getTurnControlledBy().equals(turnController.getId())) {
                                 turnController.getPlayersUnderYourControl().remove(targetPlayer.getId());
                             }
                         }

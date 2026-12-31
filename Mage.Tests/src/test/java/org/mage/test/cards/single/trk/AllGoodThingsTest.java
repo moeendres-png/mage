@@ -2,6 +2,7 @@ package org.mage.test.cards.single.trk;
 
 import mage.constants.PhaseStep;
 import mage.constants.Zone;
+import mage.counters.CounterType;
 import org.junit.Test;
 import org.mage.test.serverside.base.CardTestPlayerBase;
 
@@ -54,6 +55,26 @@ public class AllGoodThingsTest extends CardTestPlayerBase {
 
         assertExileCount(playerA, "Memnite", 2);
         assertExileCount(playerA, "Grizzly Bears", 1);
+        assertLife(playerA, 30);
+        assertGraveyardCount(playerA, "All Good Things...", 1);
+    }
+
+    @Test
+    public void test_NoExiledCardsVacuouslyGainsLife() {
+        // Official Star Trek Release Notes (2026-10-30):
+        // "If there are no exiled cards, you will also gain 10 life."
+        removeAllCardsFromHand(playerA);
+        addCard(Zone.BATTLEFIELD, playerA, "All Good Things...");
+        addCard(Zone.BATTLEFIELD, playerA, "Omen Machine"); // prevents drawing cards so chapters I-III exile nothing
+
+        addCounters(1, PhaseStep.PRECOMBAT_MAIN, playerA, "All Good Things...", CounterType.LORE, 4);
+        setChoice(playerA, "III - Draw two cards"); // stack order for simultaneous chapter III and IV triggers
+
+        setStrictChooseMode(true);
+        setStopAt(1, PhaseStep.BEGIN_COMBAT);
+        execute();
+
+        assertExileCount(playerA, 0);
         assertLife(playerA, 30);
         assertGraveyardCount(playerA, "All Good Things...", 1);
     }
