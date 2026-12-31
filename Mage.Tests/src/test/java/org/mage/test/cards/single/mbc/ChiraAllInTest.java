@@ -74,11 +74,14 @@ public class ChiraAllInTest extends CardTestPlayerBase {
     @Test
     public void randomMode() {
         addCard(Zone.BATTLEFIELD, playerA, "Chira, All In");
-        addCard(Zone.BATTLEFIELD, playerA, "Umaro, Raging Yeti");
-        addCard(Zone.BATTLEFIELD, playerB, "Darksteel Myr");
+        // Cult of Skaro chooses one of four targetless modes at random when it attacks,
+        // so strict choose mode never fails on a random mode that needs a target.
+        addCard(Zone.BATTLEFIELD, playerA, "Cult of Skaro");
+        addCard(Zone.BATTLEFIELD, playerA, "Fervor");
+        attack(1, playerA, "Cult of Skaro", playerB);
 
         setStrictChooseMode(true);
-        setStopAt(1, PhaseStep.BEGIN_COMBAT);
+        setStopAt(1, PhaseStep.POSTCOMBAT_MAIN);
         execute();
 
         assertCounterCount(playerA, "Chira, All In", CounterType.P1P1, 1);

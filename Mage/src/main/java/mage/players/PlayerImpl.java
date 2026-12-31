@@ -3012,8 +3012,7 @@ public abstract class PlayerImpl implements Player, Serializable {
         boolean takeControl = false;
         if (!searchingPlayer.getId().equals(searchingController.getId())) {
             // game logs added in child's call
-            CardUtil.takeControlUnderPlayerStart(game, source, searchingController, searchingPlayer, true);
-            takeControl = true;
+            takeControl = CardUtil.takeControlUnderPlayerStart(game, source, searchingController, searchingPlayer, true);
         }
 
         Library searchingLibrary = targetPlayer.getLibrary();

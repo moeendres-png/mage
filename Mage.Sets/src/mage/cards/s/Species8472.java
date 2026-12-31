@@ -90,15 +90,22 @@ class Species8472Effect extends ContinuousRuleModifyingEffectImpl {
 
     @Override
     public boolean applies(GameEvent event, Ability source, Game game) {
-        if (!event.getTargetId().equals(source.getSourceId())
-                || !game.getOpponents(source.getControllerId()).contains(event.getPlayerId())) {
+        if (!event.getTargetId().equals(source.getSourceId())) {
             return false;
         }
         StackObject stackObject = game.getStack().getStackObject(event.getSourceId());
         if (!(stackObject instanceof StackAbility)) {
             return false;
         }
-        MageObject sourceObject = stackObject.getStackAbility().getSourceObject(game);
-        return sourceObject != null && sourceObject.isArtifact(game);
+        Ability stackAbility = stackObject.getStackAbility();
+        MageObject sourceObject = stackAbility.getSourceObject(game);
+        if (sourceObject == null || !sourceObject.isArtifact(game)) {
+            return false;
+        }
+        java.util.UUID sourceControllerId = game.getControllerId(sourceObject.getId());
+        if (sourceControllerId == null) {
+            sourceControllerId = stackAbility.getControllerId();
+        }
+        return game.getOpponents(source.getControllerId()).contains(sourceControllerId);
     }
 }

@@ -76,4 +76,33 @@ public class Species8472Test extends CardTestPlayerBase {
         Assert.assertTrue(e.getMessage(), e.getMessage().contains("Can't find ability to activate command"));
         }
     }
+
+    @Test
+    public void tokenCopyWithoutAbilitiesCanBeTargetedByOpponentArtifactAbility() {
+        addCard(Zone.BATTLEFIELD, playerA, "Species 8472");
+        addCard(Zone.HAND, playerA, "Cackling Counterpart"); // {1}{U}{U}: Create a token copy of target creature you control
+        addCard(Zone.BATTLEFIELD, playerA, "Island", 3);
+        addCard(Zone.BATTLEFIELD, playerB, "Rod of Ruin");
+        addCard(Zone.HAND, playerB, "Dress Down"); // {1}{U}: Creatures lose all abilities
+        addCard(Zone.BATTLEFIELD, playerB, "Island", 5);
+
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Cackling Counterpart", "Species 8472");
+        // On turn 2, Dress Down strips all creature abilities (including the token copy's protection),
+        // so opponent's Rod of Ruin can now target the Species 8472 token.
+        castSpell(2, PhaseStep.PRECOMBAT_MAIN, playerB, "Dress Down");
+        waitStackResolved(2, PhaseStep.PRECOMBAT_MAIN);
+        activateAbility(2, PhaseStep.PRECOMBAT_MAIN, playerB, "{3}, {T}:", "Species 8472");
+
+        setStrictChooseMode(true);
+        setStopAt(2, PhaseStep.BEGIN_COMBAT);
+        execute();
+
+        int damaged = 0;
+        for (Permanent p : currentGame.getBattlefield().getAllActivePermanents(playerA.getId())) {
+            if (p.getName().equals("Species 8472") && p.getDamage() == 1) {
+                damaged++;
+            }
+        }
+        Assert.assertEquals("One Species 8472 should have taken 1 damage under Dress Down", 1, damaged);
+    }
 }
