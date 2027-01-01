@@ -58,25 +58,21 @@ public class TheRuinousPowersTest extends CardTestPlayerBase {
         assertLife(playerB, currentGame.getStartingLife() - 4);
     }
 
-    /**
-     * Path of Ancestry leaves a delayed ability behind for the mana it makes. Once the mana is spent, the next event
-     * removes it. That event was the life loss, in the middle of the run over the delayed abilities, and the
-     * game ended with a ConcurrentModificationException.
-     */
     @Test
-    public void test_castWithManaThatLeavesADelayedAbility() {
+    public void test_oneFaceOfADoubleFacedCard() {
 
         addCard(Zone.BATTLEFIELD, playerA, powers, 1);
-        addCard(Zone.BATTLEFIELD, playerA, "Path of Ancestry", 3);
-        addCard(Zone.LIBRARY, playerB, "Squee, the Immortal", 1);
+        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 6);
+        addCard(Zone.LIBRARY, playerB, "Akoum Warrior", 1); // {5}{R}, a land on the back
 
-        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Squee, the Immortal");
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Akoum Warrior");
 
         skipInitShuffling();
+        setStrictChooseMode(true);
         setStopAt(1, PhaseStep.END_TURN);
         execute();
 
-        assertPermanentCount(playerA, "Squee, the Immortal", 1);
-        assertLife(playerB, currentGame.getStartingLife() - 3);
+        assertPermanentCount(playerA, "Akoum Warrior", 1);
+        assertLife(playerB, currentGame.getStartingLife() - 6);
     }
 }

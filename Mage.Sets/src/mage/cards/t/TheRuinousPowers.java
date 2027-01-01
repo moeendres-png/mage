@@ -14,8 +14,8 @@ import mage.game.Game;
 import mage.game.events.GameEvent;
 import mage.game.stack.Spell;
 import mage.players.Player;
-import mage.util.CardUtil;
 import mage.target.targetpointer.FixedTarget;
+import mage.util.CardUtil;
 
 /**
  *
@@ -110,7 +110,8 @@ class TheRuinousPowersTriggeredAbility extends DelayedTriggeredAbility {
 
     @Override
     public boolean checkTrigger(GameEvent event, Game game) {
-        if (!event.getSourceId().equals(cardId)){
+        // a half or the other face has an id of its own
+        if (!cardId.equals(CardUtil.getMainCardId(game, event.getSourceId()))){
             return false;
         }
         if (!event.hasApprovingIdentifier(MageIdentifier.TheRuinousPowersAlternateCast)){
