@@ -36,4 +36,43 @@ public class TheRuinousPowersTest extends CardTestPlayerBase {
         assertPermanentCount(playerA, "Squee, the Immortal", 1);
         assertLife(playerB, currentGame.getStartingLife() - 3);
     }
+
+    @Test
+    public void test_lifeLossUsesTheStackAndCountsX() {
+
+        addCard(Zone.BATTLEFIELD, playerA, powers, 1);
+        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 6);
+        addCard(Zone.LIBRARY, playerB, "Endless One", 1); // {X}
+
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Endless One");
+        setChoice(playerA, "X=4");
+        checkStackSize("spell and trigger", 1, PhaseStep.PRECOMBAT_MAIN, playerA, 2);
+        checkLife("no life lost yet", 1, PhaseStep.PRECOMBAT_MAIN, playerB, 20);
+
+        skipInitShuffling();
+        setStrictChooseMode(true);
+        setStopAt(1, PhaseStep.END_TURN);
+        execute();
+
+        assertPermanentCount(playerA, "Endless One", 1);
+        assertLife(playerB, currentGame.getStartingLife() - 4);
+    }
+
+    @Test
+    public void test_oneFaceOfADoubleFacedCard() {
+
+        addCard(Zone.BATTLEFIELD, playerA, powers, 1);
+        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 6);
+        addCard(Zone.LIBRARY, playerB, "Akoum Warrior", 1); // {5}{R}, a land on the back
+
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Akoum Warrior");
+
+        skipInitShuffling();
+        setStrictChooseMode(true);
+        setStopAt(1, PhaseStep.END_TURN);
+        execute();
+
+        assertPermanentCount(playerA, "Akoum Warrior", 1);
+        assertLife(playerB, currentGame.getStartingLife() - 6);
+    }
 }

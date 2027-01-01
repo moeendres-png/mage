@@ -7,11 +7,14 @@ import mage.abilities.Ability;
 import mage.abilities.DelayedTriggeredAbility;
 import mage.abilities.triggers.BeginningOfUpkeepTriggeredAbility;
 import mage.abilities.effects.OneShotEffect;
+import mage.abilities.effects.common.LoseLifeTargetEffect;
 import mage.cards.*;
 import mage.constants.*;
 import mage.game.Game;
 import mage.game.events.GameEvent;
+import mage.game.stack.Spell;
 import mage.players.Player;
+import mage.target.targetpointer.FixedTarget;
 import mage.util.CardUtil;
 
 /**
@@ -107,21 +110,21 @@ class TheRuinousPowersTriggeredAbility extends DelayedTriggeredAbility {
 
     @Override
     public boolean checkTrigger(GameEvent event, Game game) {
-        if (!event.getSourceId().equals(cardId)){
+        // a half or the other face has an id of its own
+        if (!cardId.equals(CardUtil.getMainCardId(game, event.getSourceId()))){
             return false;
         }
         if (!event.hasApprovingIdentifier(MageIdentifier.TheRuinousPowersAlternateCast)){
             return false;
         }
-        Card card = game.getCard(cardId);
-        if (card == null){
+        Spell spell = game.getStack().getSpell(event.getTargetId());
+        if (spell == null){
             return false;
         }
-        Player owner = game.getPlayer(card.getOwnerId());
-        if (owner == null){
-            return false;
-        }
-        owner.loseLife(card.getManaValue(), game, this, false);
+        // the life loss waits on the stack, so the mana value (X included) is taken from the spell now
+        this.getEffects().clear();
+        this.addEffect(new LoseLifeTargetEffect(spell.getManaValue())
+                .setTargetPointer(new FixedTarget(spell.getOwnerId())));
         return true;
     }
 
